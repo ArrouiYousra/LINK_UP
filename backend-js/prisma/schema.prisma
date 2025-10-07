@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model apply {
+  id_user          Int
+  id_job_offer     Int
+  application_date DateTime  @db.Timestamp(6)
+  status           String    @db.VarChar(50)
+  job_offer        job_offer @relation(fields: [id_job_offer], references: [id_job_offer], onDelete: NoAction, onUpdate: NoAction)
+  user_            user_     @relation(fields: [id_user], references: [id_user], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([id_user, id_job_offer])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model banishment {
+  id_banishment                            Int      @id @default(autoincrement())
+  start_date                               DateTime @db.Timestamp(6)
+  end_date                                 DateTime @db.Timestamp(6)
+  fk_banished_user                         Int?
+  fk_banished_company                      Int?
+  fk_admin                                 Int
+  user__banishment_fk_adminTouser_         user_    @relation("banishment_fk_adminTouser_", fields: [fk_admin], references: [id_user], onDelete: NoAction, onUpdate: NoAction)
+  company                                  company? @relation(fields: [fk_banished_company], references: [id_company], onDelete: NoAction, onUpdate: NoAction)
+  user__banishment_fk_banished_userTouser_ user_?   @relation("banishment_fk_banished_userTouser_", fields: [fk_banished_user], references: [id_user], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model company {
+  id_company  Int          @id @default(autoincrement())
+  name        String       @db.VarChar(50)
+  description String       @db.VarChar(50)
+  website     String?      @db.VarChar(50)
+  created_at  DateTime     @db.Timestamp(6)
+  banishment  banishment[]
+  job_offer   job_offer[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model job_offer {
+  id_job_offer  Int      @id @default(autoincrement())
+  title         String   @db.VarChar(50)
+  description   String   @db.VarChar(50)
+  location      String   @db.VarChar(50)
+  contract_type String   @db.VarChar(50)
+  published_at  DateTime @db.Timestamp(6)
+  id_company    Int
+  apply         apply[]
+  company       company  @relation(fields: [id_company], references: [id_company], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model role_user {
+  id_role_user Int     @id @default(autoincrement())
+  role_user    String  @unique @db.VarChar(50)
+  user_        user_[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model user_ {
+  id_user                                       Int          @id @default(autoincrement())
+  firstname                                     String       @db.VarChar(50)
+  lastname                                      String       @db.VarChar(50)
+  email                                         String       @unique @db.VarChar(50)
+  password                                      String       @db.VarChar(200)
+  created_at                                    DateTime     @db.Timestamp(6)
+  gender                                        String?      @db.VarChar(50)
+  id_role_user                                  Int
+  apply                                         apply[]
+  banishment_banishment_fk_adminTouser_         banishment[] @relation("banishment_fk_adminTouser_")
+  banishment_banishment_fk_banished_userTouser_ banishment[] @relation("banishment_fk_banished_userTouser_")
+  role_user                                     role_user    @relation(fields: [id_role_user], references: [id_role_user], onDelete: NoAction, onUpdate: NoAction)
+}
