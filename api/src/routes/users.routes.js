@@ -1,0 +1,26 @@
+const express = require('express');
+const { auth } = require('../middlewares/auth');
+const { findById } = require('../services/userStore');
+
+const router = express.Router();
+
+/**
+ * GET /users/me
+ * Header: Authorization: Bearer <token>
+ */
+router.get('/me', auth(), (req, res) => {
+    const me = findById(req.user.sub);
+    if (!me) {
+        return res.status(404).json({ error: 'Utilisateur introuvable' });
+    }
+    // Ne renvoie pas password_hash
+    return res.json({
+        id: me.id,
+        email: me.email,
+        name: me.name,
+        role: me.role,
+        created_at: me.created_at,
+    });
+});
+
+module.exports = router;
