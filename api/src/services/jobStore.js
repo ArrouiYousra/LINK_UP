@@ -3,7 +3,16 @@ const { randomUUID } = require('crypto');
 const jobs = []; 
 // { id, company_id, title, description, location, contract_type, salary_min, salary_max, views, created_at, created_by }
 
-function createJob({ companyId, title, description, location, contractType, salaryMin, salaryMax, createdBy }) {
+function numOrNull(v) {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+}
+
+function createJob({ companyId, title, description, location, contractType, salaryMin, salaryMax, salaryRange, createdBy, skills }) {
+    // On accepte salaryRange OU (salaryMin + salaryMax)
+    const min = salaryRange !== undefined ? numOrNull(salaryRange) : numOrNull(salaryMin);
+    const max = salaryRange !== undefined ? numOrNull(salaryRange) : numOrNull(salaryMax);
+
     const job = {
         id: randomUUID(),
         company_id: companyId || null,
@@ -11,11 +20,12 @@ function createJob({ companyId, title, description, location, contractType, sala
         description: String(description).trim(),
         location: location ? String(location).trim() : null,
         contract_type: contractType ? String(contractType).trim() : null,
-        salary_min: Number.isFinite(Number(salaryMin)) ? Number(salaryMin) : null,
-        salary_max: Number.isFinite(Number(salaryMax)) ? Number(salaryMax) : null,
+        salary_min: min,
+        salary_max: max,
         views: 0,
         created_at: new Date().toISOString(),
         created_by: createdBy || null,
+        skills: Array.isArray(skills) ? skills : [],
     };
     jobs.push(job);
     return job;
@@ -58,4 +68,36 @@ function incrementViews(id) {
     if (j) j.views += 1;
 }
 
-module.exports = { createJob, findById, searchJobs, incrementViews };
+function updateJob(id, changes = {}) {
+    const j = findById(id);
+    if (!j) return null;
+
+    if (changes.title !== undefined) j.title = String(changes.title).trim();
+    if (changes.description !== undefined) j.description = String(changes.description).trim();
+    if (changes.location !== undefined) j.location = changes.location ? String(changes.location).trim() : null;
+    if (changes.contractType !== undefined) j.contract_type = changes.contractType ? String(changes.contractType).trim() : null;
+
+    // salaires : on accepte salaryRange OU salaryMin/Max
+    if (changes.salaryRange !== undefined) {
+        const v = numOrNull(changes.salaryRange);
+        j.salary_min = v;
+        j.salary_max = v;
+    }
+    if (changes.salaryMin !== undefined) j.salary_min = numOrNull(changes.salaryMin);
+    if (changes.salaryMax !== undefined) j.salary_max = numOrNull(changes.salaryMax);
+
+    if (changes.companyId !== undefined) j.company_id = changes.companyId || null;
+    if (changes.skills !== undefined) j.skills = Array.isArray(changes.skills) ? changes.skills : [];
+
+    j.updated_at = new Date().toISOString();
+    return j;
+}
+
+function removeJob(id) {
+    const idx = jobs.findIndex(j => j.id === id);
+    if (idx === -1) return false;
+    jobs.splice(idx, 1);
+    return true;
+}
+
+module.exports = { createJob, findById, searchJobs, incrementViews, updateJob, removeJob };

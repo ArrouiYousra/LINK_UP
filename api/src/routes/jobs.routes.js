@@ -1,6 +1,6 @@
 const express = require('express');
 const { auth } = require('../middlewares/auth');
-const { createJob, findById, searchJobs, incrementViews } = require('../services/jobStore');
+const { createJob, findById, searchJobs, incrementViews, updateJob, removeJob } = require('../services/jobStore');
 
 const router = express.Router();
 
@@ -20,13 +20,13 @@ router.get('/', (req, res) => {
  * NOTE: pour démarrer, on accepte tout utilisateur connecté. Plus tard: auth(['recruiter','admin'])
  */
 router.post('/', auth(), (req, res) => {
-    const { title, description, location, contractType, salaryMin, salaryMax, companyId } = req.body || {};
+    const { title, description, location, contractType, salaryRange, companyId, skills } = req.body || {};
     if (!title || !description) {
         return res.status(400).json({ error: 'title et description sont requis' });
     }
 
     const job = createJob({
-        companyId, title, description, location, contractType, salaryMin, salaryMax,
+        companyId, title, description, location, contractType, salaryRange, skills,
         createdBy: req.user.sub
     });
 
@@ -42,6 +42,43 @@ router.get('/:id', (req, res) => {
     if (!job) return res.status(404).json({ error: 'Offre introuvable' });
     incrementViews(job.id);
     res.json({ data: job });
+});
+
+/**
+ * PUT /jobs/:id
+ * Body: { title, description, location?, contractType?, salaryRange?, companyId?, skills? }
+ */
+router.put('/:id', auth(), (req, res) => {
+    const job = findById(req.params.id);
+    if (!job) return res.status(404).json({ error: 'Offre introuvable' });
+
+    const isOwner = job.created_by === req.user.sub;
+    const isAdmin = req.user.role === 'admin';
+    if (!isOwner && !isAdmin) {
+        return res.status(403).json({ error: 'Vous ne pouvez pas modifier cette offre' });
+    }
+
+    const updated = updateJob(job.id, req.body || {});
+    return res.json({ data: updated });
+});
+
+/**
+ * DELETE /jobs/:id
+ * Body: { title, description, location?, contractType?, salaryRange?, companyId?, skills? }
+ */
+router.delete('/:id', auth(), (req, res) => {
+    const job = findById(req.params.id);
+    if (!job) return res.status(404).json({ error: 'Offre introuvable' });
+
+    const isOwner = job.created_by === req.user.sub;
+    const isAdmin = req.user.role === 'admin';
+    if (!isOwner && !isAdmin) {
+        return res.status(403).json({ error: 'Vous ne pouvez pas supprimer cette offre' });
+    }
+
+    const ok = removeJob(job.id);
+    if (!ok) return res.status(500).json({ error: 'Suppression impossible' });
+    return res.status(204).send(); // No Content
 });
 
 module.exports = router;
