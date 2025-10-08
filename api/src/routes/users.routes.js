@@ -9,18 +9,23 @@ const router = express.Router();
  * Header: Authorization: Bearer <token>
  */
 router.get('/me', auth(), (req, res) => {
-    const me = findById(req.user.sub);
-    if (!me) {
-        return res.status(404).json({ error: 'Utilisateur introuvable' });
+    try {
+        const me = findById(req.user.sub);
+        if (!me) {
+            return res.status(404).json({ error: 'Utilisateur introuvable' });
+        }
+        // Ne renvoie pas password_hash
+        return res.json({
+            id: me.id,
+            email: me.email,
+            name: me.name,
+            role: me.role,
+            created_at: me.created_at,
+        });
+    } catch (error) {
+        console.error('GET /users/me error:', error);
+        res.status(500).json({ error: 'Erreur serveur' });
     }
-    // Ne renvoie pas password_hash
-    return res.json({
-        id: me.id,
-        email: me.email,
-        name: me.name,
-        role: me.role,
-        created_at: me.created_at,
-    });
 });
 
 module.exports = router;
