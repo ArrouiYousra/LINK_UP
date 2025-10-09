@@ -16,10 +16,12 @@ router.get('/me', auth(), (req, res) => {
         }
         // Ne renvoie pas password_hash
         return res.json({
-            id: me.id,
+            id_user: me.id_user,
             email: me.email,
-            name: me.name,
+            firstname: me.firstname,
+            lastname: me.lastname,
             role: me.role,
+            gender: me.gender,
             created_at: me.created_at,
         });
     } catch (error) {

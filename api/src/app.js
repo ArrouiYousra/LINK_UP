@@ -6,6 +6,9 @@ const usersRoutes = require('./routes/users.routes');
 const jobsRoutes = require('./routes/jobs.routes');
 const companiesRoutes = require('./routes/companies.routes');
 const applicationsRoutes = require('./routes/applications.routes');
+const messagesRoutes = require('./routes/messages.routes');
+const filtersRoutes = require('./routes/filters.routes');
+const adminRoutes = require('./routes/admin.routes');
 
 const app = express();
 
@@ -27,6 +30,9 @@ app.use('/auth', authRoutes);
 app.use('/users', usersRoutes);
 app.use('/jobs', jobsRoutes);
 app.use('/companies', companiesRoutes);
-// app.use('/api', applicationsRoutes); // Temporairement désactivé pour les tests
+app.use('/applications', applicationsRoutes);
+app.use('/messages', messagesRoutes);
+app.use('/filters', filtersRoutes);
+app.use('/admin', adminRoutes);
 
 module.exports = app;

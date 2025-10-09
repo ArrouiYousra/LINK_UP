@@ -1,29 +1,29 @@
 const { randomUUID } = require('crypto');
 
 const jobs = []; 
-// { id, company_id, title, description, location, contract_type, salary_min, salary_max, views, created_at, created_by }
+// { id_job_offer, title, description, location, contract_type, published_at, id_company, views, created_by }
 
 function numOrNull(v) {
     const n = Number(v);
     return Number.isFinite(n) ? n : null;
 }
 
-function createJob({ companyId, title, description, location, contractType, salaryMin, salaryMax, salaryRange, createdBy, skills }) {
+function createJob({ id_company, title, description, location, contractType, salaryMin, salaryMax, salaryRange, createdBy, skills }) {
     // On accepte salaryRange OU (salaryMin + salaryMax)
     const min = salaryRange !== undefined ? numOrNull(salaryRange) : numOrNull(salaryMin);
     const max = salaryRange !== undefined ? numOrNull(salaryRange) : numOrNull(salaryMax);
 
     const job = {
-        id: randomUUID(),
-        company_id: companyId || null,
+        id_job_offer: randomUUID(),
+        id_company: id_company || null,
         title: String(title).trim(),
         description: String(description).trim(),
         location: location ? String(location).trim() : null,
         contract_type: contractType ? String(contractType).trim() : null,
         salary_min: min,
         salary_max: max,
+        published_at: new Date().toISOString(),
         views: 0,
-        created_at: new Date().toISOString(),
         created_by: createdBy || null,
         skills: Array.isArray(skills) ? skills : [],
     };
@@ -32,7 +32,7 @@ function createJob({ companyId, title, description, location, contractType, sala
 }
 
 function findById(id) {
-    return jobs.find(j => j.id === id) || null;
+    return jobs.find(j => j.id_job_offer === id) || null;
 }
 
 function searchJobs({ q, location, contractType, page = 1, limit = 20 }) {
@@ -86,7 +86,7 @@ function updateJob(id, changes = {}) {
     if (changes.salaryMin !== undefined) j.salary_min = numOrNull(changes.salaryMin);
     if (changes.salaryMax !== undefined) j.salary_max = numOrNull(changes.salaryMax);
 
-    if (changes.companyId !== undefined) j.company_id = changes.companyId || null;
+    if (changes.id_company !== undefined) j.id_company = changes.id_company || null;
     if (changes.skills !== undefined) j.skills = Array.isArray(changes.skills) ? changes.skills : [];
 
     j.updated_at = new Date().toISOString();
@@ -94,7 +94,7 @@ function updateJob(id, changes = {}) {
 }
 
 function removeJob(id) {
-    const idx = jobs.findIndex(j => j.id === id);
+    const idx = jobs.findIndex(j => j.id_job_offer === id);
     if (idx === -1) return false;
     jobs.splice(idx, 1);
     return true;

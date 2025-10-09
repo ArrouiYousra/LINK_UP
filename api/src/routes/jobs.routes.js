@@ -26,13 +26,13 @@ router.get('/', (req, res) => {
  */
 router.post('/', auth(), (req, res) => {
     try {
-        const { title, description, location, contractType, salaryRange, companyId, skills } = req.body || {};
+        const { title, description, location, contractType, salaryRange, id_company, skills } = req.body || {};
         if (!title || !description) {
             return res.status(400).json({ error: 'title et description sont requis' });
         }
 
         const job = createJob({
-            companyId, title, description, location, contractType, salaryRange, skills,
+            id_company, title, description, location, contractType, salaryRange, skills,
             createdBy: req.user.sub
         });
 

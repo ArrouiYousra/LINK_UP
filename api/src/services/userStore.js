@@ -1,7 +1,7 @@
 const { randomUUID } = require('crypto');
 
 const users = []; 
-// Format attendu : { id, email, password_hash, name, role, created_at }
+// Format adapté au nouveau schéma : { id_user, firstname, lastname, email, password_hash, role, created_at, gender }
 
 function findByEmail(email) {
     const e = email.trim().toLowerCase();
@@ -9,16 +9,18 @@ function findByEmail(email) {
 }
 
 function findById(id) {
-    return users.find(u => u.id === id) || null;
+    return users.find(u => u.id_user === id) || null;
 }
 
-function createUser({ email, password_hash, name, role = 'user' }) {
+function createUser({ email, password_hash, firstname, lastname, role = 'user', gender = null }) {
     const user = {
-        id: randomUUID(),
+        id_user: randomUUID(),
+        firstname: firstname || '',
+        lastname: lastname || '',
         email: email.trim().toLowerCase(),
         password_hash,
-        name: name || '',
         role,
+        gender,
         created_at: new Date().toISOString(),
     };
     users.push(user);
@@ -32,7 +34,8 @@ function createDefaultAdmin() {
         const admin = createUser({
             email: 'admin@example.com',
             password_hash: require('bcryptjs').hashSync('admin123', 10),
-            name: 'Admin User',
+            firstname: 'Admin',
+            lastname: 'User',
             role: 'admin'
         });
         console.log('👤 Admin créé:', admin.email, 'Mot de passe: admin123');
@@ -44,4 +47,8 @@ function createDefaultAdmin() {
 // Créer l'admin au chargement du module
 createDefaultAdmin();
 
-module.exports = { findByEmail, findById, createUser };
+function getAllUsers() {
+    return users;
+}
+
+module.exports = { findByEmail, findById, createUser, getAllUsers };

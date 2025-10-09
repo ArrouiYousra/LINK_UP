@@ -38,13 +38,21 @@ router.post('/signup', (req, res) => {
         const password_hash = bcrypt.hashSync(password, 10);
 
         // 4) création user (role par défaut: 'user')
-        const user = createUser({ email, password_hash, name, role: 'user' });
+        const { firstname, lastname } = req.body;
+        const user = createUser({ 
+            email, 
+            password_hash, 
+            firstname: firstname || '', 
+            lastname: lastname || '', 
+            role: 'user' 
+        });
 
         // 5) réponse (ne JAMAIS renvoyer le hash)
         return res.status(201).json({ 
-            id: user.id, 
+            id_user: user.id_user, 
             email: user.email,
-            name: user.name,
+            firstname: user.firstname,
+            lastname: user.lastname,
             role: user.role
         });
     } catch (error) {
@@ -77,7 +85,7 @@ router.post('/login', (req, res) => {
 
         const token = jwt.sign(
             { 
-                sub: user.id, 
+                sub: user.id_user, 
                 role: user.role, 
                 email: user.email 
             },
