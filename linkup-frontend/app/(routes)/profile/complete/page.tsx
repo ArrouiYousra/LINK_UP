@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Typography } from "@/components/ui/typography";
 import { Badge } from "@/components/ui/badge";
+import { BackButton } from "@/components/ui/back-button";
 import { 
   User, 
   MapPin, 
@@ -28,7 +29,6 @@ import {
   Plus,
   X,
   Check,
-  ArrowLeft,
   Target,
   Star,
   Globe,
@@ -157,10 +157,7 @@ function CompleteProfileContent() {
       <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/50 dark:border-slate-700/50">
         <Container>
           <div className="py-6">
-            <Link href="/dashboard" className="inline-flex items-center text-muted-foreground hover:text-cyan-600 transition-colors mb-6">
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Retour au dashboard
-            </Link>
+            <BackButton fallbackPath="/dashboard" className="inline-flex items-center text-muted-foreground hover:text-cyan-600 transition-colors mb-6" />
             
             <div className="text-center">
               <motion.div

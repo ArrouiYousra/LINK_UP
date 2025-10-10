@@ -534,24 +534,8 @@ function DashboardContent() {
                           Compléter mon profil
                         </Button>
                       </Link>
-                      <Button 
-                        variant="outline" 
-                        size="sm"
-                        onClick={() => {
-                          // Simuler la complétion du profil pour le test
-                          localStorage.setItem('profileCompleted', 'true');
-                          localStorage.setItem('userSkills', JSON.stringify(['React', 'TypeScript', 'Node.js', 'Python', 'Docker']));
-                          window.location.reload();
-                        }}
-                      >
-                        Test: Simuler profil complet
-                      </Button>
                     </div>
                   </div>
-                </div>
-                <div className="text-right">
-                  <div className="text-2xl font-bold text-cyan-600">75%</div>
-                  <div className="text-sm text-slate-500">Profil complet</div>
                 </div>
               </div>
             </motion.div>

@@ -34,11 +34,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         const savedUser = localStorage.getItem('user');
         if (savedUser) {
-          setUser(JSON.parse(savedUser));
+          const userData = JSON.parse(savedUser);
+          // Vérification plus stricte : l'utilisateur doit avoir TOUS les champs requis
+          // ET ne pas être un utilisateur de test
+          if (userData && 
+              userData.id && 
+              userData.email && 
+              userData.first_name && 
+              userData.last_name &&
+              userData.role &&
+              userData.id !== 'user-123' && // Exclure l'utilisateur de test
+              userData.first_name !== 'Jean' && // Exclure les données de test
+              userData.last_name !== 'Dupont' &&
+              userData.id.startsWith('user-') && // S'assurer que c'est un ID valide
+              userData.id.length > 10) { // ID doit être assez long
+            setUser(userData);
+          } else {
+            // Nettoyer les données invalides ou de test
+            localStorage.removeItem('user');
+            localStorage.removeItem('profileCompleted');
+            localStorage.removeItem('userSkills');
+          }
         }
       } catch (error) {
         console.error('Erreur lors de la vérification de l\'authentification:', error);
+        // Nettoyer toutes les données d'authentification
         localStorage.removeItem('user');
+        localStorage.removeItem('profileCompleted');
+        localStorage.removeItem('userSkills');
       } finally {
         setIsLoading(false);
       }
@@ -52,13 +75,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Simulation d'une authentification
       // Dans une vraie app, ceci ferait un appel API
       const mockUser: User = {
-        id: 'user-123',
-        first_name: 'Jean',
-        last_name: 'Dupont',
+        id: `user-${Date.now()}`, // ID unique pour éviter les conflits
+        first_name: 'Utilisateur',
+        last_name: 'Test',
         email: email,
         role: 'candidate',
         profile_picture: 'https://i.pravatar.cc/150?img=1',
-        profile_completed: localStorage.getItem('profileCompleted') === 'true'
+        profile_completed: false
       };
 
       // Simuler un délai d'authentification
@@ -75,6 +98,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = () => {
     setUser(null);
+    // Nettoyer toutes les données d'authentification
     localStorage.removeItem('user');
     localStorage.removeItem('profileCompleted');
     localStorage.removeItem('userSkills');

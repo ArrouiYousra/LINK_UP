@@ -17,7 +17,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Typography } from "@/components/ui/typography";
 import { Eye, EyeOff, Mail, Lock, ArrowLeft } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { GuestRoute } from "@/components/auth/GuestRoute";
 
 function LoginContent() {
@@ -32,6 +32,7 @@ function LoginContent() {
   
   const { login } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   const handleInputChange = (field: string, value: string | boolean) => {
     setFormData(prev => ({
@@ -48,7 +49,9 @@ function LoginContent() {
     try {
       const success = await login(formData.email, formData.password);
       if (success) {
-        router.push('/dashboard');
+        // Rediriger vers la page demandée ou vers le dashboard par défaut
+        const redirectTo = searchParams.get('redirect') || '/dashboard';
+        router.push(redirectTo);
       } else {
         setError("Email ou mot de passe incorrect");
       }

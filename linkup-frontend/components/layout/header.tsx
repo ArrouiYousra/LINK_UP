@@ -27,7 +27,7 @@ interface HeaderProps {
 
 const Header: React.FC<HeaderProps> = ({ 
   navigation = [
-    { label: "Candidats", href: "/candidates" },
+    { label: "Mes candidatures", href: "/my-applications" },
     { label: "Entreprises", href: "/companies" },
     { label: "Offres", href: "/jobs" },
     { label: "Ressources", href: "/resources" },
@@ -85,23 +85,49 @@ const Header: React.FC<HeaderProps> = ({
 
           {/* Center Section: Navigation */}
           <nav className="hidden lg:flex items-center space-x-8 mr-8">
-            {navigation.map((item) => (
+            {/* Lien Tableau de bord pour les utilisateurs authentifiés */}
+            {isAuthenticated && (
               <Link
-                key={item.href}
-                href={item.href}
+                href="/dashboard"
                 className={cn(
-                  "text-sm font-medium transition-all duration-300 hover:text-cyan-600 dark:hover:text-cyan-400 relative",
-                    pathname === item.href
-                      ? "text-cyan-600 dark:text-cyan-400"
-                      : "text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+                  "text-sm font-medium transition-all duration-300 hover:text-cyan-600 dark:hover:text-cyan-400 relative whitespace-nowrap",
+                  pathname === "/dashboard"
+                    ? "text-cyan-600 dark:text-cyan-400"
+                    : "text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
                 )}
               >
-                {item.label}
-                {pathname === item.href && (
+                Tableau de bord
+                {pathname === "/dashboard" && (
                   <span className="absolute -bottom-1 left-0 right-0 h-0.5 bg-cyan-500 dark:bg-cyan-400 rounded-full"></span>
                 )}
               </Link>
-            ))}
+            )}
+            
+            {navigation.map((item) => {
+              // Pour les pages protégées, rediriger vers login si non authentifié avec paramètre de redirection
+              const protectedPages = ["/my-applications", "/companies", "/jobs", "/resources"];
+              const href = protectedPages.includes(item.href) && !isAuthenticated 
+                ? `/login?redirect=${item.href}` 
+                : item.href;
+              
+              return (
+                <Link
+                  key={item.href}
+                  href={href}
+                  className={cn(
+                    "text-sm font-medium transition-all duration-300 hover:text-cyan-600 dark:hover:text-cyan-400 relative whitespace-nowrap",
+                      pathname === item.href
+                        ? "text-cyan-600 dark:text-cyan-400"
+                        : "text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+                  )}
+                >
+                  {item.label}
+                  {pathname === item.href && (
+                    <span className="absolute -bottom-1 left-0 right-0 h-0.5 bg-cyan-500 dark:bg-cyan-400 rounded-full"></span>
+                  )}
+                </Link>
+              );
+            })}
           </nav>
 
           {/* Right Section: Search & Actions */}
@@ -135,7 +161,7 @@ const Header: React.FC<HeaderProps> = ({
                 </Button>
               )}
 
-              {isAuthenticated && user ? (
+              {isAuthenticated && user && user.id ? (
                 <>
                   {/* Notifications */}
                   <Button

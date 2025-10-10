@@ -10,18 +10,31 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Container } from "@/components/layout/container";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useAuth } from "@/contexts/AuthContext";
 import { 
   Search, 
   MapPin,
   Rocket,
   Play,
-  Users
+  Users,
+  Briefcase,
+  MessageCircle,
+  Bell,
+  Calendar,
+  TrendingUp,
+  Eye,
+  Heart,
+  Bookmark,
+  Plus,
+  Settings,
+  User
 } from "lucide-react";
 import { 
   SiGoogle, SiApple, SiAmazon, SiMeta, SiNetflix, SiTesla, SiSpotify,
@@ -32,8 +45,15 @@ import {
 } from "react-icons/si";
 import { FaMicrosoft, FaBuilding, FaIndustry, FaBolt, FaOilCan } from "react-icons/fa";
 
-export default function LinkUpHomePage() {
+
+// Composant pour la page d'accueil marketing (non authentifié)
+function MarketingHomePage() {
   const [activeFilter, setActiveFilter] = useState("Toutes");
+  return <MarketingHomePageContent activeFilter={activeFilter} setActiveFilter={setActiveFilter} />;
+}
+
+// Contenu commun de la page marketing
+function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFilter: string; setActiveFilter: (filter: string) => void }) {
 
   // Données des entreprises avec leurs catégories
   const companies = [
@@ -1584,4 +1604,43 @@ export default function LinkUpHomePage() {
       </section>
     </div>
   );
+}
+
+// Composant principal qui choisit quelle page afficher
+export default function LinkUpHomePage() {
+  const { isAuthenticated, isLoading } = useAuth();
+  const router = useRouter();
+  const [isRedirecting, setIsRedirecting] = useState(false);
+
+  // Gérer la redirection vers le dashboard pour les utilisateurs authentifiés
+  useEffect(() => {
+    if (!isLoading && isAuthenticated && !isRedirecting) {
+      setIsRedirecting(true);
+      router.push('/dashboard');
+    }
+  }, [isAuthenticated, isLoading, router, isRedirecting]);
+
+  // Afficher un loader pendant la vérification de l'authentification ou la redirection
+  if (isLoading || isRedirecting) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-white to-cyan-50/30">
+        <div className="text-center">
+          <div className="h-12 w-12 rounded-full bg-cyan-100 dark:bg-cyan-900/20 flex items-center justify-center mx-auto mb-4">
+            <div className="h-6 w-6 text-cyan-600 animate-spin">
+              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+            </div>
+          </div>
+          <p className="text-slate-600 dark:text-slate-400">
+            {isLoading ? 'Chargement...' : 'Redirection vers votre tableau de bord...'}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // Si l'utilisateur n'est pas authentifié, afficher la page marketing
+  return <MarketingHomePage />;
 }
