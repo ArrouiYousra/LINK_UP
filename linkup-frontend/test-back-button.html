@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Back Button</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .test-section { margin: 20px 0; padding: 20px; border: 1px solid #ccc; border-radius: 8px; }
+        button { padding: 10px 20px; margin: 5px; border: 1px solid #ccc; border-radius: 4px; cursor: pointer; }
+        .back-btn { background: #f0f0f0; }
+        .test-btn { background: #007bff; color: white; }
+    </style>
+</head>
+<body>
+    <h1>Test Back Button</h1>
+    
+    <div class="test-section">
+        <h2>Test 1: window.history.back()</h2>
+        <button class="test-btn" onclick="testHistoryBack()">Test History Back</button>
+        <p>Cliquez sur ce bouton pour tester window.history.back()</p>
+    </div>
+    
+    <div class="test-section">
+        <h2>Test 2: Navigation Links</h2>
+        <a href="https://www.google.com" target="_blank">Aller sur Google (nouvel onglet)</a><br>
+        <a href="https://www.github.com" target="_blank">Aller sur GitHub (nouvel onglet)</a>
+        <p>Ouvrez ces liens dans de nouveaux onglets, puis revenez ici et testez le bouton retour</p>
+    </div>
+    
+    <div class="test-section">
+        <h2>Test 3: Simuler le BackButton</h2>
+        <button class="back-btn" onclick="simulateBackButton()">Simuler BackButton</button>
+        <p>Ce bouton simule exactement le comportement du BackButton React</p>
+    </div>
+    
+    <div class="test-section">
+        <h2>Informations de débogage</h2>
+        <div id="debug-info"></div>
+        <button onclick="updateDebugInfo()">Actualiser les infos</button>
+    </div>
+
+    <script>
+        function testHistoryBack() {
+            console.log('🧪 Test History Back clicked!');
+            console.log('History length:', window.history.length);
+            console.log('Referrer:', document.referrer);
+            console.log('Current URL:', window.location.href);
+            window.history.back();
+        }
+        
+        function simulateBackButton() {
+            console.log('🔙 Simulate BackButton clicked!', { 
+                historyLength: window?.history?.length,
+                referrer: document?.referrer,
+                currentUrl: window?.location?.href
+            });
+            window.history.back();
+        }
+        
+        function updateDebugInfo() {
+            const info = document.getElementById('debug-info');
+            info.innerHTML = `
+                <p><strong>History Length:</strong> ${window.history.length}</p>
+                <p><strong>Referrer:</strong> ${document.referrer || 'Aucun'}</p>
+                <p><strong>Current URL:</strong> ${window.location.href}</p>
+                <p><strong>User Agent:</strong> ${navigator.userAgent}</p>
+            `;
+        }
+        
+        // Mettre à jour les infos au chargement
+        updateDebugInfo();
+    </script>
+</body>
+</html>

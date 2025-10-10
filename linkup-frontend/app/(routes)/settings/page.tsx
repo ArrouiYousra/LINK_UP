@@ -17,8 +17,8 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Typography } from "@/components/ui/typography";
 import { Badge } from "@/components/ui/badge";
+import { BackButton } from "@/components/ui/back-button";
 import { 
-  ArrowLeft, 
   Settings, 
   User, 
   Bell, 
@@ -134,10 +134,7 @@ export default function SettingsPage() {
           <div className="py-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-4">
-                <Link href="/dashboard" className="inline-flex items-center text-muted-foreground hover:text-cyan-600 transition-colors">
-                  <ArrowLeft className="h-4 w-4 mr-2" />
-                  Retour au dashboard
-                </Link>
+                <BackButton fallbackPath="/dashboard" className="inline-flex items-center text-muted-foreground hover:text-cyan-600 transition-colors" />
                 
                 <div className="flex items-center space-x-3">
                   <div className="h-10 w-10 rounded-full bg-gradient-to-r from-cyan-500 to-teal-600 flex items-center justify-center">

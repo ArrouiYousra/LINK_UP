@@ -16,8 +16,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Typography } from "@/components/ui/typography";
 import { Badge } from "@/components/ui/badge";
+import { BackButton } from "@/components/ui/back-button";
 import { 
-  ArrowLeft, 
   Bell, 
   BellOff, 
   Check, 
@@ -170,10 +170,7 @@ export default function NotificationsPage() {
           <div className="py-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-4">
-                <Link href="/dashboard" className="inline-flex items-center text-muted-foreground hover:text-cyan-600 transition-colors">
-                  <ArrowLeft className="h-4 w-4 mr-2" />
-                  Retour au dashboard
-                </Link>
+                <BackButton fallbackPath="/dashboard" className="inline-flex items-center text-muted-foreground hover:text-cyan-600 transition-colors" />
                 
                 <div className="flex items-center space-x-3">
                   <div className="h-10 w-10 rounded-full bg-gradient-to-r from-cyan-500 to-teal-600 flex items-center justify-center">
@@ -351,34 +348,6 @@ export default function NotificationsPage() {
             )}
           </div>
 
-          {/* Statistiques */}
-          <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg mt-8">
-            <CardHeader>
-              <CardTitle>Statistiques des notifications</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="text-center">
-                  <div className="text-3xl font-bold text-cyan-600 mb-2">
-                    {notifications.filter(n => !n.isRead).length}
-                  </div>
-                  <Typography variant="muted">Non lues</Typography>
-                </div>
-                <div className="text-center">
-                  <div className="text-3xl font-bold text-teal-600 mb-2">
-                    {notifications.length}
-                  </div>
-                  <Typography variant="muted">Total</Typography>
-                </div>
-                <div className="text-center">
-                  <div className="text-3xl font-bold text-green-600 mb-2">
-                    {Math.round((notifications.filter(n => n.isRead).length / notifications.length) * 100)}%
-                  </div>
-                  <Typography variant="muted">Lues</Typography>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
         </div>
       </Container>
     </div>
