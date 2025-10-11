@@ -78,7 +78,7 @@ function MyApplicationsContent() {
   const [sortBy, setSortBy] = useState("date");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [expandedApplication, setExpandedApplication] = useState<string | null>(null);
-  const [showStats, setShowStats] = useState(true);
+  const [showStats, setShowStats] = useState(false);
   const [applications, setApplications] = useState<Application[]>([
     {
       id: "app-1",
