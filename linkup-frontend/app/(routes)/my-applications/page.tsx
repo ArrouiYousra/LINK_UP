@@ -27,7 +27,6 @@ import {
   Clock,
   FileText,
   TrendingUp,
-  Plus,
   Trash2,
   Mail,
   Bookmark,
@@ -80,9 +79,7 @@ function MyApplicationsContent() {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [expandedApplication, setExpandedApplication] = useState<string | null>(null);
   const [showStats, setShowStats] = useState(true);
-
-  // Données simulées des candidatures
-  const applications: Application[] = [
+  const [applications, setApplications] = useState<Application[]>([
     {
       id: "app-1",
       jobTitle: "Développeur Frontend React",
@@ -216,7 +213,7 @@ function MyApplicationsContent() {
       remote: false,
       urgency: "medium"
     }
-  ];
+  ]);
 
   // Filtres disponibles
   const filters = [
@@ -349,13 +346,15 @@ function MyApplicationsContent() {
   const toggleBookmark = (applicationId: string) => {
     // TODO: Implémenter l'API call pour toggle bookmark
     // API: PUT /api/applications/:id/bookmark
-    const application = applications.find(a => a.id === applicationId);
-    if (application) {
-      // Simulation de la mise à jour locale
-      application.isBookmarked = !application.isBookmarked;
-      // Ici on ferait l'appel API réel
-      // await api.toggleBookmark(applicationId);
-    }
+    setApplications(prevApplications => 
+      prevApplications.map(app => 
+        app.id === applicationId 
+          ? { ...app, isBookmarked: !app.isBookmarked }
+          : app
+      )
+    );
+    // Ici on ferait l'appel API réel
+    // await api.toggleBookmark(applicationId);
   };
 
   const deleteApplication = (applicationId: string) => {
@@ -366,11 +365,9 @@ function MyApplicationsContent() {
       // await api.deleteApplication(applicationId);
       
       // Simulation de la suppression locale
-      const index = applications.findIndex(a => a.id === applicationId);
-      if (index > -1) {
-        applications.splice(index, 1);
-        // Ici on ferait un re-render ou une mise à jour d'état
-      }
+      setApplications(prevApplications => 
+        prevApplications.filter(app => app.id !== applicationId)
+      );
     }
   };
 
@@ -391,39 +388,6 @@ Cordialement,
     }
   };
 
-  const createNewApplication = () => {
-    // TODO: Implémenter un modal ou redirection vers une page de création
-    // Pour l'instant, on peut rediriger vers une page de création ou ouvrir un modal
-    // window.location.href = '/applications/create';
-    // ou
-    // setShowCreateModal(true);
-    
-    // Simulation temporaire - à remplacer par une vraie interface
-    const newApplication = {
-      id: `app-${Date.now()}`,
-      jobTitle: 'Nouveau Poste',
-      company: 'Nouvelle Entreprise',
-      companyLogo: 'https://via.placeholder.com/40/007bff/ffffff?text=NE',
-      location: 'Paris, France',
-      status: 'pending' as const,
-      salaryRange: 'À définir',
-      contractType: 'CDI',
-      appliedDate: new Date().toISOString().split('T')[0],
-      lastUpdate: new Date().toISOString().split('T')[0],
-      isBookmarked: false,
-      jobDescription: 'Description du poste à compléter',
-      requirements: ['Compétences à définir'],
-      benefits: ['Avantages à définir'],
-      experience: 'À définir',
-      education: 'À définir',
-      remote: false,
-      urgency: 'medium' as const
-    };
-    
-    // Ajouter à la liste (simulation)
-    applications.unshift(newApplication);
-    // TODO: Implémenter la mise à jour d'état React pour re-render
-  };
 
   return (
     <ProtectedRoute>
@@ -445,13 +409,6 @@ Cordialement,
               >
                 {showStats ? <ChevronUp className="h-4 w-4 mr-2" /> : <ChevronDown className="h-4 w-4 mr-2" />}
                 {showStats ? 'Masquer' : 'Afficher'} les stats
-              </Button>
-              <Button 
-                className="bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700"
-                onClick={createNewApplication}
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Nouvelle Candidature
               </Button>
             </div>
           </div>
