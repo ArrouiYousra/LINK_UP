@@ -9,12 +9,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { Container } from "@/components/layout/container";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Typography } from "@/components/ui/typography";
+import { useToast } from "@/hooks/use-toast";
 import { 
   Search, 
   MapPin, 
@@ -26,7 +27,12 @@ import {
   Bookmark,
   Star,
   Users,
-  DollarSign
+  DollarSign,
+  X,
+  Plus,
+  Bell,
+  Check,
+  ExternalLink
 } from "lucide-react";
 
 export default function JobsPage() {
@@ -34,7 +40,21 @@ export default function JobsPage() {
   const [selectedLocation, setSelectedLocation] = useState("");
   const [selectedType, setSelectedType] = useState("");
   const [companyFilter, setCompanyFilter] = useState<string | null>(null);
+  const [favoriteJobs, setFavoriteJobs] = useState<Set<number>>(new Set());
+  const [savedJobs, setSavedJobs] = useState<Set<number>>(new Set());
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [showAlertModal, setShowAlertModal] = useState(false);
+  const [alertForm, setAlertForm] = useState({
+    keywords: "",
+    location: "",
+    jobType: "",
+    salary: "",
+    frequency: "daily"
+  });
+  
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const { toast } = useToast();
 
   // Lire le paramètre company de l'URL
   useEffect(() => {
@@ -43,6 +63,115 @@ export default function JobsPage() {
       setCompanyFilter(companyParam);
     }
   }, [searchParams]);
+
+  // Charger les favoris et sauvegardes depuis localStorage
+  useEffect(() => {
+    const savedFavorites = localStorage.getItem('favoriteJobs');
+    const savedBookmarks = localStorage.getItem('savedJobs');
+    
+    if (savedFavorites) {
+      setFavoriteJobs(new Set(JSON.parse(savedFavorites)));
+    }
+    if (savedBookmarks) {
+      setSavedJobs(new Set(JSON.parse(savedBookmarks)));
+    }
+  }, []);
+
+  // Actions pour les favoris
+  const toggleFavorite = (jobId: number) => {
+    const newFavorites = new Set(favoriteJobs);
+    if (newFavorites.has(jobId)) {
+      newFavorites.delete(jobId);
+      toast({
+        title: "Favori supprimé",
+        description: "Cette offre a été retirée de vos favoris",
+        variant: "default"
+      });
+    } else {
+      newFavorites.add(jobId);
+      toast({
+        title: "Ajouté aux favoris",
+        description: "Cette offre a été ajoutée à vos favoris",
+        variant: "default"
+      });
+    }
+    setFavoriteJobs(newFavorites);
+    localStorage.setItem('favoriteJobs', JSON.stringify([...newFavorites]));
+  };
+
+  // Actions pour les sauvegardes
+  const toggleBookmark = (jobId: number) => {
+    const newBookmarks = new Set(savedJobs);
+    if (newBookmarks.has(jobId)) {
+      newBookmarks.delete(jobId);
+      toast({
+        title: "Sauvegarde supprimée",
+        description: "Cette offre a été retirée de vos sauvegardes",
+        variant: "default"
+      });
+    } else {
+      newBookmarks.add(jobId);
+      toast({
+        title: "Offre sauvegardée",
+        description: "Cette offre a été sauvegardée pour plus tard",
+        variant: "default"
+      });
+    }
+    setSavedJobs(newBookmarks);
+    localStorage.setItem('savedJobs', JSON.stringify([...newBookmarks]));
+  };
+
+  // Action pour partager
+  const shareJob = async (job: any) => {
+    const shareData = {
+      title: `${job.title} chez ${job.company}`,
+      text: `Découvrez cette offre d'emploi : ${job.title} chez ${job.company} - ${job.location}`,
+      url: window.location.href
+    };
+
+    try {
+      if (navigator.share && navigator.canShare(shareData)) {
+        await navigator.share(shareData);
+        toast({
+          title: "Offre partagée",
+          description: "L'offre a été partagée avec succès",
+          variant: "default"
+        });
+      } else {
+        // Fallback : copier dans le presse-papiers
+        await navigator.clipboard.writeText(`${shareData.title}\n${shareData.text}\n${shareData.url}`);
+        toast({
+          title: "Lien copié",
+          description: "Le lien de l'offre a été copié dans le presse-papiers",
+          variant: "default"
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Erreur",
+        description: "Impossible de partager cette offre",
+        variant: "destructive"
+      });
+    }
+  };
+
+  // Action pour voir l'offre
+  const viewJobDetails = (jobId: number) => {
+    router.push(`/jobs/${jobId}`);
+  };
+
+  // Action pour créer une alerte
+  const createJobAlert = (e: React.FormEvent) => {
+    e.preventDefault();
+    // Simuler la création d'alerte
+    toast({
+      title: "Alerte créée",
+      description: "Vous recevrez des notifications pour les nouvelles offres correspondant à vos critères",
+      variant: "default"
+    });
+    setShowAlertModal(false);
+    setAlertForm({ keywords: "", location: "", jobType: "", salary: "", frequency: "daily" });
+  };
 
   // Données statiques pour les emplois
   const jobs = [
@@ -277,7 +406,10 @@ export default function JobsPage() {
                 </div>
               )}
             </div>
-            <Button variant="outline">
+            <Button 
+              variant="outline"
+              onClick={() => setShowAdvancedFilters(true)}
+            >
               <Filter className="h-4 w-4 mr-2" />
               Plus de filtres
             </Button>
@@ -309,13 +441,28 @@ export default function JobsPage() {
                         </div>
                       </div>
                       <div className="flex items-center space-x-2">
-                        <Button variant="ghost" size="icon">
-                          <Heart className="h-4 w-4" />
+                        <Button 
+                          variant="ghost" 
+                          size="icon"
+                          onClick={() => toggleFavorite(job.id)}
+                          className={favoriteJobs.has(job.id) ? "text-red-500 hover:text-red-600" : "hover:text-red-500"}
+                        >
+                          <Heart className={`h-4 w-4 ${favoriteJobs.has(job.id) ? "fill-current" : ""}`} />
                         </Button>
-                        <Button variant="ghost" size="icon">
-                          <Bookmark className="h-4 w-4" />
+                        <Button 
+                          variant="ghost" 
+                          size="icon"
+                          onClick={() => toggleBookmark(job.id)}
+                          className={savedJobs.has(job.id) ? "text-blue-500 hover:text-blue-600" : "hover:text-blue-500"}
+                        >
+                          <Bookmark className={`h-4 w-4 ${savedJobs.has(job.id) ? "fill-current" : ""}`} />
                         </Button>
-                        <Button variant="ghost" size="icon">
+                        <Button 
+                          variant="ghost" 
+                          size="icon"
+                          onClick={() => shareJob(job)}
+                          className="hover:text-green-500"
+                        >
                           <Share2 className="h-4 w-4" />
                         </Button>
                       </div>
@@ -378,8 +525,9 @@ export default function JobsPage() {
                             <span>4.5</span>
                           </div>
                         </div>
-                        <Button>
+                        <Button onClick={() => viewJobDetails(job.id)}>
                           Voir l'offre
+                          <ExternalLink className="h-4 w-4 ml-2" />
                         </Button>
                       </div>
                     </div>
@@ -396,11 +544,20 @@ export default function JobsPage() {
                   <CardTitle>Entreprises à la une</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {[
-                    { name: "TechCorp", jobs: 12, rating: 4.8 },
-                    { name: "StartupX", jobs: 8, rating: 4.6 },
-                    { name: "DesignStudio", jobs: 5, rating: 4.9 }
-                  ].map((company, index) => (
+                  {(() => {
+                    // Calculer les statistiques des entreprises dynamiquement
+                    const companyStats = jobs.reduce((acc, job) => {
+                      if (!acc[job.company]) {
+                        acc[job.company] = { name: job.company, jobs: 0, rating: 4.5 + Math.random() * 0.5 };
+                      }
+                      acc[job.company].jobs++;
+                      return acc;
+                    }, {} as Record<string, { name: string; jobs: number; rating: number }>);
+
+                    return Object.values(companyStats)
+                      .sort((a, b) => b.jobs - a.jobs)
+                      .slice(0, 3)
+                      .map((company, index) => (
                     <div key={index} className="flex items-center justify-between">
                       <div>
                         <Typography variant="small" className="font-medium">
@@ -412,10 +569,11 @@ export default function JobsPage() {
                       </div>
                       <div className="flex items-center space-x-1">
                         <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-                        <span className="text-xs">{company.rating}</span>
+                        <span className="text-xs">{company.rating.toFixed(1)}</span>
                       </div>
                     </div>
-                  ))}
+                      ));
+                  })()}
                 </CardContent>
               </Card>
 
@@ -428,7 +586,11 @@ export default function JobsPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <Button className="w-full">
+                  <Button 
+                    className="w-full"
+                    onClick={() => setShowAlertModal(true)}
+                  >
+                    <Bell className="h-4 w-4 mr-2" />
                     Créer une alerte
                   </Button>
                 </CardContent>
@@ -437,6 +599,145 @@ export default function JobsPage() {
           </div>
         </Container>
       </section>
+
+      {/* Modal Filtres Avancés */}
+      {showAdvancedFilters && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <div className="bg-background rounded-lg shadow-lg max-w-md w-full max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-6 border-b">
+              <Typography variant="h3">Filtres avancés</Typography>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setShowAdvancedFilters(false)}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+            <div className="p-6 space-y-4">
+              <div>
+                <label className="text-sm font-medium mb-2 block">Salaire minimum</label>
+                <Input placeholder="Ex: 40000" />
+              </div>
+              <div>
+                <label className="text-sm font-medium mb-2 block">Type de contrat</label>
+                <select className="w-full h-10 px-3 py-2 border border-input bg-background rounded-md text-sm">
+                  <option value="">Tous les types</option>
+                  <option value="CDI">CDI</option>
+                  <option value="CDD">CDD</option>
+                  <option value="Freelance">Freelance</option>
+                  <option value="Stage">Stage</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-sm font-medium mb-2 block">Télétravail</label>
+                <select className="w-full h-10 px-3 py-2 border border-input bg-background rounded-md text-sm">
+                  <option value="">Tous</option>
+                  <option value="remote">Télétravail uniquement</option>
+                  <option value="hybrid">Hybride</option>
+                  <option value="office">Bureau uniquement</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-sm font-medium mb-2 block">Expérience requise</label>
+                <select className="w-full h-10 px-3 py-2 border border-input bg-background rounded-md text-sm">
+                  <option value="">Tous niveaux</option>
+                  <option value="junior">Junior (0-2 ans)</option>
+                  <option value="mid">Intermédiaire (2-5 ans)</option>
+                  <option value="senior">Senior (5+ ans)</option>
+                </select>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-3 p-6 border-t">
+              <Button variant="outline" onClick={() => setShowAdvancedFilters(false)}>
+                Annuler
+              </Button>
+              <Button onClick={() => setShowAdvancedFilters(false)}>
+                Appliquer les filtres
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Création d'Alerte */}
+      {showAlertModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <div className="bg-background rounded-lg shadow-lg max-w-md w-full max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-6 border-b">
+              <Typography variant="h3">Créer une alerte emploi</Typography>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setShowAlertModal(false)}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+            <form onSubmit={createJobAlert} className="p-6 space-y-4">
+              <div>
+                <label className="text-sm font-medium mb-2 block">Mots-clés</label>
+                <Input
+                  placeholder="Ex: développeur React"
+                  value={alertForm.keywords}
+                  onChange={(e) => setAlertForm({...alertForm, keywords: e.target.value})}
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium mb-2 block">Localisation</label>
+                <Input
+                  placeholder="Ex: Paris, Remote"
+                  value={alertForm.location}
+                  onChange={(e) => setAlertForm({...alertForm, location: e.target.value})}
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium mb-2 block">Type d'emploi</label>
+                <select 
+                  className="w-full h-10 px-3 py-2 border border-input bg-background rounded-md text-sm"
+                  value={alertForm.jobType}
+                  onChange={(e) => setAlertForm({...alertForm, jobType: e.target.value})}
+                >
+                  <option value="">Tous les types</option>
+                  <option value="CDI">CDI</option>
+                  <option value="CDD">CDD</option>
+                  <option value="Freelance">Freelance</option>
+                  <option value="Stage">Stage</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-sm font-medium mb-2 block">Salaire minimum</label>
+                <Input
+                  placeholder="Ex: 40000"
+                  value={alertForm.salary}
+                  onChange={(e) => setAlertForm({...alertForm, salary: e.target.value})}
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium mb-2 block">Fréquence</label>
+                <select 
+                  className="w-full h-10 px-3 py-2 border border-input bg-background rounded-md text-sm"
+                  value={alertForm.frequency}
+                  onChange={(e) => setAlertForm({...alertForm, frequency: e.target.value})}
+                >
+                  <option value="daily">Quotidienne</option>
+                  <option value="weekly">Hebdomadaire</option>
+                  <option value="monthly">Mensuelle</option>
+                </select>
+              </div>
+              <div className="flex items-center justify-end gap-3 pt-4">
+                <Button type="button" variant="outline" onClick={() => setShowAlertModal(false)}>
+                  Annuler
+                </Button>
+                <Button type="submit">
+                  <Bell className="h-4 w-4 mr-2" />
+                  Créer l'alerte
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
