@@ -30,13 +30,26 @@ import {
   Award,
   Globe,
   Briefcase,
-  Calendar
+  Calendar,
+  Plus,
+  Check,
+  X,
+  Send,
+  Share2,
+  Mail,
+  ExternalLink
 } from "lucide-react";
 
 function CompaniesContent() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("all");
   const [selectedLocation, setSelectedLocation] = useState("all");
+  const [followedCompanies, setFollowedCompanies] = useState<Set<number>>(new Set());
+  const [selectedCompany, setSelectedCompany] = useState<any>(null);
+  const [showCompanyModal, setShowCompanyModal] = useState(false);
+  const [showContactModal, setShowContactModal] = useState(false);
+  const [contactForm, setContactForm] = useState({ name: "", email: "", message: "" });
+  const [showStats, setShowStats] = useState(false);
 
   // Données simulées des entreprises
   const companies = [
@@ -63,7 +76,7 @@ function CompaniesContent() {
       size: "50-200 employés",
       description: "Révolutionner les services financiers avec l'IA",
       rating: 4.9,
-      jobsAvailable: 12,
+      jobsAvailable: 2,
       founded: "2020",
       website: "startupx.fr",
       logo: "https://images.unsplash.com/photo-1551434678-e076c223a692?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80",
@@ -78,7 +91,7 @@ function CompaniesContent() {
       size: "20-50 employés",
       description: "Studio de design créatif et innovant",
       rating: 4.7,
-      jobsAvailable: 8,
+      jobsAvailable: 1,
       founded: "2018",
       website: "designstudio.com",
       logo: "https://images.unsplash.com/photo-1552664730-d307ca884978?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80",
@@ -93,7 +106,7 @@ function CompaniesContent() {
       size: "200-500 employés",
       description: "Expert en analyse de données et intelligence artificielle",
       rating: 4.6,
-      jobsAvailable: 15,
+      jobsAvailable: 1,
       founded: "2012",
       website: "datacorp.fr",
       logo: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80",
@@ -108,7 +121,7 @@ function CompaniesContent() {
       size: "100-300 employés",
       description: "Solutions cloud sécurisées pour entreprises",
       rating: 4.8,
-      jobsAvailable: 18,
+      jobsAvailable: 1,
       founded: "2016",
       website: "cloudtech.com",
       logo: "https://images.unsplash.com/photo-1519389950473-47ba0277781c?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80",
@@ -134,6 +147,69 @@ function CompaniesContent() {
     { id: "toulouse", label: "Toulouse" },
     { id: "remote", label: "Remote" }
   ];
+
+  // Fonctions pour gérer les interactions
+  const handleFollowCompany = (companyId: number) => {
+    setFollowedCompanies(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(companyId)) {
+        newSet.delete(companyId);
+      } else {
+        newSet.add(companyId);
+      }
+      return newSet;
+    });
+  };
+
+  const handleViewCompanyDetails = (company: any) => {
+    setSelectedCompany(company);
+    setShowCompanyModal(true);
+  };
+
+  const handleContactCompany = (company: any) => {
+    setSelectedCompany(company);
+    setShowContactModal(true);
+  };
+
+  const handleCloseModal = () => {
+    setShowCompanyModal(false);
+    setShowContactModal(false);
+    setSelectedCompany(null);
+    setContactForm({ name: "", email: "", message: "" });
+  };
+
+  const handleContactSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (contactForm.name && contactForm.email && contactForm.message) {
+      alert(`Message envoyé à ${selectedCompany?.name} !`);
+      handleCloseModal();
+    } else {
+      alert("Veuillez remplir tous les champs");
+    }
+  };
+
+  const handleShareCompany = (company: any) => {
+    const shareUrl = `${window.location.origin}/companies/${company.id}`;
+    const shareText = `Découvrez ${company.name} sur LinkUp - ${company.industry}`;
+    
+    if (navigator.share) {
+      navigator.share({
+        title: `${company.name} - LinkUp`,
+        text: shareText,
+        url: shareUrl
+      }).catch(() => {
+        navigator.clipboard.writeText(shareUrl);
+        alert('Lien copié dans le presse-papiers !');
+      });
+    } else {
+      navigator.clipboard.writeText(shareUrl);
+      alert('Lien copié dans le presse-papiers !');
+    }
+  };
+
+  const handleViewOffers = (company: any) => {
+    window.location.href = `/jobs?company=${company.id}`;
+  };
 
   const filteredCompanies = companies.filter(company => {
     const matchesSearch = company.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -167,13 +243,12 @@ function CompaniesContent() {
             </div>
             
             <div className="flex items-center space-x-3">
-              <Button variant="outline" size="sm">
-                <Building2 className="h-4 w-4 mr-2" />
-                Rejoindre
-              </Button>
-              <Button size="sm" className="bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700">
-                <MessageCircle className="h-4 w-4 mr-2" />
-                Contacter
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => setShowStats(!showStats)}
+              >
+                {showStats ? 'Masquer' : 'Afficher'} les stats
               </Button>
             </div>
           </div>
@@ -181,56 +256,64 @@ function CompaniesContent() {
       </div>
 
       <Container className="py-8">
-        {/* Statistiques */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-          <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <Typography variant="muted" className="text-sm mb-1">Total entreprises</Typography>
-                  <Typography variant="h3" className="text-2xl font-bold">2,847</Typography>
+        {/* Statistiques dynamiques */}
+        {showStats && (
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Typography variant="muted" className="text-sm mb-1">Total entreprises</Typography>
+                    <Typography variant="h3" className="text-2xl font-bold">{companies.length}</Typography>
+                  </div>
+                  <Building2 className="h-8 w-8 text-cyan-600" />
                 </div>
-                <Building2 className="h-8 w-8 text-cyan-600" />
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <Typography variant="muted" className="text-sm mb-1">Recrutent actuellement</Typography>
-                  <Typography variant="h3" className="text-2xl font-bold">1,234</Typography>
+              </CardContent>
+            </Card>
+            
+            <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Typography variant="muted" className="text-sm mb-1">Recrutent actuellement</Typography>
+                    <Typography variant="h3" className="text-2xl font-bold">
+                      {companies.filter(c => c.jobsAvailable > 0).length}
+                    </Typography>
+                  </div>
+                  <TrendingUp className="h-8 w-8 text-teal-600" />
                 </div>
-                <TrendingUp className="h-8 w-8 text-teal-600" />
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <Typography variant="muted" className="text-sm mb-1">Bien notées</Typography>
-                  <Typography variant="h3" className="text-2xl font-bold">1,892</Typography>
+              </CardContent>
+            </Card>
+            
+            <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Typography variant="muted" className="text-sm mb-1">Bien notées</Typography>
+                    <Typography variant="h3" className="text-2xl font-bold">
+                      {companies.filter(c => c.rating >= 4.5).length}
+                    </Typography>
+                  </div>
+                  <Award className="h-8 w-8 text-cyan-500" />
                 </div>
-                <Award className="h-8 w-8 text-cyan-500" />
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <Typography variant="muted" className="text-sm mb-1">Offres disponibles</Typography>
-                  <Typography variant="h3" className="text-2xl font-bold">5,678</Typography>
+              </CardContent>
+            </Card>
+            
+            <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Typography variant="muted" className="text-sm mb-1">Offres disponibles</Typography>
+                    <Typography variant="h3" className="text-2xl font-bold">
+                      {companies.reduce((sum, c) => sum + c.jobsAvailable, 0)}
+                    </Typography>
+                  </div>
+                  <Briefcase className="h-8 w-8 text-teal-500" />
                 </div>
-                <Briefcase className="h-8 w-8 text-teal-500" />
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
 
         {/* Filtres et recherche */}
         <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg mb-8">
@@ -244,8 +327,16 @@ function CompaniesContent() {
                     placeholder="Rechercher par nom, secteur ou description..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10"
+                    className="pl-10 pr-10"
                   />
+                  {searchTerm && (
+                    <button
+                      onClick={() => setSearchTerm("")}
+                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               </div>
               
@@ -346,16 +437,65 @@ function CompaniesContent() {
                   </div>
                   
                   <div className="pt-4 border-t border-slate-200 dark:border-slate-700">
-                    <div className="flex items-center justify-between">
+                    <div className="space-y-3">
                       <div className="text-sm text-slate-600 dark:text-slate-400">
                         Dernière activité: {company.lastActive}
                       </div>
-                      <div className="flex space-x-2">
-                        <Button variant="outline" size="sm">
+                      
+                      {/* Actions principales */}
+                      <div className="flex gap-2">
+                        <Button 
+                          onClick={() => handleViewOffers(company)}
+                          className="flex-1 bg-cyan-600 hover:bg-cyan-700 text-white"
+                          size="sm"
+                        >
+                          <Briefcase className="h-4 w-4 mr-2" />
+                          {company.jobsAvailable > 1 ? 'Voir les offres' : 'Voir l\'offre'}
+                        </Button>
+                        <Button 
+                          onClick={() => handleViewCompanyDetails(company)}
+                          variant="outline"
+                          size="sm"
+                        >
                           <Eye className="h-4 w-4" />
                         </Button>
-                        <Button variant="outline" size="sm">
+                      </div>
+                      
+                      {/* Actions secondaires */}
+                      <div className="flex gap-2">
+                        <Button 
+                          onClick={() => handleFollowCompany(company.id)}
+                          variant={followedCompanies.has(company.id) ? "default" : "outline"}
+                          size="sm"
+                          className="flex-1"
+                        >
+                          {followedCompanies.has(company.id) ? (
+                            <>
+                              <Check className="h-4 w-4 mr-2" />
+                              Suivi
+                            </>
+                          ) : (
+                            <>
+                              <Plus className="h-4 w-4 mr-2" />
+                              Suivre
+                            </>
+                          )}
+                        </Button>
+                        
+                        <Button 
+                          onClick={() => handleContactCompany(company)}
+                          variant="outline"
+                          size="sm"
+                        >
                           <MessageCircle className="h-4 w-4" />
+                        </Button>
+                        
+                        <Button 
+                          onClick={() => handleShareCompany(company)}
+                          variant="outline"
+                          size="sm"
+                        >
+                          <Share2 className="h-4 w-4" />
                         </Button>
                       </div>
                     </div>
@@ -378,6 +518,257 @@ function CompaniesContent() {
           </Card>
         )}
       </Container>
+
+      {/* Modal de détails de l'entreprise */}
+      {showCompanyModal && selectedCompany && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            className="bg-white dark:bg-slate-800 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+          >
+            <div className="p-6">
+              {/* Header du modal */}
+              <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center gap-4">
+                  <div className="w-16 h-16 bg-slate-100 dark:bg-slate-700 rounded-xl flex items-center justify-center">
+                    <img 
+                      src={selectedCompany.logo} 
+                      alt={`${selectedCompany.name} logo`}
+                      className="w-12 h-12 object-cover rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
+                      {selectedCompany.name}
+                    </h2>
+                    <p className="text-slate-600 dark:text-slate-300">
+                      {selectedCompany.industry}
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  onClick={handleCloseModal}
+                  variant="ghost"
+                  size="sm"
+                >
+                  <X className="w-5 h-5" />
+                </Button>
+              </div>
+
+              {/* Contenu du modal */}
+              <div className="space-y-6">
+                {/* Description */}
+                <div>
+                  <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-3">
+                    À propos
+                  </h3>
+                  <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                    {selectedCompany.description}
+                  </p>
+                </div>
+
+                {/* Informations détaillées */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-700 rounded-lg">
+                    <MapPin className="w-5 h-5 text-slate-600 dark:text-slate-400" />
+                    <div>
+                      <p className="text-sm font-medium text-slate-900 dark:text-white">
+                        Localisation
+                      </p>
+                      <p className="text-sm text-slate-600 dark:text-slate-300">
+                        {selectedCompany.location}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-700 rounded-lg">
+                    <Users className="w-5 h-5 text-slate-600 dark:text-slate-400" />
+                    <div>
+                      <p className="text-sm font-medium text-slate-900 dark:text-white">
+                        Taille
+                      </p>
+                      <p className="text-sm text-slate-600 dark:text-slate-300">
+                        {selectedCompany.size}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-700 rounded-lg">
+                    <Briefcase className="w-5 h-5 text-slate-600 dark:text-slate-400" />
+                    <div>
+                      <p className="text-sm font-medium text-slate-900 dark:text-white">
+                        Offres disponibles
+                      </p>
+                      <p className="text-sm text-slate-600 dark:text-slate-300">
+                        {selectedCompany.jobsAvailable} postes
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-700 rounded-lg">
+                    <Star className="w-5 h-5 text-yellow-500" />
+                    <div>
+                      <p className="text-sm font-medium text-slate-900 dark:text-white">
+                        Note
+                      </p>
+                      <p className="text-sm text-slate-600 dark:text-slate-300">
+                        {selectedCompany.rating}/5
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Avantages */}
+                <div>
+                  <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-3">
+                    Avantages
+                  </h3>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedCompany.benefits.map((benefit: string, index: number) => (
+                      <span
+                        key={index}
+                        className="px-3 py-1 bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300 rounded-full text-sm"
+                      >
+                        {benefit}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Actions */}
+                <div className="flex gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
+                  <Button
+                    onClick={() => handleViewOffers(selectedCompany)}
+                    className="flex-1 bg-cyan-600 hover:bg-cyan-700 text-white"
+                  >
+                    <Briefcase className="w-4 h-4 mr-2" />
+                    {selectedCompany.jobsAvailable > 1 ? 'Voir les offres' : 'Voir l\'offre'}
+                  </Button>
+                  <Button
+                    onClick={() => handleFollowCompany(selectedCompany.id)}
+                    variant={followedCompanies.has(selectedCompany.id) ? "default" : "outline"}
+                  >
+                    {followedCompanies.has(selectedCompany.id) ? (
+                      <>
+                        <Check className="w-4 h-4 mr-2" />
+                        Suivi
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="w-4 h-4 mr-2" />
+                        Suivre
+                      </>
+                    )}
+                  </Button>
+                  <Button
+                    onClick={() => handleContactCompany(selectedCompany)}
+                    variant="outline"
+                  >
+                    <MessageCircle className="w-4 h-4 mr-2" />
+                    Contacter
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      )}
+
+      {/* Modal de contact */}
+      {showContactModal && selectedCompany && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            className="bg-white dark:bg-slate-800 rounded-2xl max-w-md w-full"
+          >
+            <div className="p-6">
+              {/* Header du modal */}
+              <div className="flex items-center justify-between mb-6">
+                <div>
+                  <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                    Contacter {selectedCompany.name}
+                  </h2>
+                  <p className="text-slate-600 dark:text-slate-300 text-sm">
+                    Envoyez un message à cette entreprise
+                  </p>
+                </div>
+                <Button
+                  onClick={handleCloseModal}
+                  variant="ghost"
+                  size="sm"
+                >
+                  <X className="w-5 h-5" />
+                </Button>
+              </div>
+
+              {/* Formulaire de contact */}
+              <form onSubmit={handleContactSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                    Votre nom
+                  </label>
+                  <Input
+                    type="text"
+                    value={contactForm.name}
+                    onChange={(e) => setContactForm(prev => ({ ...prev, name: e.target.value }))}
+                    placeholder="Votre nom complet"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                    Votre email
+                  </label>
+                  <Input
+                    type="email"
+                    value={contactForm.email}
+                    onChange={(e) => setContactForm(prev => ({ ...prev, email: e.target.value }))}
+                    placeholder="votre@email.com"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                    Message
+                  </label>
+                  <textarea
+                    value={contactForm.message}
+                    onChange={(e) => setContactForm(prev => ({ ...prev, message: e.target.value }))}
+                    placeholder="Votre message..."
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white placeholder-slate-500 dark:placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent resize-none"
+                    rows={4}
+                    required
+                  />
+                </div>
+
+                <div className="flex gap-3 pt-4">
+                  <Button
+                    type="button"
+                    onClick={handleCloseModal}
+                    variant="outline"
+                    className="flex-1"
+                  >
+                    Annuler
+                  </Button>
+                  <Button
+                    type="submit"
+                    className="flex-1 bg-cyan-600 hover:bg-cyan-700 text-white"
+                  >
+                    <Send className="w-4 h-4 mr-2" />
+                    Envoyer
+                  </Button>
+                </div>
+              </form>
+            </div>
+          </motion.div>
+        </div>
+      )}
     </div>
   );
 }

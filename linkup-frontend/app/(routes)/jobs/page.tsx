@@ -8,7 +8,8 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { Container } from "@/components/layout/container";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,6 +33,16 @@ export default function JobsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedLocation, setSelectedLocation] = useState("");
   const [selectedType, setSelectedType] = useState("");
+  const [companyFilter, setCompanyFilter] = useState<string | null>(null);
+  const searchParams = useSearchParams();
+
+  // Lire le paramètre company de l'URL
+  useEffect(() => {
+    const companyParam = searchParams.get('company');
+    if (companyParam) {
+      setCompanyFilter(companyParam);
+    }
+  }, [searchParams]);
 
   // Données statiques pour les emplois
   const jobs = [
@@ -39,6 +50,7 @@ export default function JobsPage() {
       id: 1,
       title: "Développeur Frontend React",
       company: "TechCorp",
+      companyId: 1,
       location: "Paris, France",
       type: "CDI",
       remote: true,
@@ -54,6 +66,7 @@ export default function JobsPage() {
       id: 2,
       title: "Product Manager",
       company: "StartupX",
+      companyId: 2,
       location: "Lyon, France",
       type: "CDI",
       remote: false,
@@ -69,6 +82,7 @@ export default function JobsPage() {
       id: 3,
       title: "UX Designer",
       company: "DesignStudio",
+      companyId: 3,
       location: "Remote",
       type: "Freelance",
       remote: true,
@@ -84,6 +98,7 @@ export default function JobsPage() {
       id: 4,
       title: "Data Scientist",
       company: "DataCorp",
+      companyId: 4,
       location: "Marseille, France",
       type: "CDI",
       remote: true,
@@ -94,6 +109,54 @@ export default function JobsPage() {
       benefits: ["Télétravail", "Mutuelle", "Prime", "Formation"],
       companyLogo: "/api/placeholder/60/60",
       featured: true
+    },
+    {
+      id: 5,
+      title: "Développeur Backend Node.js",
+      company: "TechCorp",
+      companyId: 1,
+      location: "Paris, France",
+      type: "CDI",
+      remote: true,
+      salary: { min: 50000, max: 70000, currency: "EUR" },
+      postedAt: "Il y a 1 jour",
+      description: "Nous recherchons un développeur Backend expérimenté en Node.js pour rejoindre notre équipe...",
+      requirements: ["Node.js", "Express", "MongoDB", "4+ ans d'expérience"],
+      benefits: ["Télétravail", "Mutuelle", "Tickets restaurant", "Formation"],
+      companyLogo: "/api/placeholder/60/60",
+      featured: false
+    },
+    {
+      id: 6,
+      title: "DevOps Engineer",
+      company: "CloudTech",
+      companyId: 5,
+      location: "Toulouse, France",
+      type: "CDI",
+      remote: true,
+      salary: { min: 55000, max: 75000, currency: "EUR" },
+      postedAt: "Il y a 4 jours",
+      description: "Rejoignez notre équipe DevOps pour gérer notre infrastructure cloud...",
+      requirements: ["AWS", "Docker", "Kubernetes", "3+ ans d'expérience"],
+      benefits: ["Sécurité", "Évolution", "Technologies"],
+      companyLogo: "/api/placeholder/60/60",
+      featured: false
+    },
+    {
+      id: 7,
+      title: "Développeur Full Stack",
+      company: "StartupX",
+      companyId: 2,
+      location: "Lyon, France",
+      type: "CDI",
+      remote: false,
+      salary: { min: 48000, max: 65000, currency: "EUR" },
+      postedAt: "Il y a 2 jours",
+      description: "Rejoignez notre équipe en tant que développeur Full Stack...",
+      requirements: ["React", "Node.js", "PostgreSQL", "3+ ans d'expérience"],
+      benefits: ["Équity", "Mutuelle", "Transport", "Formation"],
+      companyLogo: "/api/placeholder/60/60",
+      featured: false
     }
   ];
 
@@ -107,8 +170,9 @@ export default function JobsPage() {
                            job.location.includes(selectedLocation);
     const matchesType = !selectedType || selectedType === "Tous les types" || 
                        job.type === selectedType;
+    const matchesCompany = !companyFilter || job.companyId.toString() === companyFilter;
     
-    return matchesSearch && matchesLocation && matchesType;
+    return matchesSearch && matchesLocation && matchesType && matchesCompany;
   });
 
   return (
@@ -184,9 +248,35 @@ export default function JobsPage() {
       <section className="py-12">
         <Container>
           <div className="flex items-center justify-between mb-8">
-            <Typography variant="h2">
-              {filteredJobs.length} offres d'emploi trouvées
-            </Typography>
+            <div className="flex items-center gap-4">
+              <Typography variant="h2">
+                {filteredJobs.length} offres d'emploi trouvées
+              </Typography>
+              {companyFilter && (
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-muted-foreground">
+                    Filtré par entreprise:
+                  </span>
+                  <span className="px-3 py-1 bg-primary/10 text-primary text-sm rounded-full">
+                    {jobs.find(job => job.companyId.toString() === companyFilter)?.company}
+                  </span>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => {
+                      setCompanyFilter(null);
+                      // Nettoyer l'URL
+                      const url = new URL(window.location.href);
+                      url.searchParams.delete('company');
+                      window.history.replaceState({}, '', url.toString());
+                    }}
+                    className="text-xs"
+                  >
+                    ✕ Voir toutes les offres
+                  </Button>
+                </div>
+              )}
+            </div>
             <Button variant="outline">
               <Filter className="h-4 w-4 mr-2" />
               Plus de filtres
