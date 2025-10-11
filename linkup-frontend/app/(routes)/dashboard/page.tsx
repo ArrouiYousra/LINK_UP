@@ -50,7 +50,6 @@ import {
   Edit3,
   Share2,
   Download,
-  Upload,
   Trash2,
   MoreHorizontal
 } from "lucide-react";
@@ -389,41 +388,47 @@ function DashboardContent() {
                     </Button>
                   </Link>
                   
+                  
                   <div className="flex space-x-2">
                     <Button 
                       variant="outline" 
                       size="sm" 
-                      className="flex-1"
+                      className="flex-1 hover:bg-cyan-50 hover:border-cyan-300 hover:text-cyan-700 transition-colors"
                       onClick={() => {
                         // Fonctionnalité de partage
+                        const profileUrl = `${window.location.origin}/profile/${user.id}`;
+                        const shareText = `Découvrez le profil de ${user.name} sur LinkUp - ${user.title}`;
+                        
                         if (navigator.share) {
                           navigator.share({
-                            title: 'Mon profil LinkUp',
-                            text: 'Découvrez mon profil professionnel sur LinkUp',
-                            url: window.location.origin + '/profile/' + user.id
+                            title: 'Profil LinkUp',
+                            text: shareText,
+                            url: profileUrl
+                          }).catch(() => {
+                            // Fallback si l'utilisateur annule
+                            navigator.clipboard.writeText(profileUrl);
+                            alert('Lien copié dans le presse-papiers !');
                           });
                         } else {
                           // Fallback : copier le lien
-                          navigator.clipboard.writeText(window.location.origin + '/profile/' + user.id);
-                          alert('Lien copié dans le presse-papiers !');
+                          navigator.clipboard.writeText(profileUrl);
+                          alert('Lien de votre profil copié dans le presse-papiers !');
                         }
                       }}
                     >
                       <Share2 className="h-4 w-4 mr-1" />
                       Partager
                     </Button>
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      className="flex-1"
-                      onClick={() => {
-                        // Télécharger le CV (simulation)
-                        alert('Fonctionnalité de téléchargement du CV à implémenter');
-                      }}
-                    >
-                      <Download className="h-4 w-4 mr-1" />
-                      CV
-                    </Button>
+                    <Link href="/cv">
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="flex-1 hover:bg-teal-50 hover:border-teal-300 hover:text-teal-700 transition-colors"
+                      >
+                        <FileText className="h-4 w-4 mr-1" />
+                        CV
+                      </Button>
+                    </Link>
                   </div>
                 </div>
               </CardContent>
