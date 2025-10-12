@@ -48,7 +48,7 @@ export default function RegisterCompanyPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     // TODO: Implémenter la logique d'inscription entreprise
-    console.log("Inscription entreprise avec:", formData);
+    // Inscription entreprise en cours
   };
 
   const isPasswordValid = formData.password.length >= 8;

@@ -9,6 +9,7 @@
 "use client";
 
 import { useState } from "react";
+import { useProfileCompletion } from "@/hooks/use-profile-completion";
 import { Container } from "@/components/layout/container";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -35,6 +36,7 @@ import {
 
 export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState("about");
+  const { profileData, updateProfile, completion } = useProfileCompletion();
 
   // Données statiques pour le profil
   const user = {

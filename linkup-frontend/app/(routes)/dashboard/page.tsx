@@ -17,6 +17,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Typography } from "@/components/ui/typography";
 import { Badge } from "@/components/ui/badge";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import { useToast } from "@/hooks/use-toast";
+import { Toaster } from "@/components/ui/toaster";
+import { useProfileCompletion } from "@/hooks/use-profile-completion";
 import { 
   TrendingUp, 
   Users, 
@@ -56,6 +59,13 @@ import {
 
 function DashboardContent() {
   const [activeTab, setActiveTab] = useState("overview");
+  const { toast } = useToast();
+  const { 
+    completion, 
+    isProfileComplete, 
+    profileCompletionPercentage, 
+    nextSteps 
+  } = useProfileCompletion();
 
   // Données utilisateur simulées
   const user = {
@@ -254,17 +264,17 @@ function DashboardContent() {
   
   // Récupérer les compétences depuis le localStorage ou utiliser des données par défaut
   React.useEffect(() => {
-    const hasCompletedProfile = localStorage.getItem('profileCompleted') === 'true';
-    if (hasCompletedProfile) {
+    // Utilise maintenant le hook useProfileCompletion
+    if (isProfileComplete) {
       // Récupérer les compétences sauvegardées
       const savedSkills = localStorage.getItem('userSkills');
       if (savedSkills) {
         const skillsArray = JSON.parse(savedSkills);
         // Convertir en format avec level et trend pour la compatibilité
-        const formattedSkills = skillsArray.map((skill: string) => ({
+        const formattedSkills = skillsArray.map((skill: string, index: number) => ({
           name: skill,
-          level: Math.floor(Math.random() * 40) + 60, // Niveau aléatoire entre 60-100
-          trend: Math.random() > 0.5 ? "up" : "stable"
+          level: 60 + (index * 8) % 40, // Niveau déterministe basé sur l'index
+          trend: index % 2 === 0 ? "up" : "stable" // Trend déterministe
         }));
         setSkills(formattedSkills);
       }
@@ -273,27 +283,27 @@ function DashboardContent() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "En attente": return "bg-yellow-100 text-yellow-800";
-      case "En cours": return "bg-cyan-100 text-cyan-800";
-      case "Refusé": return "bg-red-100 text-red-800";
-      case "Accepté": return "bg-green-100 text-green-800";
-      default: return "bg-gray-100 text-gray-800";
+      case "En attente": return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300";
+      case "En cours": return "bg-cyan-100 text-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-300";
+      case "Refusé": return "bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300";
+      case "Accepté": return "bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300";
+      default: return "bg-muted text-muted-foreground";
     }
   };
 
   const getEventStatusColor = (status: string) => {
     switch (status) {
-      case "confirmed": return "bg-green-100 text-green-800";
-      case "registered": return "bg-cyan-100 text-cyan-800";
-      case "pending": return "bg-yellow-100 text-yellow-800";
-      default: return "bg-gray-100 text-gray-800";
+      case "confirmed": return "bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300";
+      case "registered": return "bg-cyan-100 text-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-300";
+      case "pending": return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300";
+      default: return "bg-muted text-muted-foreground";
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-cyan-50/30 dark:from-slate-900 dark:via-slate-800 dark:to-cyan-900/20">
+    <div className="min-h-screen bg-gradient-to-br from-muted/30 via-background to-primary/5">
       {/* Header avec navigation */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/50 dark:border-slate-700/50 sticky top-0 z-40">
+      <div className="bg-background/80 backdrop-blur-md border-b border-border/50 sticky top-0 z-40">
         <Container>
           <div className="flex items-center justify-between py-4">
             <div className="flex items-center space-x-4">
@@ -345,7 +355,7 @@ function DashboardContent() {
           {/* Sidebar */}
           <div className="lg:col-span-1 space-y-6">
             {/* Profil rapide */}
-            <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg">
+            <Card className="backdrop-blur-sm border-0 shadow-lg">
               <CardContent className="p-6">
                 <div className="text-center">
                   <div className="relative inline-block mb-4">
@@ -373,7 +383,7 @@ function DashboardContent() {
                       <span className="text-sm font-medium">Profil complet</span>
                       <span className="text-sm text-cyan-600 font-semibold">{user.profileCompletion}%</span>
                     </div>
-                    <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2">
+                    <div className="w-full bg-muted rounded-full h-2">
                       <div 
                         className="bg-gradient-to-r from-cyan-500 to-teal-600 h-2 rounded-full transition-all duration-500" 
                         style={{ width: `${user.profileCompletion}%` }}
@@ -382,7 +392,7 @@ function DashboardContent() {
                   </div>
                   
                   <Link href="/profile/complete">
-                    <Button className="w-full mb-3" size="sm">
+                    <Button className="w-full mb-3 bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700" size="sm">
                       <Edit3 className="h-4 w-4 mr-2" />
                       Modifier le profil
                     </Button>
@@ -407,12 +417,22 @@ function DashboardContent() {
                           }).catch(() => {
                             // Fallback si l'utilisateur annule
                             navigator.clipboard.writeText(profileUrl);
-                            alert('Lien copié dans le presse-papiers !');
+                            toast({
+                              title: "Lien copié",
+                              description: "Le lien de votre profil a été copié dans le presse-papiers",
+                              variant: "default",
+                              duration: 3000,
+                            });
                           });
                         } else {
                           // Fallback : copier le lien
                           navigator.clipboard.writeText(profileUrl);
-                          alert('Lien de votre profil copié dans le presse-papiers !');
+                          toast({
+                            title: "Lien copié",
+                            description: "Le lien de votre profil a été copié dans le presse-papiers",
+                            variant: "default",
+                            duration: 3000,
+                          });
                         }
                       }}
                     >
@@ -435,7 +455,7 @@ function DashboardContent() {
             </Card>
 
             {/* Actions rapides */}
-            <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg">
+            <Card className="backdrop-blur-sm border-0 shadow-lg">
               <CardHeader className="pb-3">
                 <CardTitle className="text-lg">Actions rapides</CardTitle>
               </CardHeader>
@@ -468,7 +488,7 @@ function DashboardContent() {
             </Card>
 
             {/* Compétences */}
-            <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg">
+            <Card className="backdrop-blur-sm border-0 shadow-lg">
               <CardHeader className="pb-3">
                 <CardTitle className="text-lg">Compétences</CardTitle>
               </CardHeader>
@@ -479,7 +499,7 @@ function DashboardContent() {
                       {skills.map((skill, index) => (
                         <div
                           key={index}
-                          className="px-3 py-2 bg-slate-100 dark:bg-slate-700 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300"
+                          className="px-3 py-2 bg-muted rounded-lg text-sm font-medium text-foreground"
                         >
                           {skill.name}
                         </div>
@@ -494,8 +514,8 @@ function DashboardContent() {
                   </div>
                 ) : (
                   <div className="text-center py-8">
-                    <div className="h-12 w-12 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center mx-auto mb-4">
-                      <Plus className="h-6 w-6 text-slate-400" />
+                    <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
+                      <Plus className="h-6 w-6 text-muted-foreground" />
                     </div>
                     <Typography variant="muted" className="text-sm mb-4">
                       Aucune compétence ajoutée
@@ -515,35 +535,72 @@ function DashboardContent() {
           {/* Contenu principal */}
           <div className="lg:col-span-3 space-y-8">
             {/* Message de bienvenue et complétion du profil */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-gradient-to-r from-cyan-500/10 to-teal-600/10 border border-cyan-200/50 dark:border-cyan-700/50 rounded-xl p-6"
-            >
-              <div className="flex items-start justify-between">
-                <div className="flex items-start space-x-4">
-                  <div className="h-12 w-12 rounded-full bg-gradient-to-r from-cyan-500 to-teal-600 flex items-center justify-center">
-                    <Target className="h-6 w-6 text-white" />
-                  </div>
-                  <div>
-                    <Typography variant="h4" className="text-xl font-bold text-slate-900 dark:text-white mb-2">
-                      Bienvenue sur LinkUp ! 🎉
-                    </Typography>
-                    <Typography variant="muted" className="text-slate-600 dark:text-slate-300 mb-4">
-                      Complétez votre profil pour attirer plus de recruteurs et augmenter vos chances d'être contacté de 300%
-                    </Typography>
-                    <div className="flex items-center space-x-4">
-                      <Link href="/profile/complete?step=1">
-                        <Button className="bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700">
-                          <User className="h-4 w-4 mr-2" />
-                          Compléter mon profil
-                        </Button>
-                      </Link>
+            {!isProfileComplete ? (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="bg-gradient-to-r from-primary/10 to-primary/5 border border-primary/20 rounded-xl p-6"
+              >
+                <div className="flex items-start justify-between">
+                  <div className="flex items-start space-x-4">
+                    <div className="h-12 w-12 rounded-full bg-gradient-to-r from-cyan-500 to-teal-600 flex items-center justify-center">
+                      <Target className="h-6 w-6 text-white" />
+                    </div>
+                    <div>
+                      <Typography variant="h4" className="text-xl font-bold text-foreground mb-2">
+                        Complétez votre profil ! 🎯
+                      </Typography>
+                      <Typography variant="muted" className="text-muted-foreground mb-2">
+                        Votre profil est complété à {profileCompletionPercentage}%
+                      </Typography>
+                      {nextSteps.length > 0 && (
+                        <Typography variant="muted" className="text-muted-foreground mb-4">
+                          Prochaines étapes : {nextSteps.join(', ')}
+                        </Typography>
+                      )}
+                      <div className="flex items-center space-x-4">
+                        <Link href="/profile/complete?step=1">
+                          <Button className="bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700">
+                            <User className="h-4 w-4 mr-2" />
+                            Compléter mon profil
+                          </Button>
+                        </Link>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            </motion.div>
+              </motion.div>
+            ) : (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="bg-gradient-to-r from-green-500/10 to-green-600/5 border border-green-500/20 rounded-xl p-6"
+              >
+                <div className="flex items-start justify-between">
+                  <div className="flex items-start space-x-4">
+                    <div className="h-12 w-12 rounded-full bg-gradient-to-r from-green-500 to-green-600 flex items-center justify-center">
+                      <CheckCircle className="h-6 w-6 text-white" />
+                    </div>
+                    <div>
+                      <Typography variant="h4" className="text-xl font-bold text-foreground mb-2">
+                        Profil complet ! ✅
+                      </Typography>
+                      <Typography variant="muted" className="text-muted-foreground mb-4">
+                        Votre profil est complété à 100%. Vous êtes maintenant visible par les recruteurs !
+                      </Typography>
+                      <div className="flex items-center space-x-4">
+                        <Link href="/profile">
+                          <Button className="bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700">
+                            <Edit className="h-4 w-4 mr-2" />
+                            Modifier mon profil
+                          </Button>
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            )}
 
             {/* Statistiques */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -554,7 +611,7 @@ function DashboardContent() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.5, delay: index * 0.1 }}
                 >
-                  <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-xl transition-all duration-300">
+                  <Card className="backdrop-blur-sm border-0 shadow-lg hover:shadow-xl transition-all duration-300">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between">
                       <div>
@@ -582,7 +639,7 @@ function DashboardContent() {
             </div>
 
             {/* Onglets de navigation */}
-            <div className="flex space-x-1 bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+            <div className="flex space-x-1 bg-muted rounded-lg p-1">
               {[
                 { id: "overview", label: "Vue d'ensemble", icon: Target },
                 { id: "jobs", label: "Emplois", icon: Briefcase },
@@ -594,8 +651,8 @@ function DashboardContent() {
                   onClick={() => setActiveTab(tab.id)}
                   className={`flex items-center space-x-2 px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
                     activeTab === tab.id
-                      ? "bg-white dark:bg-slate-700 text-cyan-600 shadow-sm"
-                      : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                      ? "bg-background text-cyan-600 shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   <tab.icon className="h-4 w-4" />
@@ -608,7 +665,7 @@ function DashboardContent() {
             {activeTab === "overview" && (
               <div className="space-y-8">
                 {/* Activité récente */}
-                <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg">
+                <Card className="backdrop-blur-sm border-0 shadow-lg">
               <CardHeader>
                     <div className="flex items-center justify-between">
                       <div>
@@ -632,7 +689,7 @@ function DashboardContent() {
                           initial={{ opacity: 0, x: -20 }}
                           animate={{ opacity: 1, x: 0 }}
                           transition={{ duration: 0.3, delay: index * 0.1 }}
-                          className="flex items-start space-x-4 p-4 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors"
+                          className="flex items-start space-x-4 p-4 rounded-lg hover:bg-muted/50 transition-colors"
                         >
                           <div className="h-10 w-10 rounded-full overflow-hidden">
                             <img 
@@ -654,7 +711,7 @@ function DashboardContent() {
                       </div>
                           <div className="h-8 w-8 rounded-full bg-cyan-100 dark:bg-cyan-900/20 flex items-center justify-center">
                             <activity.icon className="h-4 w-4 text-cyan-600" />
-                    </div>
+                          </div>
                         </motion.div>
                   ))}
                 </div>
@@ -662,7 +719,7 @@ function DashboardContent() {
                 </Card>
 
                 {/* Événements à venir */}
-                <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg">
+                <Card className="backdrop-blur-sm border-0 shadow-lg">
                   <CardHeader>
                     <div className="flex items-center justify-between">
                       <div>
@@ -687,7 +744,7 @@ function DashboardContent() {
                           initial={{ opacity: 0, x: -20 }}
                           animate={{ opacity: 1, x: 0 }}
                           transition={{ duration: 0.3, delay: index * 0.1 }}
-                          className="flex items-center space-x-4 p-4 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors"
+                          className="flex items-center space-x-4 p-4 rounded-lg hover:bg-muted/50 transition-colors"
                         >
                           <div className="h-12 w-12 rounded-xl bg-gradient-to-r from-cyan-500/10 to-teal-600/10 flex items-center justify-center">
                             <Calendar className="h-6 w-6 text-cyan-600" />
@@ -696,7 +753,7 @@ function DashboardContent() {
                             <Typography variant="small" className="font-medium mb-1">
                               {event.title}
                             </Typography>
-                            <div className="flex items-center space-x-4 text-xs text-slate-500 dark:text-slate-400">
+                            <div className="flex items-center space-x-4 text-xs text-muted-foreground">
                               <div className="flex items-center space-x-1">
                                 <Clock className="h-3 w-3" />
                                 <span>{event.date}</span>
@@ -720,7 +777,7 @@ function DashboardContent() {
             )}
 
             {activeTab === "jobs" && (
-              <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg">
+              <Card className="backdrop-blur-sm border-0 shadow-lg">
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <div>
@@ -753,7 +810,7 @@ function DashboardContent() {
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.3, delay: index * 0.1 }}
-                        className="flex items-center space-x-4 p-6 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-all duration-300"
+                        className="flex items-center space-x-4 p-6 border border-border rounded-xl hover:bg-muted/50 transition-all duration-300"
                       >
                         <div className="h-12 w-12 rounded-lg overflow-hidden">
                           <img 
@@ -767,14 +824,14 @@ function DashboardContent() {
                             <Typography variant="small" className="font-semibold">
                             {job.title}
                           </Typography>
-                            <Badge className="bg-cyan-100 text-cyan-800">
+                            <Badge className="bg-cyan-100 text-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-300">
                             {job.match}% match
                             </Badge>
                         </div>
                           <Typography variant="muted" className="text-sm mb-2">
                           {job.company} • {job.location}
                         </Typography>
-                          <div className="flex items-center space-x-4 text-xs text-slate-500 dark:text-slate-400 mb-3">
+                          <div className="flex items-center space-x-4 text-xs text-muted-foreground mb-3">
                           <span>{job.type}</span>
                           <span>{job.salary}</span>
                           <span>{job.postedAt}</span>
@@ -793,10 +850,15 @@ function DashboardContent() {
                           size="icon"
                           onClick={() => {
                             // Toggle bookmark (simulation)
-                            alert('Fonctionnalité de favoris à implémenter');
+                            toast({
+                              title: "Favori ajouté",
+                              description: "L'offre a été ajoutée à vos favoris",
+                              variant: "default",
+                              duration: 3000,
+                            });
                           }}
                         >
-                            <Heart className={`h-4 w-4 ${job.isBookmarked ? 'text-red-500 fill-current' : 'text-slate-400'}`} />
+                            <Heart className={`h-4 w-4 ${job.isBookmarked ? 'text-red-500 fill-current' : 'text-muted-foreground'}`} />
                         </Button>
                         <Link href={`/jobs/${job.id}`}>
                           <Button size="sm" className="bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700">
@@ -812,7 +874,7 @@ function DashboardContent() {
             )}
 
             {activeTab === "applications" && (
-              <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg">
+              <Card className="backdrop-blur-sm border-0 shadow-lg">
               <CardHeader>
                   <div className="flex items-center justify-between">
                     <div>
@@ -837,7 +899,7 @@ function DashboardContent() {
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.3, delay: index * 0.1 }}
-                        className="flex items-center space-x-4 p-6 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-all duration-300"
+                        className="flex items-center space-x-4 p-6 border border-border rounded-xl hover:bg-muted/50 transition-all duration-300"
                       >
                         <div className="h-12 w-12 rounded-lg bg-gradient-to-r from-cyan-500/10 to-teal-600/10 flex items-center justify-center">
                           <Briefcase className="h-6 w-6 text-cyan-600" />
@@ -847,14 +909,14 @@ function DashboardContent() {
                             <Typography variant="small" className="font-semibold">
                               {application.jobTitle}
                             </Typography>
-                            <Badge className="bg-cyan-100 text-cyan-800">
+                            <Badge className="bg-cyan-100 text-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-300">
                               {application.match}% match
                             </Badge>
                   </div>
                           <Typography variant="muted" className="text-sm mb-2">
                             {application.company}
                           </Typography>
-                          <div className="flex items-center space-x-4 text-xs text-slate-500 dark:text-slate-400">
+                          <div className="flex items-center space-x-4 text-xs text-muted-foreground">
                             <span>Candidature: {application.appliedDate}</span>
                             <span>Prochaine étape: {application.nextStep}</span>
                     </div>
@@ -876,7 +938,7 @@ function DashboardContent() {
 
             {activeTab === "network" && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg">
+                <Card className="backdrop-blur-sm border-0 shadow-lg">
               <CardHeader>
                     <CardTitle>Connexions récentes</CardTitle>
                     <CardDescription>
@@ -910,7 +972,7 @@ function DashboardContent() {
               </CardContent>
             </Card>
 
-                <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg">
+                <Card className="backdrop-blur-sm border-0 shadow-lg">
               <CardHeader>
                     <CardTitle>Suggérer des connexions</CardTitle>
                     <CardDescription>
@@ -937,7 +999,12 @@ function DashboardContent() {
                             className="bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700"
                             onClick={() => {
                               // Fonctionnalité de connexion (simulation)
-                              alert('Demande de connexion envoyée !');
+                              toast({
+                                title: "Demande envoyée",
+                                description: "Votre demande de connexion a été envoyée",
+                                variant: "default",
+                                duration: 3000,
+                              });
                             }}
                           >
                             <Users className="h-4 w-4 mr-1" />
@@ -953,6 +1020,7 @@ function DashboardContent() {
           </div>
         </div>
       </Container>
+      <Toaster />
     </div>
   );
 }

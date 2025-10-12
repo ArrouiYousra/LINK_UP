@@ -145,8 +145,8 @@ export default function NotificationsPage() {
     switch (priority) {
       case "high": return "bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400";
       case "medium": return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400";
-      case "low": return "bg-slate-100 text-slate-800 dark:bg-slate-700 dark:text-slate-300";
-      default: return "bg-slate-100 text-slate-800 dark:bg-slate-700 dark:text-slate-300";
+      case "low": return "bg-muted text-muted-foreground";
+      default: return "bg-muted text-muted-foreground";
     }
   };
 
@@ -163,9 +163,9 @@ export default function NotificationsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-cyan-50/30 dark:from-slate-900 dark:via-slate-800 dark:to-cyan-900/20">
+    <div className="min-h-screen bg-gradient-to-br from-muted/30 via-background to-primary/5">
       {/* Header */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/50 dark:border-slate-700/50">
+      <div className="bg-background/80 backdrop-blur-md border-b border-border">
         <Container>
           <div className="py-6">
             <div className="flex items-center justify-between">
@@ -210,7 +210,7 @@ export default function NotificationsPage() {
       <Container className="py-8">
         <div className="max-w-4xl mx-auto">
           {/* Filtres */}
-          <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg mb-6">
+          <Card className="backdrop-blur-sm border-0 shadow-lg mb-6">
             <CardContent className="p-6">
               <div className="flex flex-wrap gap-2">
                 {filters.map((filter) => (
@@ -220,7 +220,7 @@ export default function NotificationsPage() {
                     className={`flex items-center space-x-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 ${
                       activeFilter === filter.id
                         ? "bg-cyan-500 text-white shadow-md"
-                        : "bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600"
+                        : "bg-muted text-muted-foreground hover:bg-muted/80"
                     }`}
                   >
                     <span>{filter.label}</span>
@@ -229,7 +229,7 @@ export default function NotificationsPage() {
                       className={`text-xs ${
                         activeFilter === filter.id 
                           ? "bg-white/20 text-white" 
-                          : "bg-slate-200 dark:bg-slate-600 text-slate-600 dark:text-slate-300"
+                          : "bg-muted/60 text-muted-foreground"
                       }`}
                     >
                       {filter.count}
@@ -250,7 +250,7 @@ export default function NotificationsPage() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.3, delay: index * 0.1 }}
                 >
-                  <Card className={`bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg transition-all duration-300 hover:shadow-xl ${
+                  <Card className={`backdrop-blur-sm border-0 shadow-lg transition-all duration-300 hover:shadow-xl ${
                     !notification.isRead ? 'ring-2 ring-cyan-500/20' : ''
                   }`}>
                     <CardContent className="p-6">
@@ -258,8 +258,8 @@ export default function NotificationsPage() {
                         {/* Icône */}
                         <div className={`h-12 w-12 rounded-full flex items-center justify-center ${
                           !notification.isRead 
-                            ? 'bg-cyan-100 dark:bg-cyan-900/20' 
-                            : 'bg-slate-100 dark:bg-slate-700'
+                            ? 'bg-primary/10' 
+                            : 'bg-muted'
                         }`}>
                           <notification.icon className={`h-6 w-6 ${getTypeColor(notification.type)}`} />
                         </div>
@@ -270,7 +270,7 @@ export default function NotificationsPage() {
                             <div className="flex-1">
                               <div className="flex items-center space-x-2 mb-1">
                                 <Typography variant="h4" className={`text-lg font-semibold ${
-                                  !notification.isRead ? 'text-slate-900 dark:text-white' : 'text-slate-700 dark:text-slate-300'
+                                  !notification.isRead ? 'text-foreground' : 'text-muted-foreground'
                                 }`}>
                                   {notification.title}
                                 </Typography>
@@ -287,7 +287,7 @@ export default function NotificationsPage() {
                                 {notification.message}
                               </Typography>
                               
-                              <div className="flex items-center space-x-4 text-sm text-slate-500 dark:text-slate-400">
+                              <div className="flex items-center space-x-4 text-sm text-muted-foreground">
                                 <span>{notification.time}</span>
                                 <span>•</span>
                                 <span className="capitalize">{notification.type.replace('_', ' ')}</span>
@@ -332,10 +332,10 @@ export default function NotificationsPage() {
                 </motion.div>
               ))
             ) : (
-              <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg">
+              <Card className="backdrop-blur-sm border-0 shadow-lg">
                 <CardContent className="p-12 text-center">
-                  <div className="h-16 w-16 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center mx-auto mb-4">
-                    <BellOff className="h-8 w-8 text-slate-400" />
+                  <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
+                    <BellOff className="h-8 w-8 text-muted-foreground" />
                   </div>
                   <Typography variant="h3" className="text-xl font-semibold mb-2">
                     Aucune notification

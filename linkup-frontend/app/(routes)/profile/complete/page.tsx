@@ -19,6 +19,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Typography } from "@/components/ui/typography";
 import { Badge } from "@/components/ui/badge";
 import { BackButton } from "@/components/ui/back-button";
+import { useToast } from "@/hooks/use-toast";
+import { Toaster } from "@/components/ui/toaster";
+import { useProfileCompletion } from "@/hooks/use-profile-completion";
 import { 
   User, 
   MapPin, 
@@ -38,6 +41,8 @@ import {
 function CompleteProfileContent() {
   const searchParams = useSearchParams();
   const [currentStep, setCurrentStep] = useState(1);
+  const { toast } = useToast();
+  const { profileData, updateProfile, completion } = useProfileCompletion();
 
   // Gérer le paramètre step depuis l'URL
   useEffect(() => {
@@ -49,6 +54,31 @@ function CompleteProfileContent() {
       }
     }
   }, [searchParams]);
+
+  // Pré-remplir le formulaire avec les données existantes
+  useEffect(() => {
+    if (profileData && Object.keys(profileData).length > 0) {
+      setFormData(prev => ({
+        ...prev,
+        first_name: profileData.firstName || '',
+        last_name: profileData.lastName || '',
+        email: profileData.email || '',
+        phone: profileData.phone || '',
+        location: profileData.location || '',
+        bio: profileData.bio || '',
+        title: profileData.title || '',
+        profile_picture: profileData.profile_picture || '',
+        banner_picture: profileData.banner_picture || '',
+        skills: profileData.skills || [],
+        experience: profileData.experience || [],
+        education: profileData.education || [],
+        website: profileData.website || '',
+        linkedin: profileData.linkedin || '',
+        github: profileData.github || '',
+        availability: profileData.availability || false
+      }));
+    }
+  }, [profileData]);
 
   // Charger les compétences existantes si l'utilisateur revient sur l'étape 2
   useEffect(() => {
@@ -103,14 +133,25 @@ function CompleteProfileContent() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Profil complété:", formData);
     
-    // Sauvegarder dans localStorage pour la démo
-    localStorage.setItem('profileCompleted', 'true');
-    localStorage.setItem('userSkills', JSON.stringify(formData.skills));
+    // Mettre à jour le profil avec les nouvelles données
+    updateProfile(formData);
     
-    // TODO: Implémenter la logique de sauvegarde en base
-    window.location.href = '/dashboard';
+    toast({
+      title: "Profil sauvegardé",
+      description: "Vos informations ont été mises à jour avec succès.",
+      duration: 3000,
+    });
+    
+    // Si c'est la dernière étape, rediriger vers le dashboard
+    if (currentStep === steps.length) {
+      setTimeout(() => {
+        window.location.href = '/dashboard';
+      }, 2000);
+    } else {
+      // Passer à l'étape suivante
+      setCurrentStep(currentStep + 1);
+    }
   };
 
   const steps = [
@@ -152,9 +193,9 @@ function CompleteProfileContent() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-cyan-50/30 dark:from-slate-900 dark:via-slate-800 dark:to-cyan-900/20">
+    <div className="min-h-screen bg-gradient-to-br from-muted/30 via-background to-primary/5">
       {/* Header */}
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/50 dark:border-slate-700/50">
+      <div className="bg-background/80 backdrop-blur-md border-b border-border">
         <Container>
           <div className="py-6">
             <BackButton fallbackPath="/dashboard" className="inline-flex items-center text-muted-foreground hover:text-cyan-600 transition-colors mb-6" />
@@ -163,7 +204,7 @@ function CompleteProfileContent() {
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="inline-flex items-center gap-3 bg-gradient-to-r from-cyan-500/10 to-teal-600/10 border border-cyan-200/50 dark:border-cyan-700/50 text-cyan-700 dark:text-cyan-300 px-6 py-3 rounded-full text-sm font-semibold mb-6"
+                className="inline-flex items-center gap-3 bg-primary/10 border border-primary/20 text-primary px-6 py-3 rounded-full text-sm font-semibold mb-6"
               >
                 <Target className="h-5 w-5" />
                 Complétez votre profil pour attirer les recruteurs
@@ -192,7 +233,7 @@ function CompleteProfileContent() {
                 Étape {currentStep} sur {steps.length}
               </Typography>
             </div>
-            <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-3">
+            <div className="w-full bg-muted rounded-full h-3">
               <motion.div 
                 className="bg-gradient-to-r from-cyan-500 to-teal-600 h-3 rounded-full transition-all duration-500"
                 initial={{ width: 0 }}
@@ -211,10 +252,10 @@ function CompleteProfileContent() {
                 transition={{ delay: step.id * 0.1 }}
                 className={`p-4 rounded-xl border-2 transition-all duration-300 cursor-pointer ${
                   currentStep === step.id
-                    ? "border-cyan-500 bg-cyan-50 dark:bg-cyan-900/20"
+                    ? "border-primary bg-primary/10"
                     : currentStep > step.id
                     ? "border-green-500 bg-green-50 dark:bg-green-900/20"
-                    : "border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600"
+                    : "border-border hover:border-muted-foreground"
                 }`}
                 onClick={() => setCurrentStep(step.id)}
               >
@@ -224,7 +265,7 @@ function CompleteProfileContent() {
                       ? "bg-cyan-500 text-white"
                       : currentStep > step.id
                       ? "bg-green-500 text-white"
-                      : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
+                      : "bg-muted text-muted-foreground"
                   }`}>
                     {currentStep > step.id ? <Check className="h-4 w-4" /> : step.id}
                   </div>
@@ -242,7 +283,7 @@ function CompleteProfileContent() {
           </div>
 
           {/* Form Content */}
-          <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-xl">
+          <Card className="backdrop-blur-sm border-0 shadow-lg">
             <CardHeader>
               <CardTitle className="text-2xl font-bold text-center">
                 {steps[currentStep - 1].title}
@@ -263,7 +304,7 @@ function CompleteProfileContent() {
                     {/* Profile Picture */}
                     <div className="text-center">
                       <div className="relative inline-block mb-4">
-                        <div className="h-32 w-32 rounded-full overflow-hidden bg-slate-100 dark:bg-slate-700 flex items-center justify-center">
+                        <div className="h-32 w-32 rounded-full overflow-hidden bg-muted flex items-center justify-center">
                           {formData.profile_picture ? (
                             <img 
                               src={formData.profile_picture} 
@@ -289,7 +330,7 @@ function CompleteProfileContent() {
 
                     {/* Bio */}
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                      <label className="block text-sm font-medium text-foreground mb-2">
                         Bio professionnelle *
                       </label>
                       <Input
@@ -307,7 +348,7 @@ function CompleteProfileContent() {
 
                     {/* Description */}
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                      <label className="block text-sm font-medium text-foreground mb-2">
                         Description détaillée
                       </label>
                       <textarea
@@ -328,7 +369,7 @@ function CompleteProfileContent() {
                     className="space-y-6"
                   >
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                      <label className="block text-sm font-medium text-foreground mb-2">
                         Compétences *
                       </label>
                       <div className="flex space-x-2 mb-4">
@@ -376,7 +417,7 @@ function CompleteProfileContent() {
                     className="space-y-6"
                   >
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                      <label className="block text-sm font-medium text-foreground mb-2">
                         Titre professionnel *
                       </label>
                       <div className="relative">
@@ -392,7 +433,7 @@ function CompleteProfileContent() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                      <label className="block text-sm font-medium text-foreground mb-2">
                         Niveau d'expérience *
                       </label>
                       <select
@@ -415,7 +456,7 @@ function CompleteProfileContent() {
                         onChange={(e) => handleInputChange("availability", e.target.checked)}
                         className="h-4 w-4 text-cyan-600 focus:ring-cyan-500 border-gray-300 rounded"
                       />
-                      <label htmlFor="availability" className="text-sm text-slate-700 dark:text-slate-300">
+                      <label htmlFor="availability" className="text-sm text-foreground">
                         Je suis disponible pour de nouvelles opportunités
                       </label>
                     </div>
@@ -430,7 +471,7 @@ function CompleteProfileContent() {
                     className="space-y-6"
                   >
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                      <label className="block text-sm font-medium text-foreground mb-2">
                         Localisation *
                       </label>
                       <div className="relative">
@@ -446,7 +487,7 @@ function CompleteProfileContent() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                      <label className="block text-sm font-medium text-foreground mb-2">
                         Portfolio / Site web
                       </label>
                       <div className="relative">
@@ -462,7 +503,7 @@ function CompleteProfileContent() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                      <label className="block text-sm font-medium text-foreground mb-2">
                         LinkedIn
                       </label>
                       <div className="relative">
@@ -514,6 +555,7 @@ function CompleteProfileContent() {
           </Card>
         </div>
       </Container>
+      <Toaster />
     </div>
   );
 }
@@ -521,10 +563,10 @@ function CompleteProfileContent() {
 export default function CompleteProfilePage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-cyan-50/30 dark:from-slate-900 dark:via-slate-800 dark:to-cyan-900/20 flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-muted/30 via-background to-primary/5 flex items-center justify-center">
         <div className="text-center">
-          <div className="h-12 w-12 rounded-full bg-cyan-100 dark:bg-cyan-900/20 flex items-center justify-center mx-auto mb-4">
-            <User className="h-6 w-6 text-cyan-600" />
+          <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+            <User className="h-6 w-6 text-primary" />
           </div>
           <Typography variant="h3" className="text-xl font-semibold mb-2">
             Chargement...

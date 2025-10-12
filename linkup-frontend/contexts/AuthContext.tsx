@@ -57,7 +57,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
         }
       } catch (error) {
-        console.error('Erreur lors de la vérification de l\'authentification:', error);
+        // Erreur lors de la vérification de l'authentification
         // Nettoyer toutes les données d'authentification
         localStorage.removeItem('user');
         localStorage.removeItem('profileCompleted');
@@ -72,26 +72,46 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = async (email: string, password: string): Promise<boolean> => {
     try {
-      // Simulation d'une authentification
-      // Dans une vraie app, ceci ferait un appel API
-      const mockUser: User = {
-        id: `user-${Date.now()}`, // ID unique pour éviter les conflits
-        first_name: 'Utilisateur',
-        last_name: 'Test',
-        email: email,
-        role: 'candidate',
-        profile_picture: 'https://i.pravatar.cc/150?img=1',
-        profile_completed: false
-      };
+      // Vérifier si l'utilisateur existe déjà dans localStorage
+      const existingUser = localStorage.getItem('user');
+      let userToLogin: User;
+      
+      if (existingUser) {
+        // Utiliser l'utilisateur existant
+        const userData = JSON.parse(existingUser);
+        if (userData.email === email) {
+          userToLogin = userData;
+        } else {
+          // Créer un nouvel utilisateur si l'email ne correspond pas
+          userToLogin = {
+            id: `user-${Date.now()}`,
+            first_name: 'Utilisateur',
+            last_name: 'Test',
+            email: email,
+            role: 'candidate',
+            profile_completed: false
+          };
+        }
+      } else {
+        // Créer un nouvel utilisateur
+        userToLogin = {
+          id: `user-${Date.now()}`,
+          first_name: 'Utilisateur',
+          last_name: 'Test',
+          email: email,
+          role: 'candidate',
+          profile_completed: false
+        };
+      }
 
       // Simuler un délai d'authentification
       await new Promise(resolve => setTimeout(resolve, 1000));
 
-      setUser(mockUser);
-      localStorage.setItem('user', JSON.stringify(mockUser));
+      setUser(userToLogin);
+      localStorage.setItem('user', JSON.stringify(userToLogin));
       return true;
     } catch (error) {
-      console.error('Erreur de connexion:', error);
+      // Erreur de connexion
       return false;
     }
   };

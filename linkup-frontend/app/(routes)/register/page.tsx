@@ -15,11 +15,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Typography } from "@/components/ui/typography";
+import { useToast } from "@/hooks/use-toast";
+import { Toaster } from "@/components/ui/toaster";
 import { Eye, EyeOff, Mail, Lock, User, ArrowLeft, Check, Building2 } from "lucide-react";
 
 export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const { toast } = useToast();
   const [formData, setFormData] = useState({
     first_name: "",
     last_name: "",
@@ -38,11 +41,40 @@ export default function RegisterPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // TODO: Implémenter la logique d'inscription
-    console.log("Inscription avec:", formData);
     
-    // Redirection temporaire vers le dashboard pour les tests
-    window.location.href = '/dashboard';
+    // Créer l'utilisateur avec les données du formulaire
+    const newUser = {
+      id: `user-${Date.now()}`,
+      first_name: formData.first_name,
+      last_name: formData.last_name,
+      email: formData.email,
+      role: 'candidate' as const,
+      profile_completed: false
+    };
+    
+    // Sauvegarder l'utilisateur dans localStorage
+    localStorage.setItem('user', JSON.stringify(newUser));
+    
+    // Créer le profil de base avec les données d'inscription
+    const baseProfile = {
+      firstName: formData.first_name,
+      lastName: formData.last_name,
+      email: formData.email,
+      // Les autres champs restent vides pour la complétion
+    };
+    
+    localStorage.setItem('userProfile', JSON.stringify(baseProfile));
+    
+    toast({
+      title: "Inscription réussie",
+      description: "Votre compte a été créé avec succès. Redirection en cours...",
+      duration: 3000,
+    });
+    
+    // Redirection vers le dashboard
+    setTimeout(() => {
+      window.location.href = '/dashboard';
+    }, 2000);
   };
 
   const isPasswordValid = formData.password.length >= 8;
@@ -274,6 +306,7 @@ export default function RegisterPage() {
           </div>
         </div>
       </Container>
+      <Toaster />
     </div>
   );
 }

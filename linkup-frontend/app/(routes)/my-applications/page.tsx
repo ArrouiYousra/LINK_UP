@@ -17,7 +17,6 @@ import { Typography } from "@/components/ui/typography";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
-import { BackButton } from "@/components/ui/back-button";
 import { 
   Search,
   Filter,
@@ -25,10 +24,7 @@ import {
   Briefcase,
   Calendar,
   Clock,
-  FileText,
   TrendingUp,
-  Trash2,
-  Mail,
   Bookmark,
   BookmarkCheck,
   Zap,
@@ -39,12 +35,17 @@ import {
   CalendarCheck,
   CircleCheck,
   CircleX,
-  CirclePause,
   CircleHelp,
-  BarChart3,
-  TrendingDown
+  TrendingDown,
+  Archive,
+  FileText,
+  Download,
+  Eye
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
+import { Toaster } from "@/components/ui/toaster";
+import { ConfirmationModal } from "@/components/ui/confirmation-modal";
 
 // Interface pour une candidature
 interface Application {
@@ -53,14 +54,31 @@ interface Application {
   company: string;
   companyLogo: string;
   location: string;
-  status: "pending" | "interview" | "accepted" | "rejected" | "waiting" | "withdrawn";
+  status: "pending" | "interview" | "accepted" | "rejected" | "withdrawn";
+  isArchived: boolean;
   salaryRange: string;
+  documents: {
+    cv: {
+      name: string;
+      url: string;
+      uploadedAt: string;
+    } | null;
+    coverLetter: {
+      name: string;
+      url: string;
+      uploadedAt: string;
+    } | null;
+    portfolio: {
+      name: string;
+      url: string;
+      uploadedAt: string;
+    } | null;
+  };
   contractType: string;
   appliedDate: string;
   interviewDate?: string;
   notes?: string;
   isBookmarked: boolean;
-  lastUpdate: string;
   recruiterName?: string;
   recruiterEmail?: string;
   jobDescription: string;
@@ -73,12 +91,29 @@ interface Application {
 }
 
 function MyApplicationsContent() {
+  const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("all");
-  const [sortBy, setSortBy] = useState("date");
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  const [showRecentFirst, setShowRecentFirst] = useState(true);
   const [expandedApplication, setExpandedApplication] = useState<string | null>(null);
-  const [showStats, setShowStats] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [applicationsPerPage] = useState(5);
+  const [showArchived, setShowArchived] = useState(false);
+  const [confirmationModal, setConfirmationModal] = useState<{
+    isOpen: boolean;
+    title: string;
+    description: string;
+    onConfirm: () => void;
+    variant: "default" | "warning" | "danger" | "success" | "info";
+    confirmText?: string;
+    cancelText?: string;
+  }>({
+    isOpen: false,
+    title: "",
+    description: "",
+    onConfirm: () => {},
+    variant: "default",
+  });
   const [applications, setApplications] = useState<Application[]>([
     {
       id: "app-1",
@@ -89,8 +124,7 @@ function MyApplicationsContent() {
       status: "pending",
       salaryRange: "45-65k€",
       contractType: "CDI",
-      appliedDate: "2024-01-15",
-      lastUpdate: "2024-01-16",
+      appliedDate: "15-01-2024",
       isBookmarked: true,
       recruiterName: "Marie Dubois",
       recruiterEmail: "marie.dubois@techcorp.com",
@@ -100,7 +134,21 @@ function MyApplicationsContent() {
       experience: "3-5 ans",
       education: "Bac+3 minimum",
       remote: true,
-      urgency: "medium"
+      urgency: "medium",
+      isArchived: false,
+      documents: {
+        cv: {
+          name: "CV_Jean_Dupont_2024.pdf",
+          url: "/documents/cv_jean_dupont_2024.pdf",
+          uploadedAt: "10-01-2024"
+        },
+        coverLetter: {
+          name: "Lettre_Motivation_TechCorp.pdf",
+          url: "/documents/lettre_motivation_techcorp.pdf",
+          uploadedAt: "15-01-2024"
+        },
+        portfolio: null
+      }
     },
     {
       id: "app-2",
@@ -111,9 +159,8 @@ function MyApplicationsContent() {
       status: "interview",
       salaryRange: "55-75k€",
       contractType: "CDI",
-      appliedDate: "2024-01-10",
-      interviewDate: "2024-01-25",
-      lastUpdate: "2024-01-20",
+      appliedDate: "10-01-2024",
+      interviewDate: "25-01-2024",
       isBookmarked: false,
       recruiterName: "Jean Martin",
       recruiterEmail: "jean.martin@startupx.com",
@@ -123,7 +170,21 @@ function MyApplicationsContent() {
       experience: "5-7 ans",
       education: "Bac+5",
       remote: false,
-      urgency: "high"
+      urgency: "high",
+      isArchived: false,
+      documents: {
+        cv: {
+          name: "CV_Jean_Dupont_2024.pdf",
+          url: "/documents/cv_jean_dupont_2024.pdf",
+          uploadedAt: "10-01-2024"
+        },
+        coverLetter: {
+          name: "Lettre_Motivation_StartupX.pdf",
+          url: "/documents/lettre_motivation_startupx.pdf",
+          uploadedAt: "12-01-2024"
+        },
+        portfolio: null
+      }
     },
     {
       id: "app-3",
@@ -134,8 +195,7 @@ function MyApplicationsContent() {
       status: "rejected",
       salaryRange: "40-60k€",
       contractType: "Freelance",
-      appliedDate: "2024-01-05",
-      lastUpdate: "2024-01-18",
+      appliedDate: "05-01-2024",
       isBookmarked: false,
       recruiterName: "Sophie Chen",
       recruiterEmail: "sophie.chen@designstudio.com",
@@ -145,7 +205,25 @@ function MyApplicationsContent() {
       experience: "2-4 ans",
       education: "Design ou équivalent",
       remote: true,
-      urgency: "low"
+      urgency: "low",
+      isArchived: false,
+      documents: {
+        cv: {
+          name: "CV_Jean_Dupont_2024.pdf",
+          url: "/documents/cv_jean_dupont_2024.pdf",
+          uploadedAt: "10-01-2024"
+        },
+        coverLetter: {
+          name: "Lettre_Motivation_DesignStudio.pdf",
+          url: "/documents/lettre_motivation_designstudio.pdf",
+          uploadedAt: "13-01-2024"
+        },
+        portfolio: {
+          name: "Portfolio_UX_Design.pdf",
+          url: "/documents/portfolio_ux_design.pdf",
+          uploadedAt: "13-01-2024"
+        }
+      }
     },
     {
       id: "app-4",
@@ -156,8 +234,7 @@ function MyApplicationsContent() {
       status: "accepted",
       salaryRange: "60-80k€",
       contractType: "CDI",
-      appliedDate: "2024-01-01",
-      lastUpdate: "2024-01-22",
+      appliedDate: "01-01-2024",
       isBookmarked: true,
       recruiterName: "Pierre Leroy",
       recruiterEmail: "pierre.leroy@datacorp.com",
@@ -167,7 +244,21 @@ function MyApplicationsContent() {
       experience: "4-6 ans",
       education: "Master en Data Science",
       remote: false,
-      urgency: "medium"
+      urgency: "medium",
+      isArchived: false,
+      documents: {
+        cv: {
+          name: "CV_Jean_Dupont_2024.pdf",
+          url: "/documents/cv_jean_dupont_2024.pdf",
+          uploadedAt: "10-01-2024"
+        },
+        coverLetter: {
+          name: "Lettre_Motivation_DataCorp.pdf",
+          url: "/documents/lettre_motivation_datacorp.pdf",
+          uploadedAt: "14-01-2024"
+        },
+        portfolio: null
+      }
     },
     {
       id: "app-5",
@@ -175,11 +266,10 @@ function MyApplicationsContent() {
       company: "CloudTech",
       companyLogo: "https://via.placeholder.com/40/6f42c1/ffffff?text=CT",
       location: "Bordeaux, France",
-      status: "waiting",
+      status: "pending",
       salaryRange: "50-70k€",
       contractType: "CDI",
-      appliedDate: "2024-01-12",
-      lastUpdate: "2024-01-19",
+      appliedDate: "12-01-2024",
       isBookmarked: false,
       recruiterName: "Alexandre Moreau",
       recruiterEmail: "alexandre.moreau@cloudtech.com",
@@ -189,7 +279,21 @@ function MyApplicationsContent() {
       experience: "3-5 ans",
       education: "Bac+3 minimum",
       remote: true,
-      urgency: "low"
+      urgency: "low",
+      isArchived: false,
+      documents: {
+        cv: {
+          name: "CV_Jean_Dupont_2024.pdf",
+          url: "/documents/cv_jean_dupont_2024.pdf",
+          uploadedAt: "10-01-2024"
+        },
+        coverLetter: {
+          name: "Lettre_Motivation_CloudTech.pdf",
+          url: "/documents/lettre_motivation_cloudtech.pdf",
+          uploadedAt: "15-01-2024"
+        },
+        portfolio: null
+      }
     },
     {
       id: "app-6",
@@ -200,8 +304,7 @@ function MyApplicationsContent() {
       status: "pending",
       salaryRange: "40-60k€",
       contractType: "CDI",
-      appliedDate: "2024-01-18",
-      lastUpdate: "2024-01-19",
+      appliedDate: "18-01-2024",
       isBookmarked: true,
       recruiterName: "Camille Rousseau",
       recruiterEmail: "camille.rousseau@innovate.com",
@@ -211,19 +314,102 @@ function MyApplicationsContent() {
       experience: "2-4 ans",
       education: "Bac+3 minimum",
       remote: false,
-      urgency: "medium"
+      urgency: "medium",
+      isArchived: false,
+      documents: {
+        cv: {
+          name: "CV_Jean_Dupont_2024.pdf",
+          url: "/documents/cv_jean_dupont_2024.pdf",
+          uploadedAt: "10-01-2024"
+        },
+        coverLetter: {
+          name: "Lettre_Motivation_CloudTech.pdf",
+          url: "/documents/lettre_motivation_cloudtech.pdf",
+          uploadedAt: "15-01-2024"
+        },
+        portfolio: null
+      }
+    },
+    {
+      id: "app-7",
+      jobTitle: "Développeur Backend",
+      company: "OldTech",
+      companyLogo: "https://via.placeholder.com/40/6c757d/ffffff?text=OT",
+      location: "Marseille, France",
+      status: "rejected",
+      salaryRange: "35-50k€",
+      contractType: "CDI",
+      appliedDate: "01-12-2023",
+      isBookmarked: false,
+      recruiterName: "Marc Durand",
+      recruiterEmail: "marc.durand@oldtech.com",
+      jobDescription: "Développement d'APIs et services backend.",
+      requirements: ["Node.js", "MongoDB", "Express", "Docker"],
+      benefits: ["Mutuelle", "Tickets restaurant"],
+      experience: "2-3 ans",
+      education: "Bac+3 minimum",
+      remote: false,
+      urgency: "low",
+      isArchived: true,
+      documents: {
+        cv: {
+          name: "CV_Jean_Dupont_2023.pdf",
+          url: "/documents/cv_jean_dupont_2023.pdf",
+          uploadedAt: "28-11-2023"
+        },
+        coverLetter: {
+          name: "Lettre_Motivation_OldTech.pdf",
+          url: "/documents/lettre_motivation_oldtech.pdf",
+          uploadedAt: "01-12-2023"
+        },
+        portfolio: null
+      }
+    },
+    {
+      id: "app-8",
+      jobTitle: "Chef de Projet",
+      company: "LegacyCorp",
+      companyLogo: "https://via.placeholder.com/40/495057/ffffff?text=LC",
+      location: "Toulouse, France",
+      status: "accepted",
+      salaryRange: "55-70k€",
+      contractType: "CDI",
+      appliedDate: "15-11-2023",
+      isBookmarked: true,
+      recruiterName: "Isabelle Blanc",
+      recruiterEmail: "isabelle.blanc@legacycorp.com",
+      jobDescription: "Gestion de projets IT et coordination d'équipes.",
+      requirements: ["Gestion de projet", "Agile", "Communication", "Leadership"],
+      benefits: ["Mutuelle premium", "Voiture de fonction", "Formations"],
+      experience: "5-8 ans",
+      education: "Bac+5",
+      remote: false,
+      urgency: "medium",
+      isArchived: true,
+      documents: {
+        cv: {
+          name: "CV_Jean_Dupont_2023.pdf",
+          url: "/documents/cv_jean_dupont_2023.pdf",
+          uploadedAt: "10-11-2023"
+        },
+        coverLetter: {
+          name: "Lettre_Motivation_LegacyCorp.pdf",
+          url: "/documents/lettre_motivation_legacycorp.pdf",
+          uploadedAt: "15-11-2023"
+        },
+        portfolio: null
+      }
     }
   ]);
 
   // Filtres disponibles
   const filters = [
-    { id: "all", label: "Toutes", count: applications.length },
-    { id: "pending", label: "En cours", count: applications.filter(a => a.status === "pending").length },
-    { id: "interview", label: "Entretiens", count: applications.filter(a => a.status === "interview").length },
-    { id: "accepted", label: "Acceptées", count: applications.filter(a => a.status === "accepted").length },
-    { id: "rejected", label: "Refusées", count: applications.filter(a => a.status === "rejected").length },
-    { id: "waiting", label: "En attente", count: applications.filter(a => a.status === "waiting").length },
-    { id: "bookmarked", label: "Favoris", count: applications.filter(a => a.isBookmarked).length }
+    { id: "all", label: "Toutes", count: applications.filter(a => a.isArchived === showArchived).length },
+    { id: "pending", label: "En cours", count: applications.filter(a => a.status === "pending" && a.isArchived === showArchived).length },
+    { id: "interview", label: "Entretiens", count: applications.filter(a => a.status === "interview" && a.isArchived === showArchived).length },
+    { id: "accepted", label: "Acceptées", count: applications.filter(a => a.status === "accepted" && a.isArchived === showArchived).length },
+    { id: "rejected", label: "Refusées", count: applications.filter(a => a.status === "rejected" && a.isArchived === showArchived).length },
+    { id: "bookmarked", label: "Favoris", count: applications.filter(a => a.isBookmarked && a.isArchived === showArchived).length }
   ];
 
   // Fonctions utilitaires
@@ -237,8 +423,6 @@ function MyApplicationsContent() {
         return <CircleCheck className="h-4 w-4 text-green-500" />;
       case "rejected":
         return <CircleX className="h-4 w-4 text-red-500" />;
-      case "waiting":
-        return <CirclePause className="h-4 w-4 text-gray-500" />;
       case "withdrawn":
         return <CircleHelp className="h-4 w-4 text-gray-500" />;
       default:
@@ -256,8 +440,6 @@ function MyApplicationsContent() {
         return "Acceptée";
       case "rejected":
         return "Refusée";
-      case "waiting":
-        return "En attente";
       case "withdrawn":
         return "Retirée";
       default:
@@ -268,38 +450,44 @@ function MyApplicationsContent() {
   const getStatusColor = (status: Application["status"]) => {
     switch (status) {
       case "pending":
-        return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200";
+        return "bg-yellow-100 text-yellow-800";
       case "interview":
-        return "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200";
+        return "bg-blue-100 text-blue-800";
       case "accepted":
-        return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200";
+        return "bg-green-100 text-green-800";
       case "rejected":
-        return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200";
-      case "waiting":
-        return "bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200";
+        return "bg-red-100 text-red-800";
       case "withdrawn":
-        return "bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200";
+        return "bg-gray-100 text-gray-800";
       default:
-        return "bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200";
+        return "bg-gray-100 text-gray-800";
     }
   };
 
   const getUrgencyColor = (urgency: Application["urgency"]) => {
     switch (urgency) {
       case "high":
-        return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200";
+        return "bg-red-100 text-red-800";
       case "medium":
-        return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200";
+        return "bg-yellow-100 text-yellow-800";
       case "low":
-        return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200";
+        return "bg-green-100 text-green-800";
       default:
-        return "bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200";
+        return "bg-gray-100 text-gray-800";
     }
+  };
+
+  // Fonction utilitaire pour convertir DD-MM-YYYY en Date
+  const parseDate = (dateString: string): Date => {
+    const [day, month, year] = dateString.split('-').map(Number);
+    return new Date(year, month - 1, day);
   };
 
   // Filtrage et tri des candidatures
   const filteredApplications = applications
     .filter(application => {
+      const matchesArchive = application.isArchived === showArchived;
+      
       const matchesSearch = 
         application.jobTitle.toLowerCase().includes(searchTerm.toLowerCase()) ||
         application.company.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -310,40 +498,53 @@ function MyApplicationsContent() {
         (selectedFilter === "bookmarked" && application.isBookmarked) ||
         application.status === selectedFilter;
       
-      return matchesSearch && matchesFilter;
+      return matchesArchive && matchesSearch && matchesFilter;
     })
     .sort((a, b) => {
-      let comparison = 0;
-      
-      switch (sortBy) {
-        case "date":
-          comparison = new Date(a.appliedDate).getTime() - new Date(b.appliedDate).getTime();
-          break;
-        case "company":
-          comparison = a.company.localeCompare(b.company);
-          break;
-        case "status":
-          comparison = a.status.localeCompare(b.status);
-          break;
-        default:
-          comparison = 0;
+      if (showRecentFirst) {
+        // Les plus récents en premier
+        return parseDate(b.appliedDate).getTime() - parseDate(a.appliedDate).getTime();
+      } else {
+        // Les plus anciens en premier
+        return parseDate(a.appliedDate).getTime() - parseDate(b.appliedDate).getTime();
       }
-      
-      return sortOrder === "asc" ? comparison : -comparison;
     });
 
-  // Statistiques
-  const stats = {
-    total: applications.length,
-    pending: applications.filter(a => a.status === "pending").length,
-    interviews: applications.filter(a => a.status === "interview").length,
-    accepted: applications.filter(a => a.status === "accepted").length,
-    rejected: applications.filter(a => a.status === "rejected").length,
-    bookmarked: applications.filter(a => a.isBookmarked).length
+  // Pagination
+  const totalPages = Math.ceil(filteredApplications.length / applicationsPerPage);
+  const startIndex = (currentPage - 1) * applicationsPerPage;
+  const endIndex = startIndex + applicationsPerPage;
+  const paginatedApplications = filteredApplications.slice(startIndex, endIndex);
+
+  // Helper pour ouvrir les modales de confirmation
+  const openConfirmationModal = (
+    title: string,
+    description: string,
+    onConfirm: () => void,
+    variant: "default" | "warning" | "danger" | "success" | "info" = "default",
+    confirmText?: string,
+    cancelText?: string
+  ) => {
+    setConfirmationModal({
+      isOpen: true,
+      title,
+      description,
+      onConfirm,
+      variant,
+      confirmText,
+      cancelText,
+    });
+  };
+
+  const closeConfirmationModal = () => {
+    setConfirmationModal(prev => ({ ...prev, isOpen: false }));
   };
 
   // Actions
   const toggleBookmark = (applicationId: string) => {
+    const application = applications.find(a => a.id === applicationId);
+    const isBookmarked = application?.isBookmarked;
+    
     // TODO: Implémenter l'API call pour toggle bookmark
     // API: PUT /api/applications/:id/bookmark
     setApplications(prevApplications => 
@@ -353,112 +554,146 @@ function MyApplicationsContent() {
           : app
       )
     );
-    // Ici on ferait l'appel API réel
-    // await api.toggleBookmark(applicationId);
+
+    toast({
+      title: isBookmarked ? "Candidature retirée des favoris" : "Candidature ajoutée aux favoris",
+      description: isBookmarked 
+        ? `"${application?.jobTitle}" chez ${application?.company} a été retirée de vos favoris.`
+        : `"${application?.jobTitle}" chez ${application?.company} a été ajoutée à vos favoris.`,
+      variant: "default",
+      duration: 3000,
+    });
   };
 
-  const deleteApplication = (applicationId: string) => {
+  const withdrawApplication = (applicationId: string) => {
     const application = applications.find(a => a.id === applicationId);
-    if (confirm(`Êtes-vous sûr de vouloir supprimer votre candidature pour "${application?.jobTitle}" chez ${application?.company} ?`)) {
-      // TODO: Implémenter l'API call pour supprimer
-      // API: DELETE /api/applications/:id
-      // await api.deleteApplication(applicationId);
+    
+    openConfirmationModal(
+      "Retirer ma candidature",
+      `Êtes-vous sûr de vouloir retirer votre candidature pour "${application?.jobTitle}" chez ${application?.company} ?\n\nCette action ne peut pas être annulée.`,
+      () => {
+        // TODO: Implémenter l'API call pour retirer la candidature
+        // API: PUT /api/applications/:id/withdraw
+        // await api.withdrawApplication(applicationId);
+        
+        // Simulation du retrait local - change le statut vers "withdrawn"
+        setApplications(prevApplications => 
+          prevApplications.map(app => 
+            app.id === applicationId 
+              ? { ...app, status: "withdrawn" as const }
+              : app
+          )
+        );
+
+        toast({
+          title: "Candidature retirée",
+          description: `Votre candidature pour "${application?.jobTitle}" chez ${application?.company} a été retirée avec succès.`,
+          variant: "default",
+          duration: 4000,
+        });
+      },
+      "warning",
+      "Retirer",
+      "Annuler"
+    );
+  };
+
+
+  const viewInterviewDetails = (applicationId: string) => {
+    const application = applications.find(a => a.id === applicationId);
+    if (application?.interviewDate) {
+      // TODO: Implémenter l'API call pour récupérer les détails de l'entretien
+      // API: GET /api/applications/:id/interview-details
+      // const details = await api.getInterviewDetails(applicationId);
       
-      // Simulation de la suppression locale
-      setApplications(prevApplications => 
-        prevApplications.filter(app => app.id !== applicationId)
-      );
+      toast({
+        title: "Détails de l'entretien",
+        description: `Entretien programmé le ${application.interviewDate} pour "${application.jobTitle}" chez ${application.company}. Préparez-vous bien et bonne chance !`,
+        variant: "default",
+        duration: 5000,
+      });
     }
   };
 
-  const contactRecruiter = (application: Application) => {
-    if (application.recruiterEmail) {
-      const subject = `Candidature pour ${application.jobTitle}`;
-      const body = `Bonjour ${application.recruiterName || 'Madame/Monsieur'},
+  const requestFeedback = (applicationId: string) => {
+    const application = applications.find(a => a.id === applicationId);
+    
+    openConfirmationModal(
+      "Demander un retour",
+      `Voulez-vous demander un retour détaillé pour votre candidature "${application?.jobTitle}" chez ${application?.company} ?\n\nUn email sera envoyé au recruteur pour obtenir des informations sur votre candidature.`,
+      () => {
+        // TODO: Implémenter l'API call pour demander un retour
+        // API: POST /api/applications/:id/feedback-request
+        // await api.requestFeedback(applicationId);
+        
+        toast({
+          title: "Demande de retour envoyée",
+          description: `Votre demande de retour détaillé a été envoyée à ${application?.company} pour votre candidature "${application?.jobTitle}". Vous recevrez une réponse dans les plus brefs délais.`,
+          variant: "default",
+          duration: 4000,
+        });
+      },
+      "info",
+      "Envoyer la demande",
+      "Annuler"
+    );
+  };
 
-Je vous contacte concernant ma candidature pour le poste de ${application.jobTitle} chez ${application.company}.
+  const toggleArchive = (applicationId: string) => {
+    const application = applications.find(a => a.id === applicationId);
+    const action = application?.isArchived ? "désarchiver" : "archiver";
+    const actionPast = application?.isArchived ? "désarchivée" : "archivée";
+    
+    openConfirmationModal(
+      application?.isArchived ? "Désarchiver la candidature" : "Archiver la candidature",
+      `Êtes-vous sûr de vouloir ${action} votre candidature pour "${application?.jobTitle}" chez ${application?.company} ?\n\n${application?.isArchived ? "Elle redeviendra visible dans vos candidatures actives." : "Elle sera déplacée vers vos candidatures archivées."}`,
+      () => {
+        // TODO: Implémenter l'API call pour archiver/désarchiver
+        // API: PUT /api/applications/:id/archive
+        // await api.toggleArchive(applicationId);
+        
+        setApplications(prevApplications => 
+          prevApplications.map(app => 
+            app.id === applicationId 
+              ? { ...app, isArchived: !app.isArchived }
+              : app
+          )
+        );
 
-Cordialement,
-[Votre nom]`;
-      
-      window.open(`mailto:${application.recruiterEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`, '_blank');
-    } else {
-      // TODO: Implémenter un toast ou notification pour remplacer alert
-      console.warn('Email du recruteur non disponible');
-    }
+        toast({
+          title: application?.isArchived ? "Candidature désarchivée" : "Candidature archivée",
+          description: `Votre candidature pour "${application?.jobTitle}" chez ${application?.company} a été ${actionPast} avec succès.`,
+          variant: "default",
+          duration: 3000,
+        });
+      },
+      "default",
+      application?.isArchived ? "Désarchiver" : "Archiver",
+      "Annuler"
+    );
   };
 
 
   return (
     <ProtectedRoute>
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-cyan-50/30 dark:from-slate-900 dark:via-slate-800 dark:to-cyan-900/20">
-        <Container className="py-8">
-          {/* Header */}
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center space-x-4">
-              <BackButton fallbackPath="/dashboard" />
-              <Typography variant="h2" className="text-2xl font-bold text-slate-900 dark:text-white">
+      <div className="min-h-screen bg-gradient-to-br from-muted/30 via-background to-primary/5">
+        {/* Header */}
+        <section className="bg-gradient-to-r from-primary/5 to-secondary/5 py-12">
+          <Container>
+            <div className="text-center mb-8">
+              <Typography variant="h1" className="mb-4">
                 Mes Candidatures
               </Typography>
+              <Typography variant="lead" className="text-muted-foreground max-w-2xl mx-auto">
+                Suivez l'état de vos candidatures et gérez vos opportunités professionnelles en un seul endroit.
+              </Typography>
             </div>
-            <div className="flex items-center space-x-2">
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={() => setShowStats(!showStats)}
-              >
-                {showStats ? <ChevronUp className="h-4 w-4 mr-2" /> : <ChevronDown className="h-4 w-4 mr-2" />}
-                {showStats ? 'Masquer' : 'Afficher'} les stats
-              </Button>
-            </div>
-          </div>
 
-          {/* Statistiques */}
-          {showStats && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className="mb-8"
-            >
-              <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg">
-                <CardHeader>
-                  <CardTitle className="flex items-center">
-                    <BarChart3 className="h-5 w-5 mr-2 text-cyan-600" />
-                    Aperçu de mes candidatures
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-                    <div className="text-center">
-                      <div className="text-2xl font-bold text-cyan-600 mb-1">{stats.total}</div>
-                      <Typography variant="muted" className="text-xs">Total</Typography>
-                    </div>
-                    <div className="text-center">
-                      <div className="text-2xl font-bold text-yellow-600 mb-1">{stats.pending}</div>
-                      <Typography variant="muted" className="text-xs">En cours</Typography>
-                    </div>
-                    <div className="text-center">
-                      <div className="text-2xl font-bold text-blue-600 mb-1">{stats.interviews}</div>
-                      <Typography variant="muted" className="text-xs">Entretiens</Typography>
-                    </div>
-                    <div className="text-center">
-                      <div className="text-2xl font-bold text-green-600 mb-1">{stats.accepted}</div>
-                      <Typography variant="muted" className="text-xs">Acceptées</Typography>
-                    </div>
-                    <div className="text-center">
-                      <div className="text-2xl font-bold text-red-600 mb-1">{stats.rejected}</div>
-                      <Typography variant="muted" className="text-xs">Refusées</Typography>
-                    </div>
-                    <div className="text-center">
-                      <div className="text-2xl font-bold text-purple-600 mb-1">{stats.bookmarked}</div>
-                      <Typography variant="muted" className="text-xs">Favoris</Typography>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </motion.div>
-          )}
+          </Container>
+        </section>
+
+        <Container className="py-8">
+
 
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
             {/* Sidebar - Filtres et recherche */}
@@ -468,7 +703,7 @@ Cordialement,
               transition={{ duration: 0.5, delay: 0.1 }}
               className="lg:col-span-1"
             >
-              <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg mb-6">
+              <Card className="backdrop-blur-sm border-0 shadow-lg mb-6">
                 <CardHeader>
                   <CardTitle className="flex items-center">
                     <Filter className="h-5 w-5 mr-2 text-cyan-600" />
@@ -497,7 +732,7 @@ Cordialement,
                           "w-full justify-start",
                           selectedFilter === filter.id
                             ? "bg-cyan-500 text-white hover:bg-cyan-600"
-                            : "hover:bg-slate-100 dark:hover:bg-slate-700"
+                            : "hover:bg-muted"
                         )}
                         onClick={() => setSelectedFilter(filter.id)}
                       >
@@ -509,7 +744,7 @@ Cordialement,
                               "ml-auto",
                               selectedFilter === filter.id
                                 ? "bg-white text-cyan-600"
-                                : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
+                                : "bg-muted text-muted-foreground"
                             )}
                           >
                             {filter.count}
@@ -519,28 +754,32 @@ Cordialement,
                     ))}
                   </div>
 
-                  {/* Tri */}
-                  <div className="space-y-2">
-                    <Typography variant="h5" className="text-sm font-semibold mb-2">
-                      Trier par
-                    </Typography>
-                    <select
-                      value={sortBy}
-                      onChange={(e) => setSortBy(e.target.value)}
-                      className="w-full p-2 border border-slate-300 dark:border-slate-600 rounded-md bg-white dark:bg-slate-700 text-sm"
-                    >
-                      <option value="date">Date de candidature</option>
-                      <option value="company">Entreprise</option>
-                      <option value="status">Statut</option>
-                    </select>
+                  {/* Tri simple */}
+                  <div className="space-y-2 mb-4">
                     <Button
-                      variant="outline"
+                      variant={showRecentFirst ? "default" : "outline"}
                       size="sm"
-                      onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
+                      onClick={() => setShowRecentFirst(!showRecentFirst)}
                       className="w-full"
                     >
-                      {sortOrder === "asc" ? <TrendingUp className="h-4 w-4 mr-2" /> : <TrendingDown className="h-4 w-4 mr-2" />}
-                      {sortOrder === "asc" ? "Croissant" : "Décroissant"}
+                      {showRecentFirst ? <TrendingUp className="h-4 w-4 mr-2" /> : <TrendingDown className="h-4 w-4 mr-2" />}
+                      {showRecentFirst ? "Les plus récents" : "Les plus anciens"}
+                    </Button>
+                  </div>
+
+                  {/* Toggle archivées */}
+                  <div className="space-y-2">
+                    <Button
+                      variant={showArchived ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => {
+                        setShowArchived(!showArchived);
+                        setCurrentPage(1); // Reset à la première page
+                      }}
+                      className="w-full"
+                    >
+                      <Archive className="h-4 w-4 mr-2" />
+                      {showArchived ? "Candidatures actives" : "Candidatures archivées"}
                     </Button>
                   </div>
                 </CardContent>
@@ -554,8 +793,8 @@ Cordialement,
               transition={{ duration: 0.5, delay: 0.2 }}
               className="lg:col-span-3"
             >
-              {filteredApplications.length === 0 ? (
-                <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg">
+              {paginatedApplications.length === 0 ? (
+                <Card className="backdrop-blur-sm border-0 shadow-lg">
                   <CardContent className="p-8 text-center">
                     <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                     <Typography variant="h4" className="text-xl font-semibold mb-2">
@@ -568,10 +807,10 @@ Cordialement,
                 </Card>
               ) : (
                 <div className="space-y-4">
-                  {filteredApplications.map((application) => (
+                  {paginatedApplications.map((application) => (
                     <Card
                       key={application.id}
-                      className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-xl transition-all duration-300"
+                      className="backdrop-blur-sm border-0 shadow-lg hover:shadow-xl transition-all duration-300"
                     >
                       <CardContent className="p-6">
                         {/* Header de la candidature */}
@@ -580,13 +819,13 @@ Cordialement,
                             <img
                               src={application.companyLogo}
                               alt={application.company}
-                              className="h-12 w-12 rounded-lg object-cover border border-slate-200 dark:border-slate-700"
+                              className="h-12 w-12 rounded-lg object-cover border border-border"
                             />
                             <div>
-                              <Typography variant="h4" className="text-lg font-bold text-slate-900 dark:text-white">
+                              <Typography variant="h4" className="text-lg font-bold text-foreground">
                                 {application.jobTitle}
                               </Typography>
-                              <Typography variant="muted" className="text-sm text-slate-600 dark:text-slate-300">
+                              <Typography variant="muted" className="text-sm text-muted-foreground">
                                 {application.company} • {application.location}
                               </Typography>
                             </div>
@@ -597,7 +836,7 @@ Cordialement,
                               {getStatusLabel(application.status)}
                             </Badge>
                             {application.urgency === "high" && (
-                              <Badge className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200">
+                              <Badge className="bg-red-100 text-red-800">
                                 <Zap className="h-3 w-3 mr-1" />
                                 Urgent
                               </Badge>
@@ -606,7 +845,7 @@ Cordialement,
                         </div>
 
                         {/* Informations de base */}
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-slate-700 dark:text-slate-300 mb-4">
+                        <div className="grid grid-cols-2 gap-4 text-sm text-muted-foreground mb-4">
                           <div className="flex items-center">
                             <Briefcase className="h-4 w-4 mr-2 text-cyan-500" />
                             <span>{application.contractType}</span>
@@ -615,20 +854,12 @@ Cordialement,
                             <DollarSign className="h-4 w-4 mr-2 text-cyan-500" />
                             <span>{application.salaryRange}</span>
                           </div>
-                          <div className="flex items-center">
-                            <Calendar className="h-4 w-4 mr-2 text-cyan-500" />
-                            <span>Postulé le {application.appliedDate}</span>
-                          </div>
-                          <div className="flex items-center">
-                            <Clock className="h-4 w-4 mr-2 text-cyan-500" />
-                            <span>Mis à jour {application.lastUpdate}</span>
-                          </div>
-                          {application.interviewDate && (
-                            <div className="flex items-center col-span-2 md:col-span-4 text-blue-600 dark:text-blue-400 font-semibold">
-                              <CalendarCheck className="h-4 w-4 mr-2" />
-                              <span>Entretien programmé le {application.interviewDate}</span>
-                            </div>
-                          )}
+                        </div>
+
+                        {/* Date de postulation */}
+                        <div className="flex items-center text-sm text-muted-foreground mb-4">
+                          <Calendar className="h-4 w-4 mr-2 text-cyan-500" />
+                          <span>Postulé le {application.appliedDate}</span>
                         </div>
 
                         {/* Actions */}
@@ -662,23 +893,47 @@ Cordialement,
                             </Button>
                           </div>
                           <div className="flex items-center space-x-2">
-                            {application.recruiterEmail && (
+                            {application.status === "pending" && (
                               <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => contactRecruiter(application)}
+                                onClick={() => withdrawApplication(application.id)}
+                                className="text-orange-600 hover:text-orange-700 hover:bg-orange-50"
                               >
-                                <Mail className="h-4 w-4 mr-2" />
-                                Contacter
+                                <CircleX className="h-4 w-4 mr-2" />
+                                Retirer ma candidature
+                              </Button>
+                            )}
+                            {application.status === "interview" && application.interviewDate && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => viewInterviewDetails(application.id)}
+                                className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                              >
+                                <CalendarCheck className="h-4 w-4 mr-2" />
+                                Entretien programmé le {application.interviewDate}
+                              </Button>
+                            )}
+                            {application.status === "rejected" && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => requestFeedback(application.id)}
+                                className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                              >
+                                <FileText className="h-4 w-4 mr-2" />
+                                Demander un retour
                               </Button>
                             )}
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => deleteApplication(application.id)}
-                              className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                              onClick={() => toggleArchive(application.id)}
+                              className="text-gray-600 hover:text-gray-700 hover:bg-gray-50"
                             >
-                              <Trash2 className="h-4 w-4" />
+                              <Archive className="h-4 w-4 mr-2" />
+                              {application.isArchived ? "Désarchiver" : "Archiver"}
                             </Button>
                           </div>
                         </div>
@@ -690,7 +945,7 @@ Cordialement,
                             animate={{ opacity: 1, height: "auto" }}
                             exit={{ opacity: 0, height: 0 }}
                             transition={{ duration: 0.3 }}
-                            className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700"
+                            className="mt-4 pt-4 border-t border-border"
                           >
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                               {/* Description du poste */}
@@ -742,15 +997,140 @@ Cordialement,
                                       <User className="h-4 w-4 mr-2 text-cyan-500" />
                                       <span>{application.recruiterName}</span>
                                     </div>
-                                    {application.recruiterEmail && (
-                                      <div className="flex items-center text-sm">
-                                        <Mail className="h-4 w-4 mr-2 text-cyan-500" />
-                                        <span>{application.recruiterEmail}</span>
-                                      </div>
-                                    )}
                                   </div>
                                 </div>
                               )}
+
+                              {/* Documents joints */}
+                              <div className="md:col-span-2">
+                                <Typography variant="h5" className="text-sm font-semibold mb-2">
+                                  Documents envoyés
+                                </Typography>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                  {/* CV */}
+                                  {application.documents.cv && (
+                                    <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border">
+                                      <div className="flex items-center space-x-2">
+                                        <FileText className="h-4 w-4 text-cyan-500" />
+                                        <div>
+                                          <p className="text-sm font-medium text-foreground">CV</p>
+                                          <p className="text-xs text-muted-foreground">
+                                            {application.documents.cv.name}
+                                          </p>
+                                          <p className="text-xs text-muted-foreground">
+                                            Envoyé le {application.documents.cv.uploadedAt}
+                                          </p>
+                                        </div>
+                                      </div>
+                                      <div className="flex space-x-1">
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          onClick={() => window.open(application.documents.cv!.url, '_blank')}
+                                          className="h-8 w-8 p-0"
+                                        >
+                                          <Eye className="h-3 w-3" />
+                                        </Button>
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          onClick={() => {
+                                            const link = document.createElement('a');
+                                            link.href = application.documents.cv!.url;
+                                            link.download = application.documents.cv!.name;
+                                            link.click();
+                                          }}
+                                          className="h-8 w-8 p-0"
+                                        >
+                                          <Download className="h-3 w-3" />
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {/* Lettre de motivation */}
+                                  {application.documents.coverLetter && (
+                                    <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border">
+                                      <div className="flex items-center space-x-2">
+                                        <FileText className="h-4 w-4 text-cyan-500" />
+                                        <div>
+                                          <p className="text-sm font-medium text-foreground">Lettre de motivation</p>
+                                          <p className="text-xs text-muted-foreground">
+                                            {application.documents.coverLetter.name}
+                                          </p>
+                                          <p className="text-xs text-muted-foreground">
+                                            Envoyée le {application.documents.coverLetter.uploadedAt}
+                                          </p>
+                                        </div>
+                                      </div>
+                                      <div className="flex space-x-1">
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          onClick={() => window.open(application.documents.coverLetter!.url, '_blank')}
+                                          className="h-8 w-8 p-0"
+                                        >
+                                          <Eye className="h-3 w-3" />
+                                        </Button>
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          onClick={() => {
+                                            const link = document.createElement('a');
+                                            link.href = application.documents.coverLetter!.url;
+                                            link.download = application.documents.coverLetter!.name;
+                                            link.click();
+                                          }}
+                                          className="h-8 w-8 p-0"
+                                        >
+                                          <Download className="h-3 w-3" />
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {/* Portfolio */}
+                                  {application.documents.portfolio && (
+                                    <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border">
+                                      <div className="flex items-center space-x-2">
+                                        <FileText className="h-4 w-4 text-cyan-500" />
+                                        <div>
+                                          <p className="text-sm font-medium text-foreground">Portfolio</p>
+                                          <p className="text-xs text-muted-foreground">
+                                            {application.documents.portfolio.name}
+                                          </p>
+                                          <p className="text-xs text-muted-foreground">
+                                            Envoyé le {application.documents.portfolio.uploadedAt}
+                                          </p>
+                                        </div>
+                                      </div>
+                                      <div className="flex space-x-1">
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          onClick={() => window.open(application.documents.portfolio!.url, '_blank')}
+                                          className="h-8 w-8 p-0"
+                                        >
+                                          <Eye className="h-3 w-3" />
+                                        </Button>
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          onClick={() => {
+                                            const link = document.createElement('a');
+                                            link.href = application.documents.portfolio!.url;
+                                            link.download = application.documents.portfolio!.name;
+                                            link.click();
+                                          }}
+                                          className="h-8 w-8 p-0"
+                                        >
+                                          <Download className="h-3 w-3" />
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
                             </div>
                           </motion.div>
                         )}
@@ -759,9 +1139,81 @@ Cordialement,
                   ))}
                 </div>
               )}
+
+              {/* Pagination */}
+              {totalPages > 1 && (
+                <div className="flex items-center justify-center gap-2 mt-8">
+                  <Button
+                    variant="outline"
+                    onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                    disabled={currentPage === 1}
+                    className="flex items-center gap-2"
+                  >
+                    <ChevronDown className="h-4 w-4 rotate-90" />
+                    Précédent
+                  </Button>
+                  
+                  <div className="flex items-center gap-1">
+                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                      let pageNum;
+                      if (totalPages <= 5) {
+                        pageNum = i + 1;
+                      } else if (currentPage <= 3) {
+                        pageNum = i + 1;
+                      } else if (currentPage >= totalPages - 2) {
+                        pageNum = totalPages - 4 + i;
+                      } else {
+                        pageNum = currentPage - 2 + i;
+                      }
+                      
+                      return (
+                        <Button
+                          key={pageNum}
+                          variant={currentPage === pageNum ? "default" : "outline"}
+                          size="sm"
+                          onClick={() => setCurrentPage(pageNum)}
+                          className="w-10 h-10"
+                        >
+                          {pageNum}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                  
+                  <Button
+                    variant="outline"
+                    onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                    disabled={currentPage === totalPages}
+                    className="flex items-center gap-2"
+                  >
+                    Suivant
+                    <ChevronDown className="h-4 w-4 -rotate-90" />
+                  </Button>
+                </div>
+              )}
+
+              {/* Info pagination */}
+              {filteredApplications.length > 0 && (
+                <div className="text-center text-sm text-muted-foreground mt-4">
+                  Affichage de {startIndex + 1} à {Math.min(endIndex, filteredApplications.length)} sur {filteredApplications.length} candidatures
+                </div>
+              )}
             </motion.div>
           </div>
         </Container>
+        <Toaster />
+        
+        {/* Modal de confirmation */}
+        <ConfirmationModal
+          isOpen={confirmationModal.isOpen}
+          onClose={closeConfirmationModal}
+          onConfirm={confirmationModal.onConfirm}
+          title={confirmationModal.title}
+          description={confirmationModal.description}
+          variant={confirmationModal.variant}
+          confirmText={confirmationModal.confirmText}
+          cancelText={confirmationModal.cancelText}
+        />
       </div>
     </ProtectedRoute>
   );
