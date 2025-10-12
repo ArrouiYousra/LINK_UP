@@ -18,6 +18,8 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { BackButton } from "@/components/ui/back-button";
+import { useToast } from "@/hooks/use-toast";
+import { Toaster } from "@/components/ui/toaster";
 import { 
   Image,
   Video,
@@ -41,6 +43,7 @@ function CreatePostContent() {
   const [visibility, setVisibility] = useState("public");
   const [attachments, setAttachments] = useState<Array<{id: string, type: string, url: string}>>([]);
   const [isPublishing, setIsPublishing] = useState(false);
+  const { toast } = useToast();
 
   const postTypes = [
     { id: "text", label: "Texte", icon: FileText, description: "Partagez vos pensées" },
@@ -58,9 +61,9 @@ function CreatePostContent() {
   const handleAddAttachment = (type: string) => {
     // Simulation d'ajout d'attachement
     const newAttachment = {
-      id: Date.now().toString(),
+      id: `attachment-${attachments.length + 1}`,
       type,
-      url: `https://example.com/${type}-${Date.now()}`
+      url: `https://example.com/${type}-${attachments.length + 1}`
     };
     setAttachments([...attachments, newAttachment]);
   };
@@ -75,7 +78,12 @@ function CreatePostContent() {
     // Simulation de publication
     await new Promise(resolve => setTimeout(resolve, 2000));
     
-    alert('Post publié avec succès !');
+    toast({
+      title: "Post publié",
+      description: "Votre post a été publié avec succès",
+      variant: "default",
+      duration: 3000,
+    });
     setPostContent("");
     setAttachments([]);
     setIsPublishing(false);
@@ -386,6 +394,7 @@ function CreatePostContent() {
           </div>
         </div>
       </Container>
+      <Toaster />
     </div>
   );
 }

@@ -73,7 +73,6 @@ export default function JobDetailPage() {
       requirements: ["React", "TypeScript", "CSS3", "3+ ans d'expérience"],
       benefits: ["Télétravail", "Mutuelle", "Tickets restaurant", "Formation"],
       companyLogo: "/api/placeholder/60/60",
-      featured: true,
       companySize: "50-200 employés",
       companyRating: 4.5,
       experience: "3-5 ans",
@@ -101,7 +100,6 @@ export default function JobDetailPage() {
       requirements: ["Product Management", "Agile", "Analytics", "5+ ans d'expérience"],
       benefits: ["Équity", "Mutuelle", "Transport", "Formation"],
       companyLogo: "/api/placeholder/60/60",
-      featured: false,
       companySize: "10-50 employés",
       companyRating: 4.6,
       experience: "5+ ans",
@@ -275,11 +273,6 @@ export default function JobDetailPage() {
                       <div className="flex-1">
                         <div className="flex items-center space-x-2 mb-2">
                           <CardTitle className="text-2xl">{job.title}</CardTitle>
-                          {job.featured && (
-                            <span className="px-3 py-1 bg-primary/10 text-primary text-sm rounded-full">
-                              Featured
-                            </span>
-                          )}
                         </div>
                         <CardDescription className="text-lg">
                           {job.company} • {job.location}

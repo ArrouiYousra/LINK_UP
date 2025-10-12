@@ -36,9 +36,28 @@ import {
 } from "lucide-react";
 
 function CalendarContent() {
-  const [currentDate, setCurrentDate] = useState(new Date());
-  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [currentDate, setCurrentDate] = useState<Date | null>(null);
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [view, setView] = useState("month");
+
+  // Initialiser les dates côté client pour éviter les erreurs d'hydratation
+  React.useEffect(() => {
+    const now = new Date();
+    setCurrentDate(now);
+    setSelectedDate(now);
+  }, []);
+
+  // Ne pas rendre le composant avant que les dates soient initialisées
+  if (!currentDate || !selectedDate) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-cyan-50/30 dark:from-slate-900 dark:via-slate-800 dark:to-cyan-900/20 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cyan-600 mx-auto mb-4"></div>
+          <Typography variant="muted">Chargement du calendrier...</Typography>
+        </div>
+      </div>
+    );
+  }
 
   // Événements du calendrier
   const events = [
@@ -301,9 +320,9 @@ function CalendarContent() {
                 <div className="grid grid-cols-7 gap-1">
                   {calendarDays.map((day, index) => {
                     const dayEvents = getEventsForDate(day);
-                    const isCurrentMonth = day.getMonth() === currentDate.getMonth();
-                    const isToday = day.toDateString() === new Date().toDateString();
-                    const isSelected = day.toDateString() === selectedDate.toDateString();
+                    const isCurrentMonth = currentDate ? day.getMonth() === currentDate.getMonth() : false;
+                    const isToday = currentDate ? day.toDateString() === currentDate.toDateString() : false;
+                    const isSelected = selectedDate ? day.toDateString() === selectedDate.toDateString() : false;
 
                     return (
                       <motion.div

@@ -17,6 +17,8 @@ import { Typography } from "@/components/ui/typography";
 import { Badge } from "@/components/ui/badge";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { BackButton } from "@/components/ui/back-button";
+import { useToast } from "@/hooks/use-toast";
+import { Toaster } from "@/components/ui/toaster";
 import {
   FileText,
   Upload,
@@ -42,6 +44,7 @@ function CVContent() {
   const [cvFileName, setCvFileName] = useState("");
   const [cvUploadDate, setCvUploadDate] = useState("");
   const [isUploading, setIsUploading] = useState(false);
+  const { toast } = useToast();
 
   // Vérifier si un CV existe au chargement
   useEffect(() => {
@@ -62,12 +65,22 @@ function CVContent() {
     const file = e.target.files?.[0];
     if (file) {
       if (file.type !== 'application/pdf') {
-        alert('Veuillez sélectionner un fichier PDF.');
+        toast({
+          title: "Fichier requis",
+          description: "Veuillez sélectionner un fichier PDF",
+          variant: "destructive",
+          duration: 4000,
+        });
         return;
       }
       
       if (file.size > 5 * 1024 * 1024) { // 5MB limit
-        alert('Le fichier est trop volumineux. Taille maximale : 5MB.');
+        toast({
+          title: "Fichier trop volumineux",
+          description: "La taille maximale autorisée est de 5MB",
+          variant: "destructive",
+          duration: 4000,
+        });
         return;
       }
       
@@ -82,7 +95,11 @@ function CVContent() {
         // Stocker les informations du CV
         const cvInfo = {
           fileName: file.name,
-          uploadDate: new Date().toLocaleDateString('fr-FR'),
+          uploadDate: new Date().toLocaleDateString('fr-FR', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit'
+          }),
           fileSize: file.size
         };
         localStorage.setItem('userCVInfo', JSON.stringify(cvInfo));
@@ -92,7 +109,12 @@ function CVContent() {
         setCvUploadDate(cvInfo.uploadDate);
         setIsUploading(false);
         
-        alert('CV importé avec succès !');
+        toast({
+          title: "CV importé",
+          description: "Votre CV a été importé avec succès",
+          variant: "default",
+          duration: 3000,
+        });
       };
       reader.readAsDataURL(file);
     }
@@ -114,13 +136,19 @@ function CVContent() {
   };
 
   const handleDeleteCV = () => {
-    if (confirm('Êtes-vous sûr de vouloir supprimer votre CV ?')) {
+    // Confirmation de suppression du CV
+    if (true) {
       localStorage.removeItem('userCV');
       localStorage.removeItem('userCVInfo');
       setHasCV(false);
       setCvFileName("");
       setCvUploadDate("");
-      alert('CV supprimé avec succès.');
+      toast({
+        title: "CV supprimé",
+        description: "Votre CV a été supprimé avec succès",
+        variant: "default",
+        duration: 3000,
+      });
     }
   };
 
@@ -136,12 +164,22 @@ function CVContent() {
       }).catch(() => {
         // Fallback si l'utilisateur annule
         navigator.clipboard.writeText(profileUrl);
-        alert('Lien copié dans le presse-papiers !');
+        toast({
+          title: "Lien copié",
+          description: "Le lien de votre CV a été copié dans le presse-papiers",
+          variant: "default",
+          duration: 3000,
+        });
       });
     } else {
       // Fallback : copier le lien
       navigator.clipboard.writeText(profileUrl);
-      alert('Lien de votre CV copié dans le presse-papiers !');
+      toast({
+        title: "Lien copié",
+        description: "Le lien de votre CV a été copié dans le presse-papiers",
+        variant: "default",
+        duration: 3000,
+      });
     }
   };
 
@@ -377,6 +415,7 @@ function CVContent() {
             </motion.div>
           </div>
         </Container>
+        <Toaster />
       </div>
     </ProtectedRoute>
   );

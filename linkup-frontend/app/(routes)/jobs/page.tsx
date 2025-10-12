@@ -32,7 +32,8 @@ import {
   Plus,
   Bell,
   Check,
-  ExternalLink
+  ExternalLink,
+  Briefcase
 } from "lucide-react";
 
 export default function JobsPage() {
@@ -42,6 +43,7 @@ export default function JobsPage() {
   const [companyFilter, setCompanyFilter] = useState<string | null>(null);
   const [favoriteJobs, setFavoriteJobs] = useState<Set<number>>(new Set());
   const [savedJobs, setSavedJobs] = useState<Set<number>>(new Set());
+  const [followedCompanies, setFollowedCompanies] = useState<Set<number>>(new Set());
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [showAlertModal, setShowAlertModal] = useState(false);
   const [showLocationDropdown, setShowLocationDropdown] = useState(false);
@@ -92,7 +94,7 @@ export default function JobsPage() {
         setCurrentLocation(savedCurrentLocation);
       }
     } catch (error) {
-      console.warn('Erreur lors du chargement des données localStorage:', error);
+      // Erreur lors du chargement des données localStorage
     }
   }, []);
 
@@ -198,6 +200,27 @@ export default function JobsPage() {
     router.push(`/jobs/${jobId}`);
   };
 
+  // Action pour suivre une entreprise
+  const toggleFollowCompany = (companyId: number) => {
+    const newFollowedCompanies = new Set(followedCompanies);
+    if (newFollowedCompanies.has(companyId)) {
+      newFollowedCompanies.delete(companyId);
+      toast({
+        title: "Entreprise non suivie",
+        description: "Vous ne recevrez plus de notifications de cette entreprise",
+        variant: "default"
+      });
+    } else {
+      newFollowedCompanies.add(companyId);
+      toast({
+        title: "Entreprise suivie",
+        description: "Vous recevrez des notifications des nouvelles offres de cette entreprise",
+        variant: "default"
+      });
+    }
+    setFollowedCompanies(newFollowedCompanies);
+  };
+
   // Action pour créer une alerte
   const createJobAlert = (e: React.FormEvent) => {
     e.preventDefault();
@@ -227,7 +250,6 @@ export default function JobsPage() {
       requirements: ["React", "TypeScript", "TailwindCSS", "3+ ans d'expérience"],
       benefits: ["Télétravail", "Mutuelle", "Tickets restaurant", "Formation"],
       companyLogo: "/api/placeholder/60/60",
-      featured: true
     },
     {
       id: 2,
@@ -243,7 +265,6 @@ export default function JobsPage() {
       requirements: ["Product Management", "Agile", "Analytics", "5+ ans d'expérience"],
       benefits: ["Équity", "Mutuelle", "Transport", "Formation"],
       companyLogo: "/api/placeholder/60/60",
-      featured: false
     },
     {
       id: 3,
@@ -259,7 +280,6 @@ export default function JobsPage() {
       requirements: ["Figma", "User Research", "Prototyping", "2+ ans d'expérience"],
       benefits: ["Projets variés", "Horaires flexibles", "Formation"],
       companyLogo: "/api/placeholder/60/60",
-      featured: false
     },
     {
       id: 4,
@@ -275,7 +295,6 @@ export default function JobsPage() {
       requirements: ["Python", "Machine Learning", "SQL", "4+ ans d'expérience"],
       benefits: ["Télétravail", "Mutuelle", "Prime", "Formation"],
       companyLogo: "/api/placeholder/60/60",
-      featured: true
     },
     {
       id: 5,
@@ -291,7 +310,6 @@ export default function JobsPage() {
       requirements: ["Node.js", "Express", "MongoDB", "4+ ans d'expérience"],
       benefits: ["Télétravail", "Mutuelle", "Tickets restaurant", "Formation"],
       companyLogo: "/api/placeholder/60/60",
-      featured: false
     },
     {
       id: 6,
@@ -307,7 +325,6 @@ export default function JobsPage() {
       requirements: ["AWS", "Docker", "Kubernetes", "3+ ans d'expérience"],
       benefits: ["Sécurité", "Évolution", "Technologies"],
       companyLogo: "/api/placeholder/60/60",
-      featured: false
     },
     {
       id: 7,
@@ -323,7 +340,6 @@ export default function JobsPage() {
       requirements: ["React", "Node.js", "PostgreSQL", "3+ ans d'expérience"],
       benefits: ["Équity", "Mutuelle", "Transport", "Formation"],
       companyLogo: "/api/placeholder/60/60",
-      featured: false
     }
   ];
 
@@ -531,7 +547,7 @@ export default function JobsPage() {
   });
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-gradient-to-br from-muted/30 via-background to-primary/5">
       {/* Header */}
       <section className="bg-gradient-to-r from-primary/5 to-secondary/5 py-12">
         <Container>
@@ -547,7 +563,7 @@ export default function JobsPage() {
 
           {/* Search and Filters */}
           <div className="max-w-4xl mx-auto">
-            <Card>
+            <Card className="backdrop-blur-sm border-0 shadow-lg">
               <CardContent className="p-6">
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   {/* Search */}
@@ -590,7 +606,7 @@ export default function JobsPage() {
                     
                     {/* Dropdown des localisations */}
                     {showLocationDropdown && (
-                      <div className="absolute top-full left-0 right-0 mt-1 bg-background border border-input rounded-md shadow-lg z-10 max-h-80 overflow-y-auto">
+                      <div className="absolute top-full left-0 right-0 mt-1 bg-background/95 backdrop-blur-sm border border-input rounded-md shadow-lg z-10 max-h-80 overflow-y-auto">
                         {/* Section Favoris */}
                         {favoriteLocations.length > 0 && (
                           <>
@@ -610,11 +626,11 @@ export default function JobsPage() {
                                       selectedLocation === location ? "bg-primary/10 text-primary" : ""
                                     }`}
                                   >
-                                    {location}
+                          {location}
                                   </button>
                                   <button
                                     onClick={() => toggleLocationFavorite(location)}
-                                    className="px-2 py-2 text-red-500 hover:text-red-600 hover:bg-red-50"
+                                    className="px-2 py-2 text-destructive hover:text-destructive/80 hover:bg-destructive/10"
                                   >
                                     <Heart className="w-4 h-4 fill-current" />
                                   </button>
@@ -637,14 +653,14 @@ export default function JobsPage() {
                                   selectedLocation === currentLocation ? "bg-primary/10 text-primary" : ""
                                 }`}
                               >
-                                <MapPin className="w-4 h-4 inline mr-2 text-green-500" />
+                                <MapPin className="w-4 h-4 inline mr-2 text-primary" />
                                 {currentLocation}
                               </button>
                               <button
                                 onClick={() => toggleLocationFavorite(currentLocation)}
-                                className="px-2 py-2 text-muted-foreground hover:text-red-500 hover:bg-red-50"
+                                className="px-2 py-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                               >
-                                <Heart className={`w-4 h-4 ${favoriteLocations.includes(currentLocation) ? "fill-current text-red-500" : ""}`} />
+                                <Heart className={`w-4 h-4 ${favoriteLocations.includes(currentLocation) ? "fill-current text-destructive" : ""}`} />
                               </button>
                             </div>
                           </>
@@ -675,9 +691,9 @@ export default function JobsPage() {
                                   </button>
                                   <button
                                     onClick={() => toggleLocationFavorite(location)}
-                                    className="px-2 py-2 text-muted-foreground hover:text-red-500 hover:bg-red-50"
+                                    className="px-2 py-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                                   >
-                                    <Heart className={`w-4 h-4 ${favoriteLocations.includes(location) ? "fill-current text-red-500" : ""}`} />
+                                    <Heart className={`w-4 h-4 ${favoriteLocations.includes(location) ? "fill-current text-destructive" : ""}`} />
                                   </button>
                                 </div>
                               ))}
@@ -745,9 +761,9 @@ export default function JobsPage() {
         <Container>
           <div className="flex items-center justify-between mb-8">
             <div className="flex items-center gap-4">
-              <Typography variant="h2">
-                {filteredJobs.length} offres d'emploi trouvées
-              </Typography>
+            <Typography variant="h2">
+              {filteredJobs.length} offres d'emploi trouvées
+            </Typography>
               {companyFilter && (
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-muted-foreground">
@@ -786,7 +802,7 @@ export default function JobsPage() {
             {/* Jobs List */}
             <div className="lg:col-span-2 space-y-6">
               {filteredJobs.length === 0 ? (
-                <Card>
+                <Card className="backdrop-blur-sm border-0 shadow-lg">
                   <CardContent className="p-12 text-center">
                     <div className="flex flex-col items-center space-y-4">
                       <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center">
@@ -826,7 +842,7 @@ export default function JobsPage() {
                 </Card>
               ) : (
                 filteredJobs.map((job) => (
-                <Card key={job.id} className={`hover:shadow-lg transition-shadow ${job.featured ? 'ring-2 ring-primary/20' : ''}`}>
+                <Card key={job.id} className="backdrop-blur-sm border-0 shadow-lg hover:shadow-xl transition-all duration-300">
                   <CardHeader>
                     <div className="flex items-start justify-between">
                       <div className="flex items-start space-x-4">
@@ -836,11 +852,6 @@ export default function JobsPage() {
                         <div className="flex-1">
                           <div className="flex items-center space-x-2 mb-1">
                             <CardTitle className="text-lg">{job.title}</CardTitle>
-                            {job.featured && (
-                              <span className="px-2 py-1 bg-primary/10 text-primary text-xs rounded-full">
-                                Featured
-                              </span>
-                            )}
                           </div>
                           <CardDescription className="text-base">
                             {job.company} • {job.location}
@@ -849,28 +860,30 @@ export default function JobsPage() {
                       </div>
                       <div className="flex items-center space-x-2">
                         <Button 
-                          variant="ghost" 
-                          size="icon"
+                          variant="outline"
+                          size="sm"
                           onClick={() => toggleFavorite(job.id)}
-                          className={favoriteJobs.has(job.id) ? "text-red-500 hover:text-red-600" : "hover:text-red-500"}
+                          className={favoriteJobs.has(job.id) ? "text-destructive border-destructive" : ""}
                         >
-                          <Heart className={`h-4 w-4 ${favoriteJobs.has(job.id) ? "fill-current" : ""}`} />
+                          <Heart className={`h-4 w-4 mr-2 ${favoriteJobs.has(job.id) ? "fill-current" : ""}`} />
+                          {favoriteJobs.has(job.id) ? 'Favori' : 'Favoris'}
                         </Button>
                         <Button 
-                          variant="ghost" 
-                          size="icon"
+                          variant="outline"
+                          size="sm"
                           onClick={() => toggleBookmark(job.id)}
-                          className={savedJobs.has(job.id) ? "text-blue-500 hover:text-blue-600" : "hover:text-blue-500"}
+                          className={savedJobs.has(job.id) ? "text-primary border-primary" : ""}
                         >
-                          <Bookmark className={`h-4 w-4 ${savedJobs.has(job.id) ? "fill-current" : ""}`} />
+                          <Bookmark className={`h-4 w-4 mr-2 ${savedJobs.has(job.id) ? "fill-current" : ""}`} />
+                          {savedJobs.has(job.id) ? 'Sauvé' : 'Sauvegarder'}
                         </Button>
                         <Button 
-                          variant="ghost" 
-                          size="icon"
+                          variant="outline"
+                          size="sm"
                           onClick={() => shareJob(job)}
-                          className="hover:text-green-500"
                         >
-                          <Share2 className="h-4 w-4" />
+                          <Share2 className="h-4 w-4 mr-2" />
+                          Partager
                         </Button>
                       </div>
                     </div>
@@ -928,14 +941,36 @@ export default function JobsPage() {
                             <span>50-200 employés</span>
                           </div>
                           <div className="flex items-center space-x-1">
-                            <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+                            <Star className="h-4 w-4 fill-primary text-primary" />
                             <span>4.5</span>
                           </div>
                         </div>
-                        <Button onClick={() => viewJobDetails(job.id)}>
+                        <div className="flex gap-2">
+                          <Button 
+                            onClick={() => viewJobDetails(job.id)}
+                            className="flex-1 bg-cyan-600 hover:bg-cyan-700 text-white"
+                          >
+                            <Briefcase className="h-4 w-4 mr-2" />
                           Voir l'offre
-                          <ExternalLink className="h-4 w-4 ml-2" />
                         </Button>
+                          <Button 
+                            onClick={() => toggleFollowCompany(job.companyId)}
+                            variant={followedCompanies.has(job.companyId) ? "default" : "outline"}
+                            size="sm"
+                          >
+                            {followedCompanies.has(job.companyId) ? (
+                              <>
+                                <Check className="h-4 w-4 mr-2" />
+                                Suivi
+                              </>
+                            ) : (
+                              <>
+                                <Plus className="h-4 w-4 mr-2" />
+                                Suivre
+                              </>
+                            )}
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   </CardContent>
@@ -946,8 +981,8 @@ export default function JobsPage() {
 
             {/* Sidebar */}
             <div className="space-y-6">
-              {/* Featured Companies */}
-              <Card>
+              {/* Entreprises populaires */}
+              <Card className="backdrop-blur-sm border-0 shadow-lg">
                 <CardHeader>
                   <CardTitle>Entreprises à la une</CardTitle>
                 </CardHeader>
@@ -982,7 +1017,7 @@ export default function JobsPage() {
                         </Typography>
                       </div>
                       <div className="flex items-center space-x-1">
-                        <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+                            <Star className="h-3 w-3 fill-primary text-primary" />
                         <span className="text-xs">{company.rating.toFixed(1)}</span>
                       </div>
                     </div>
@@ -992,7 +1027,7 @@ export default function JobsPage() {
               </Card>
 
               {/* Job Alerts */}
-              <Card>
+              <Card className="backdrop-blur-sm border-0 shadow-lg">
                 <CardHeader>
                   <CardTitle>Alertes emploi</CardTitle>
                   <CardDescription>
@@ -1001,7 +1036,7 @@ export default function JobsPage() {
                 </CardHeader>
                 <CardContent>
                   <Button 
-                    className="w-full"
+                    className="w-full bg-cyan-600 hover:bg-cyan-700 text-white"
                     onClick={() => setShowAlertModal(true)}
                   >
                     <Bell className="h-4 w-4 mr-2" />
@@ -1017,7 +1052,7 @@ export default function JobsPage() {
       {/* Modal Filtres Avancés */}
       {showAdvancedFilters && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-background rounded-lg shadow-lg max-w-md w-full max-h-[90vh] overflow-y-auto">
+          <div className="bg-background/95 backdrop-blur-sm rounded-lg shadow-lg max-w-md w-full max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between p-6 border-b">
               <Typography variant="h3">Filtres avancés</Typography>
               <Button
@@ -1057,7 +1092,7 @@ export default function JobsPage() {
                   
                   {/* Dropdown des localisations pour le modal */}
                   {showLocationDropdown && (
-                    <div className="absolute top-full left-0 right-0 mt-1 bg-background border border-input rounded-md shadow-lg z-20 max-h-80 overflow-y-auto">
+                    <div className="absolute top-full left-0 right-0 mt-1 bg-background/95 backdrop-blur-sm border border-input rounded-md shadow-lg z-20 max-h-80 overflow-y-auto">
                       {/* Section Favoris */}
                       {favoriteLocations.length > 0 && (
                         <>
@@ -1081,7 +1116,7 @@ export default function JobsPage() {
                                 </button>
                                 <button
                                   onClick={() => toggleLocationFavorite(location)}
-                                  className="px-2 py-2 text-red-500 hover:text-red-600 hover:bg-red-50"
+                                  className="px-2 py-2 text-destructive hover:text-destructive/80 hover:bg-destructive/10"
                                 >
                                   <Heart className="w-4 h-4 fill-current" />
                                 </button>
@@ -1104,14 +1139,14 @@ export default function JobsPage() {
                                 selectedLocation === currentLocation ? "bg-primary/10 text-primary" : ""
                               }`}
                             >
-                              <MapPin className="w-4 h-4 inline mr-2 text-green-500" />
+                              <MapPin className="w-4 h-4 inline mr-2 text-primary" />
                               {currentLocation}
                             </button>
                             <button
                               onClick={() => toggleLocationFavorite(currentLocation)}
-                              className="px-2 py-2 text-muted-foreground hover:text-red-500 hover:bg-red-50"
+                              className="px-2 py-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                             >
-                              <Heart className={`w-4 h-4 ${favoriteLocations.includes(currentLocation) ? "fill-current text-red-500" : ""}`} />
+                              <Heart className={`w-4 h-4 ${favoriteLocations.includes(currentLocation) ? "fill-current text-destructive" : ""}`} />
                             </button>
                           </div>
                         </>
@@ -1142,9 +1177,9 @@ export default function JobsPage() {
                                 </button>
                                 <button
                                   onClick={() => toggleLocationFavorite(location)}
-                                  className="px-2 py-2 text-muted-foreground hover:text-red-500 hover:bg-red-50"
+                                  className="px-2 py-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                                 >
-                                  <Heart className={`w-4 h-4 ${favoriteLocations.includes(location) ? "fill-current text-red-500" : ""}`} />
+                                  <Heart className={`w-4 h-4 ${favoriteLocations.includes(location) ? "fill-current text-destructive" : ""}`} />
                                 </button>
                               </div>
                             ))}
@@ -1234,7 +1269,7 @@ export default function JobsPage() {
       {/* Modal Création d'Alerte */}
       {showAlertModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-background rounded-lg shadow-lg max-w-md w-full max-h-[90vh] overflow-y-auto">
+          <div className="bg-background/95 backdrop-blur-sm rounded-lg shadow-lg max-w-md w-full max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between p-6 border-b">
               <Typography variant="h3">Créer une alerte emploi</Typography>
               <Button
@@ -1278,7 +1313,7 @@ export default function JobsPage() {
                   
                   {/* Dropdown des localisations pour l'alerte */}
                   {showLocationDropdown && (
-                    <div className="absolute top-full left-0 right-0 mt-1 bg-background border border-input rounded-md shadow-lg z-20 max-h-80 overflow-y-auto">
+                    <div className="absolute top-full left-0 right-0 mt-1 bg-background/95 backdrop-blur-sm border border-input rounded-md shadow-lg z-20 max-h-80 overflow-y-auto">
                       {/* Section Favoris */}
                       {favoriteLocations.length > 0 && (
                         <>
@@ -1302,7 +1337,7 @@ export default function JobsPage() {
                                 </button>
                                 <button
                                   onClick={() => toggleLocationFavorite(location)}
-                                  className="px-2 py-2 text-red-500 hover:text-red-600 hover:bg-red-50"
+                                  className="px-2 py-2 text-destructive hover:text-destructive/80 hover:bg-destructive/10"
                                 >
                                   <Heart className="w-4 h-4 fill-current" />
                                 </button>
@@ -1325,14 +1360,14 @@ export default function JobsPage() {
                                 alertForm.location === currentLocation ? "bg-primary/10 text-primary" : ""
                               }`}
                             >
-                              <MapPin className="w-4 h-4 inline mr-2 text-green-500" />
+                              <MapPin className="w-4 h-4 inline mr-2 text-primary" />
                               {currentLocation}
                             </button>
                             <button
                               onClick={() => toggleLocationFavorite(currentLocation)}
-                              className="px-2 py-2 text-muted-foreground hover:text-red-500 hover:bg-red-50"
+                              className="px-2 py-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                             >
-                              <Heart className={`w-4 h-4 ${favoriteLocations.includes(currentLocation) ? "fill-current text-red-500" : ""}`} />
+                              <Heart className={`w-4 h-4 ${favoriteLocations.includes(currentLocation) ? "fill-current text-destructive" : ""}`} />
                             </button>
                           </div>
                         </>
@@ -1363,9 +1398,9 @@ export default function JobsPage() {
                                 </button>
                                 <button
                                   onClick={() => toggleLocationFavorite(location)}
-                                  className="px-2 py-2 text-muted-foreground hover:text-red-500 hover:bg-red-50"
+                                  className="px-2 py-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                                 >
-                                  <Heart className={`w-4 h-4 ${favoriteLocations.includes(location) ? "fill-current text-red-500" : ""}`} />
+                                  <Heart className={`w-4 h-4 ${favoriteLocations.includes(location) ? "fill-current text-destructive" : ""}`} />
                                 </button>
                               </div>
                             ))}
@@ -1442,7 +1477,10 @@ export default function JobsPage() {
                 <Button type="button" variant="outline" onClick={() => setShowAlertModal(false)}>
                   Annuler
                 </Button>
-                <Button type="submit">
+                <Button 
+                  type="submit"
+                  className="bg-cyan-600 hover:bg-cyan-700 text-white"
+                >
                   <Bell className="h-4 w-4 mr-2" />
                   Créer l'alerte
                 </Button>

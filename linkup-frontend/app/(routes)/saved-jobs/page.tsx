@@ -17,6 +17,8 @@ import { Typography } from "@/components/ui/typography";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import { useToast } from "@/hooks/use-toast";
+import { Toaster } from "@/components/ui/toaster";
 import { BackButton } from "@/components/ui/back-button";
 import { 
   Bookmark, 
@@ -38,6 +40,7 @@ import {
 function SavedJobsContent() {
   const [searchTerm, setSearchTerm] = useState("");
   const [activeFilter, setActiveFilter] = useState("all");
+  const { toast } = useToast();
 
   // Offres sauvegardées
   const savedJobs = [
@@ -116,7 +119,12 @@ function SavedJobsContent() {
 
   const handleRemoveSaved = (jobId: number) => {
     // Simulation de suppression
-    alert(`Offre ${jobId} retirée des favoris`);
+    toast({
+      title: "Offre retirée",
+      description: "L'offre a été retirée de vos favoris",
+      variant: "default",
+      duration: 3000,
+    });
   };
 
   const handleShare = (job: any) => {
@@ -128,7 +136,12 @@ function SavedJobsContent() {
       });
     } else {
       navigator.clipboard.writeText(window.location.origin + '/jobs/' + job.id);
-      alert('Lien copié dans le presse-papiers !');
+      toast({
+        title: "Lien copié",
+        description: "Le lien de l'offre a été copié dans le presse-papiers",
+        variant: "default",
+        duration: 3000,
+      });
     }
   };
 
@@ -380,6 +393,7 @@ function SavedJobsContent() {
           </div>
         </div>
       </Container>
+      <Toaster />
     </div>
   );
 }

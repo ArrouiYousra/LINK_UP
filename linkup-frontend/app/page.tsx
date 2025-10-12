@@ -521,9 +521,9 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
   };
 
   return (
-    <div className="min-h-screen bg-white dark:bg-slate-900">
+    <div className="min-h-screen bg-background">
       {/* Hero Section */}
-      <section className="relative py-24 bg-gradient-to-br from-white via-slate-50/30 to-cyan-50/10 dark:from-slate-900 dark:via-slate-800/30 dark:to-cyan-900/10 overflow-hidden">
+      <section className="relative py-24 bg-gradient-to-br from-background via-muted/30 to-primary/10 overflow-hidden">
         {/* Background Elements */}
         <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/2 via-transparent to-slate-500/2 -z-10"></div>
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[800px] bg-gradient-to-r from-cyan-400/5 to-slate-400/5 rounded-full blur-3xl -z-10"></div>
@@ -546,10 +546,10 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.1, ease: "easeOut" }}
-              className="text-6xl md:text-7xl lg:text-8xl font-bold bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 dark:from-white dark:via-slate-200 dark:to-white bg-clip-text text-transparent mb-8 leading-[0.9] tracking-tight"
+              className="text-6xl md:text-7xl lg:text-8xl font-bold bg-gradient-to-r from-foreground via-muted-foreground to-foreground bg-clip-text text-transparent mb-8 leading-[0.9] tracking-tight"
             >
               Trouvez le poste qui vous{" "}
-              <span className="bg-gradient-to-r from-cyan-600 to-cyan-700 dark:from-cyan-400 dark:to-cyan-500 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent">
                 ressemble
               </span>
             </motion.h1>
@@ -558,7 +558,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
-              className="text-2xl md:text-3xl font-semibold text-slate-700 dark:text-slate-300 mb-8 leading-relaxed"
+              className="text-2xl md:text-3xl font-semibold text-muted-foreground mb-8 leading-relaxed"
             >
               Rencontrez les entreprises qui vous inspirent
             </motion.h2>
@@ -568,7 +568,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.3, ease: "easeOut" }}
-              className="text-xl md:text-2xl text-slate-600 dark:text-slate-400 mb-12 max-w-4xl mx-auto leading-relaxed font-light"
+              className="text-xl md:text-2xl text-muted-foreground mb-12 max-w-4xl mx-auto leading-relaxed font-light"
             >
               LinkUp connecte candidats et entreprises avec des profils riches, des offres de qualité et une messagerie fluide - pour une expérience claire, accueillante et efficace.
             </motion.p>
@@ -584,7 +584,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
                 <Rocket className="mr-3 h-6 w-6" />
                 Explorer les offres
               </Button>
-              <Button variant="outline" size="lg" className="border-2 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-400 dark:hover:border-slate-500 px-10 py-6 text-lg font-semibold rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all duration-300">
+              <Button variant="outline" size="lg" className="border-2 border-border text-foreground hover:bg-muted hover:border-muted-foreground px-10 py-6 text-lg font-semibold rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all duration-300">
                 <Play className="mr-3 h-6 w-6" />
                 Voir comment ça marche
               </Button>
@@ -595,21 +595,21 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.5, ease: "easeOut" }}
-              className="bg-white/98 dark:bg-slate-800/98 backdrop-blur-sm border border-slate-200/40 dark:border-slate-700/40 rounded-2xl p-6 shadow-2xl max-w-5xl mx-auto"
+              className="bg-background/98 backdrop-blur-sm border border-border/40 rounded-2xl p-6 shadow-2xl max-w-5xl mx-auto"
             >
               <div className="flex flex-col lg:flex-row gap-4">
                 <div className="flex-1 relative">
-                  <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-slate-400 dark:text-slate-500" />
+                  <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                   <Input 
                     placeholder="Métier, intitulé de poste, mots-clés"
-                    className="pl-12 h-14 border-0 focus:ring-0 text-lg bg-slate-50/50 dark:bg-slate-700/50 dark:text-white rounded-xl"
+                    className="pl-12 h-14 border-0 focus:ring-0 text-lg bg-muted/50 rounded-xl"
                   />
                 </div>
                 <div className="flex-1 relative">
-                  <MapPin className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-slate-400 dark:text-slate-500" />
+                  <MapPin className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                   <Input 
                     placeholder="Localisation (ville, région, remote)"
-                    className="pl-12 h-14 border-0 focus:ring-0 text-lg bg-slate-50/50 dark:bg-slate-700/50 dark:text-white rounded-xl"
+                    className="pl-12 h-14 border-0 focus:ring-0 text-lg bg-muted/50 rounded-xl"
                   />
           </div>
                 <Button className="bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-teal-800 text-white h-14 px-10 rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-300">
@@ -624,20 +624,20 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
       </section>
 
       {/* Explorez les entreprises Section */}
-      <section className="py-24 bg-gradient-to-br from-slate-50 via-white to-slate-100 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 relative overflow-hidden">
+      <section className="py-24 bg-gradient-to-br from-muted/30 via-background to-muted/50 relative overflow-hidden">
         {/* Background Pattern */}
-        <div className="absolute inset-0 bg-grid-small-slate-900/[0.02] dark:bg-grid-small-white/[0.05] [mask-image:linear-gradient(to_b,white,transparent)]"></div>
+        <div className="absolute inset-0 bg-grid-small-foreground/[0.02] [mask-image:linear-gradient(to_b,white,transparent)]"></div>
         
         <Container className="relative z-10">
           <div className="text-center max-w-5xl mx-auto mb-20">
-            <div className="inline-flex items-center px-4 py-2 rounded-full bg-cyan-100 dark:bg-teal-900/30 text-cyan-700 dark:text-cyan-300 text-sm font-medium mb-6">
+            <div className="inline-flex items-center px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6">
               <span className="w-2 h-2 bg-cyan-500 rounded-full mr-2 animate-pulse"></span>
               Entreprises partenaires
             </div>
-            <h2 className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-slate-900 via-teal-800 to-slate-900 dark:from-white dark:via-cyan-300 dark:to-white bg-clip-text text-transparent mb-8 leading-tight">
+            <h2 className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-foreground via-primary to-foreground bg-clip-text text-transparent mb-8 leading-tight">
               Explorez les entreprises
             </h2>
-            <p className="text-xl md:text-2xl text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl mx-auto">
+            <p className="text-xl md:text-2xl text-muted-foreground leading-relaxed max-w-3xl mx-auto">
               Découvrez leur histoire, rencontrez leurs équipes, comprenez leur culture d'entreprise unique.
             </p>
           </div>
@@ -651,7 +651,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
                 className={`px-6 py-3 text-sm font-semibold transition-all duration-300 rounded-full ${
                   activeFilter === filter.id
                     ? "bg-cyan-600 text-white shadow-lg shadow-cyan-600/25 transform scale-105"
-                    : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-cyan-50 dark:hover:bg-teal-900/20 hover:text-cyan-600 dark:hover:text-cyan-400 border border-slate-200 dark:border-slate-700 hover:border-cyan-200 dark:hover:border-cyan-700"
+                    : "bg-background text-muted-foreground hover:bg-primary/10 hover:text-primary border border-border hover:border-primary/50"
                 }`}
               >
                 {filter.label}
@@ -667,7 +667,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: index * 0.1, ease: "easeOut" }}
-                className="group relative bg-white dark:bg-slate-800 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-500 overflow-hidden border border-slate-100 dark:border-slate-700 hover:border-cyan-200 dark:hover:border-cyan-700 hover:-translate-y-2"
+                className="group relative bg-background rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-500 overflow-hidden border border-border hover:border-primary/50 hover:-translate-y-2"
               >
                 {/* Image Header */}
                 <div className="relative h-48 overflow-hidden">
@@ -700,22 +700,22 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
                 {/* Content */}
                 <div className="p-6">
                   <div className="space-y-3 mb-6">
-                    <div className="flex items-center text-sm text-slate-600 dark:text-slate-300">
+                    <div className="flex items-center text-sm text-muted-foreground">
                       <MapPin className="h-4 w-4 mr-3 text-cyan-500" />
                       <span className="font-medium">{company.locations}</span>
               </div>
-                    <div className="flex items-center text-sm text-slate-600 dark:text-slate-300">
+                    <div className="flex items-center text-sm text-muted-foreground">
                       <Users className="h-4 w-4 mr-3 text-cyan-500" />
                       <span className="font-medium">{company.employees}</span>
             </div>
           </div>
                   
-                  <div className="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-700">
+                  <div className="flex items-center justify-between pt-4 border-t border-border">
                     <div className="flex items-center space-x-2">
-                      <div className="w-2 h-2 bg-cyan-500 rounded-full animate-pulse"></div>
-                      <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">{company.offers} offres actives</span>
+                      <div className="w-2 h-2 bg-primary rounded-full animate-pulse"></div>
+                      <span className="text-sm font-semibold text-foreground">{company.offers} offres actives</span>
           </div>
-                    <Button size="sm" variant="outline" className="border-cyan-200 text-cyan-600 hover:bg-cyan-50 dark:border-cyan-700 dark:text-cyan-400 dark:hover:bg-teal-900/20">
+                    <Button size="sm" variant="outline" className="border-primary/50 text-primary hover:bg-primary/10">
                   Voir les offres
               </Button>
             </div>
@@ -734,9 +734,9 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
           </div>
           
           {/* Footer Logos avec vrais logos SVG */}
-          <div className="mt-16 pt-8 border-t border-slate-200 dark:border-slate-700">
+          <div className="mt-16 pt-8 border-t border-border">
             <div className="text-center mb-8">
-              <p className="text-slate-600 dark:text-slate-300 text-lg">
+              <p className="text-muted-foreground text-lg">
                 Vous <span className="font-bold underline">recrutez</span> ? Découvrez nos offres entreprise.
               </p>
             </div>
@@ -886,25 +886,25 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
       </section>
 
       {/* Section "Entrez dans les coulisses" */}
-      <section className="py-24 bg-white dark:bg-slate-900">
+      <section className="py-24 bg-background">
         <Container>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             {/* Contenu visuel moderne et élégant */}
             <div className="relative">
               {/* Background décoratif */}
-              <div className="absolute inset-0 bg-gradient-to-br from-cyan-100/30 via-cyan-50/20 to-cyan-100/30 dark:from-teal-900/20 dark:via-cyan-900/10 dark:to-cyan-900/20 rounded-3xl"></div>
+              <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-primary/5 to-primary/10 rounded-3xl"></div>
               
               {/* Interface moderne de recherche d'emploi */}
-              <div className="relative bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm rounded-3xl p-8 shadow-2xl border border-white/20 dark:border-slate-700/30">
+              <div className="relative bg-background/80 backdrop-blur-sm rounded-3xl p-8 shadow-2xl border border-border/20">
                 {/* Header avec stats */}
                 <div className="flex items-center justify-between mb-6">
                   <div className="flex items-center gap-3">
                     <div className="w-3 h-3 bg-cyan-500 rounded-full animate-pulse"></div>
-                    <span className="text-sm font-medium text-slate-600 dark:text-slate-300">Recherche active</span>
+                    <span className="text-sm font-medium text-muted-foreground">Recherche active</span>
               </div>
                   <div className="text-right">
-                    <div className="text-2xl font-bold text-cyan-600 dark:text-cyan-400">2,847</div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">offres trouvées</div>
+                    <div className="text-2xl font-bold text-primary">2,847</div>
+                    <div className="text-xs text-muted-foreground">offres trouvées</div>
                   </div>
                 </div>
 
@@ -912,16 +912,16 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
                 <div className="mb-6">
                   <div className="relative">
                     <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/20 to-cyan-500/20 rounded-2xl blur-sm"></div>
-                    <div className="relative bg-white dark:bg-slate-700 rounded-2xl p-4 border border-slate-200/50 dark:border-slate-600/50">
+                    <div className="relative bg-background rounded-2xl p-4 border border-border/50">
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 bg-gradient-to-br from-cyan-500 to-cyan-600 rounded-xl flex items-center justify-center">
                           <Search className="w-5 h-5 text-white" />
                         </div>
                         <div className="flex-1">
-                          <div className="text-sm text-slate-500 dark:text-slate-400 mb-1">Recherche intelligente</div>
-                          <div className="text-slate-900 dark:text-white font-medium">Développeur React • Paris • Remote</div>
+                          <div className="text-sm text-muted-foreground mb-1">Recherche intelligente</div>
+                          <div className="text-foreground font-medium">Développeur React • Paris • Remote</div>
                         </div>
-                        <div className="w-2 h-2 bg-cyan-500 rounded-full animate-pulse"></div>
+                        <div className="w-2 h-2 bg-primary rounded-full animate-pulse"></div>
                       </div>
                     </div>
                   </div>
@@ -929,21 +929,21 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
 
                 {/* Filtres actifs */}
                 <div className="mb-6">
-                  <div className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-3">Filtres appliqués</div>
+                  <div className="text-sm font-medium text-foreground mb-3">Filtres appliqués</div>
                   <div className="flex flex-wrap gap-2">
-                    <div className="bg-cyan-100 dark:bg-teal-900/30 text-cyan-700 dark:text-cyan-300 px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2">
+                    <div className="bg-primary/10 text-primary px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2">
                       <span>React</span>
                       <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
                         <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
                       </svg>
                     </div>
-                    <div className="bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300 px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2">
+                    <div className="bg-primary/10 text-primary px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2">
                       <span>Remote</span>
                       <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
                         <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
                       </svg>
                     </div>
-                    <div className="bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300 px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2">
+                    <div className="bg-primary/10 text-primary px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2">
                       <span>60k+ €</span>
                       <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
                         <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
@@ -972,7 +972,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
                       </div>
                       <div className="text-right">
                         <div className="text-sm font-semibold text-cyan-600 dark:text-cyan-400">85k€</div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400">Paris</div>
+                        <div className="text-xs text-muted-foreground">Paris</div>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
@@ -996,7 +996,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
                       </div>
                       <div className="text-right">
                         <div className="text-sm font-semibold text-cyan-600 dark:text-cyan-400">90k€</div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400">Remote</div>
+                        <div className="text-xs text-muted-foreground">Remote</div>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
@@ -1021,14 +1021,14 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
             {/* Contenu texte */}
             <div className="space-y-8">
               <div>
-                <h2 className="text-4xl md:text-5xl font-bold text-slate-900 dark:text-white mb-6 leading-tight">
+                <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-6 leading-tight">
                   Entrez dans les coulisses
                 </h2>
-                <p className="text-lg md:text-xl text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p className="text-lg md:text-xl text-muted-foreground leading-relaxed">
                   Arrêtez de scroller sans fin sur des offres impersonnelles. Consultez seulement celles qui répondent à vos besoins grâce à nos filtres. Entrez dans les coulisses des entreprises, découvrez leurs valeurs et rencontrez votre future équipe.
                 </p>
               </div>
-              <Button size="lg" className="bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 font-semibold py-4 px-8 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105">
+              <Button size="lg" className="bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-teal-800 text-white font-semibold py-4 px-8 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105">
                 Trouver un job
               </Button>
             </div>
@@ -1038,7 +1038,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
 
 
       {/* Section "Laissez les jobs venir à vous" */}
-      <section className="py-24 bg-white dark:bg-slate-900">
+      <section className="py-24 bg-background">
         <Container>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             {/* Contenu texte */}
@@ -1061,7 +1061,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
               {/* Header avec badge */}
               <div className="text-center mb-6">
                 <div className="inline-flex items-center gap-2 bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300 px-4 py-2 rounded-full text-sm font-medium mb-3">
-                  <div className="w-2 h-2 bg-cyan-500 rounded-full animate-pulse"></div>
+                  <div className="w-2 h-2 bg-primary rounded-full animate-pulse"></div>
                   <span>Profil actif - Recruteurs intéressés</span>
                   </div>
                 <p className="text-sm text-slate-600 dark:text-slate-400">Votre profil attire l'attention des recruteurs</p>
@@ -1085,13 +1085,13 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
                   <div className="flex items-center justify-between mb-6">
                     <div className="flex items-center gap-3">
                       <div className="w-3 h-3 bg-gradient-to-r from-cyan-500 to-teal-500 rounded-full animate-pulse"></div>
-                      <h3 className="text-xl font-bold bg-gradient-to-r from-slate-900 to-slate-700 dark:from-white dark:to-slate-200 bg-clip-text text-transparent">
+                      <h3 className="text-xl font-bold bg-gradient-to-r from-foreground to-muted-foreground bg-clip-text text-transparent">
                         Mon profil candidat
                       </h3>
                     </div>
-                    <div className="flex items-center gap-2 bg-gradient-to-r from-teal-50 to-cyan-50 dark:from-teal-900/30 dark:to-cyan-900/30 px-4 py-2 rounded-full border border-teal-200/50 dark:border-teal-700/50">
-                      <div className="w-2 h-2 bg-teal-500 rounded-full animate-pulse"></div>
-                      <span className="text-sm text-teal-700 dark:text-teal-300 font-semibold">Visible</span>
+                    <div className="flex items-center gap-2 bg-gradient-to-r from-primary/10 to-primary/5 px-4 py-2 rounded-full border border-primary/20">
+                      <div className="w-2 h-2 bg-foreground rounded-full animate-pulse"></div>
+                      <span className="text-sm text-primary font-semibold">Visible</span>
                     </div>
                   </div>
                   
@@ -1099,8 +1099,8 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
                   <div className="flex items-center gap-6 mb-8">
                     <div className="relative">
                       {/* Cercle décoratif */}
-                      <div className="absolute -inset-2 bg-gradient-to-r from-cyan-500/20 to-teal-500/20 rounded-full blur-sm"></div>
-                      <div className="relative w-20 h-20 rounded-2xl overflow-hidden shadow-xl ring-4 ring-white/50 dark:ring-slate-700/50">
+                      <div className="absolute -inset-2 bg-gradient-to-r from-foreground/20 to-muted-foreground/20 rounded-full blur-sm"></div>
+                      <div className="relative w-20 h-20 rounded-2xl overflow-hidden shadow-xl ring-4 ring-background/50">
                         <img
                           src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=200&q=80"
                           alt="Diane Martin - Chef de projets"
@@ -1108,36 +1108,36 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
                         />
                       </div>
                       {/* Badge de statut */}
-                      <div className="absolute -top-1 -right-1 w-6 h-6 bg-gradient-to-r from-teal-500 to-cyan-500 rounded-full border-3 border-white dark:border-slate-800 flex items-center justify-center shadow-lg">
-                        <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                      <div className="absolute -top-1 -right-1 w-6 h-6 bg-gradient-to-r from-foreground to-muted-foreground rounded-full border-3 border-background flex items-center justify-center shadow-lg">
+                        <svg className="w-3 h-3 text-background" fill="currentColor" viewBox="0 0 20 20">
                           <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                         </svg>
                       </div>
                     </div>
                     
                     <div className="flex-1">
-                      <h4 className="text-2xl font-bold bg-gradient-to-r from-slate-900 to-slate-700 dark:from-white dark:to-slate-200 bg-clip-text text-transparent mb-1">
+                      <h4 className="text-2xl font-bold bg-gradient-to-r from-foreground to-muted-foreground bg-clip-text text-transparent mb-1">
                         Diane Martin
                       </h4>
-                      <p className="text-slate-600 dark:text-slate-300 font-semibold text-lg mb-3">
+                      <p className="text-muted-foreground font-semibold text-lg mb-3">
                         Chef de projets • 5 ans d'expérience
                       </p>
-                      <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-700/50 px-3 py-2 rounded-xl">
-                        <svg className="w-4 h-4 text-cyan-500" fill="currentColor" viewBox="0 0 20 20">
+                      <div className="flex items-center gap-2 bg-muted px-3 py-2 rounded-xl">
+                        <svg className="w-4 h-4 text-foreground" fill="currentColor" viewBox="0 0 20 20">
                           <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
                         </svg>
-                        <span className="text-sm text-slate-600 dark:text-slate-300 font-medium">Paris, France</span>
+                        <span className="text-sm text-muted-foreground font-medium">Paris, France</span>
                       </div>
                     </div>
                   </div>
 
                   {/* Stats du profil avec design sophistiqué */}
-                  <div className="grid grid-cols-3 gap-6 pt-6 border-t border-slate-200/50 dark:border-slate-700/50">
+                  <div className="grid grid-cols-3 gap-6 pt-6 border-t border-border/50">
                     <div className="text-center group/stat">
                       <div className="relative">
-                        <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/10 to-cyan-600/10 rounded-xl blur-sm group-hover/stat:blur-md transition-all duration-300"></div>
-                        <div className="relative bg-gradient-to-br from-cyan-50 to-cyan-100/50 dark:from-cyan-900/30 dark:to-cyan-800/30 rounded-xl p-4 border border-cyan-200/30 dark:border-cyan-700/30">
-                          <div className="text-3xl font-bold bg-gradient-to-r from-cyan-600 to-cyan-700 dark:from-cyan-400 dark:to-cyan-500 bg-clip-text text-transparent mb-1">
+                        <div className="absolute inset-0 bg-gradient-to-r from-foreground/10 to-muted-foreground/10 rounded-xl blur-sm group-hover/stat:blur-md transition-all duration-300"></div>
+                        <div className="relative bg-gradient-to-br from-muted/50 to-muted/30 rounded-xl p-4 border border-border/30">
+                          <div className="text-3xl font-bold bg-gradient-to-r from-foreground to-muted-foreground bg-clip-text text-transparent mb-1">
                             12
                           </div>
                           <div className="text-xs text-slate-600 dark:text-slate-400 font-medium">Vues cette semaine</div>
@@ -1159,9 +1159,9 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
                     
                     <div className="text-center group/stat">
                       <div className="relative">
-                        <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/10 to-cyan-600/10 rounded-xl blur-sm group-hover/stat:blur-md transition-all duration-300"></div>
-                        <div className="relative bg-gradient-to-br from-cyan-50 to-cyan-100/50 dark:from-cyan-900/30 dark:to-cyan-800/30 rounded-xl p-4 border border-cyan-200/30 dark:border-cyan-700/30">
-                          <div className="text-3xl font-bold bg-gradient-to-r from-cyan-600 to-cyan-700 dark:from-cyan-400 dark:to-cyan-500 bg-clip-text text-transparent mb-1">
+                        <div className="absolute inset-0 bg-gradient-to-r from-foreground/10 to-muted-foreground/10 rounded-xl blur-sm group-hover/stat:blur-md transition-all duration-300"></div>
+                        <div className="relative bg-gradient-to-br from-muted/50 to-muted/30 rounded-xl p-4 border border-border/30">
+                          <div className="text-3xl font-bold bg-gradient-to-r from-foreground to-muted-foreground bg-clip-text text-transparent mb-1">
                             8
                           </div>
                           <div className="text-xs text-slate-600 dark:text-slate-400 font-medium">Recruteurs intéressés</div>
@@ -1173,22 +1173,22 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
               </motion.div>
 
               {/* Card "Propositions de recruteurs" */}
-              <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-lg p-6 border border-slate-100 dark:border-slate-700">
-                <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">Propositions de recruteurs</h3>
+              <div className="bg-background rounded-2xl shadow-lg p-6 border border-border">
+                <h3 className="text-lg font-semibold text-foreground mb-4">Propositions de recruteurs</h3>
                 <div className="space-y-4">
-                  <div className="p-4 bg-slate-50 dark:bg-slate-700 rounded-xl">
+                  <div className="p-4 bg-muted rounded-xl">
                     <div className="flex items-start justify-between mb-3">
                       <div>
-                        <h4 className="font-semibold text-slate-900 dark:text-white">Product Manager</h4>
-                        <p className="text-sm text-slate-600 dark:text-slate-300">Startup Tech • Paris</p>
+                        <h4 className="font-semibold text-foreground">Product Manager</h4>
+                        <p className="text-sm text-muted-foreground">Startup Tech • Paris</p>
                       </div>
-                      <span className="text-xs text-slate-500 dark:text-slate-400">Il y a 2h</span>
+                      <span className="text-xs text-muted-foreground">Il y a 2h</span>
                     </div>
                     <div className="flex gap-2">
                       <Button size="sm" className="bg-cyan-500 hover:bg-cyan-600 text-white text-sm px-4 py-2 rounded-full">
                         Ça m'intéresse
                       </Button>
-                      <Button size="sm" variant="outline" className="border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 text-sm px-4 py-2 rounded-full">
+                      <Button size="sm" variant="outline" className="border-border text-muted-foreground text-sm px-4 py-2 rounded-full">
                         Non, merci
                       </Button>
                     </div>
@@ -1201,35 +1201,35 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
       </section>
 
       {/* Section "Gagnez en efficacité" */}
-      <section className="py-24 bg-gradient-to-br from-slate-50 via-white to-slate-100 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
+      <section className="py-24 bg-gradient-to-br from-muted/30 via-background to-muted/50">
         <Container>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             {/* Contenu visuel */}
             <div className="space-y-6">
               {/* Card "Gérer vos candidatures" */}
-              <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-lg p-6 border border-slate-100 dark:border-slate-700">
-                <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">Gérer vos candidatures</h3>
+              <div className="bg-background rounded-2xl shadow-lg p-6 border border-border">
+                <h3 className="text-lg font-semibold text-foreground mb-4">Gérer vos candidatures</h3>
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-700 rounded-lg">
+                  <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
                     <div>
-                      <h4 className="font-medium text-slate-900 dark:text-white">Chef de projets</h4>
-                      <p className="text-sm text-slate-600 dark:text-slate-300">TechCorp • Paris</p>
+                      <h4 className="font-medium text-foreground">Chef de projets</h4>
+                      <p className="text-sm text-muted-foreground">TechCorp • Paris</p>
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
-                      <span className="text-sm text-slate-600 dark:text-slate-300">En cours</span>
+                      <span className="text-sm text-muted-foreground">En cours</span>
                     </div>
                   </div>
                 </div>
           </div>
           
               {/* Card "Alertes" */}
-              <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-lg p-6 border border-slate-100 dark:border-slate-700">
-                <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">Alertes</h3>
+              <div className="bg-background rounded-2xl shadow-lg p-6 border border-border">
+                <h3 className="text-lg font-semibold text-foreground mb-4">Alertes</h3>
                 <div className="space-y-2">
-                  <div className="flex items-center gap-3 p-2 bg-cyan-50 dark:bg-teal-900/20 rounded-lg">
-                    <div className="w-2 h-2 bg-cyan-500 rounded-full animate-pulse"></div>
-                    <span className="text-sm text-slate-900 dark:text-white">Chef de projets x3</span>
+                  <div className="flex items-center gap-3 p-2 bg-primary/10 rounded-lg">
+                    <div className="w-2 h-2 bg-primary rounded-full animate-pulse"></div>
+                    <span className="text-sm text-foreground">Chef de projets x3</span>
                   </div>
                 </div>
               </div>
@@ -1238,18 +1238,18 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
             {/* Contenu texte */}
             <div className="space-y-8">
               <div>
-                <h2 className="text-4xl md:text-5xl font-bold text-slate-900 dark:text-white mb-6 leading-tight">
+                <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-6 leading-tight">
                   Gagnez en efficacité
                 </h2>
-                <p className="text-lg md:text-xl text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p className="text-lg md:text-xl text-muted-foreground leading-relaxed">
                   Laisser votre job préféré vous passer sous le nez ? Plus jamais ! Dans votre espace personnel, gérez votre recherche et centralisez toutes vos candidatures. Grâce à nos alertes personnalisées, soyez le premier ou la première à postuler.
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row gap-4">
-                <Button size="lg" className="bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 font-semibold py-4 px-8 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105">
+                <Button size="lg" className="bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-teal-800 text-white font-semibold py-4 px-8 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105">
                   Suivre mes candidatures
                 </Button>
-                <Button size="lg" variant="outline" className="border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 font-semibold py-4 px-8 rounded-full">
+                <Button size="lg" variant="outline" className="border-border text-muted-foreground font-semibold py-4 px-8 rounded-full">
                   En savoir plus
                 </Button>
               </div>
@@ -1259,13 +1259,13 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
       </section>
 
       {/* Section Média et Ressources */}
-      <section className="py-24 bg-white dark:bg-slate-900">
+      <section className="py-24 bg-background">
         <Container>
           <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-slate-900 dark:text-white mb-6">
-              Repensez le monde du travail grâce à notre <span className="bg-gradient-to-r from-cyan-600 to-teal-800 bg-clip-text text-transparent">média</span>
+            <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-6">
+              Repensez le monde du travail grâce à notre <span className="bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent">média</span>
             </h2>
-            <p className="text-xl text-slate-600 dark:text-slate-300 max-w-3xl mx-auto">
+            <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
               Articles, conseils, vidéos, témoignages : découvrez tous nos contenus pour vous épanouir au quotidien.
             </p>
           </div>
@@ -1276,7 +1276,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.1, ease: "easeOut" }}
-              className="group relative bg-white dark:bg-slate-800 rounded-3xl shadow-lg overflow-hidden border border-slate-100 dark:border-slate-700 hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-2"
+              className="group relative bg-background rounded-3xl shadow-lg overflow-hidden border border-border hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-2"
             >
               {/* Header avec vraie image */}
               <div className="relative h-40 overflow-hidden">
@@ -1302,21 +1302,21 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
             </div>
             
               <div className="p-6">
-                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-3 group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors">
+                <h3 className="text-xl font-bold text-foreground mb-3 group-hover:text-primary transition-colors">
                   10 conseils pour réussir votre entretien vidéo
                 </h3>
-                <p className="text-slate-600 dark:text-slate-300 mb-6 leading-relaxed">
+                <p className="text-muted-foreground mb-6 leading-relaxed">
                   Découvrez les meilleures pratiques pour briller lors de vos entretiens à distance et impressionner vos recruteurs.
                 </p>
                 
                 {/* Auteur */}
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="w-8 h-8 bg-gradient-to-br from-cyan-500 to-cyan-600 rounded-full flex items-center justify-center">
+                  <div className="w-8 h-8 bg-gradient-to-br from-primary to-primary/80 rounded-full flex items-center justify-center">
                     <span className="text-white text-sm font-bold">M</span>
               </div>
                   <div>
-                    <div className="text-sm font-medium text-slate-900 dark:text-white">Marie Dubois</div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">Career Coach</div>
+                    <div className="text-sm font-medium text-foreground">Marie Dubois</div>
+                    <div className="text-xs text-muted-foreground">Career Coach</div>
                   </div>
             </div>
             
@@ -1324,7 +1324,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
                   href="/articles/entretien-video-conseils" 
                   className="block w-full"
                 >
-                  <Button className="w-full bg-gradient-to-r from-cyan-500 to-cyan-600 hover:from-cyan-600 hover:to-cyan-700 text-white font-semibold py-3 rounded-xl transition-all duration-300 transform hover:scale-105">
+                  <Button className="w-full bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-teal-800 text-white font-semibold py-3 rounded-xl transition-all duration-300 transform hover:scale-105">
                     Lire l'article
                   </Button>
                 </a>
@@ -1336,7 +1336,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.2, ease: "easeOut" }}
-              className="group relative bg-white dark:bg-slate-800 rounded-3xl shadow-lg overflow-hidden border border-slate-100 dark:border-slate-700 hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-2"
+              className="group relative bg-background rounded-3xl shadow-lg overflow-hidden border border-border hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-2"
             >
               {/* Header avec vraie image et play button */}
               <div className="relative h-40 overflow-hidden">
@@ -1370,21 +1370,21 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
               </div>
 
               <div className="p-6">
-                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-3 group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors">
+                <h3 className="text-xl font-bold text-foreground mb-3 group-hover:text-primary transition-colors">
                   Comment négocier son salaire en 2025
                 </h3>
-                <p className="text-slate-600 dark:text-slate-300 mb-6 leading-relaxed">
+                <p className="text-muted-foreground mb-6 leading-relaxed">
                   Les stratégies gagnantes pour obtenir la rémunération que vous méritez et faire valoir votre expertise.
                 </p>
                 
                 {/* Auteur */}
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="w-8 h-8 bg-gradient-to-br from-cyan-500 to-cyan-600 rounded-full flex items-center justify-center">
+                  <div className="w-8 h-8 bg-gradient-to-br from-primary to-primary/80 rounded-full flex items-center justify-center">
                     <span className="text-white text-sm font-bold">A</span>
                   </div>
                   <div>
-                    <div className="text-sm font-medium text-slate-900 dark:text-white">Agathe Collinet</div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">HelloWork</div>
+                    <div className="text-sm font-medium text-foreground">Agathe Collinet</div>
+                    <div className="text-xs text-muted-foreground">HelloWork</div>
                   </div>
                 </div>
             
@@ -1394,7 +1394,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
                   rel="noopener noreferrer"
                   className="block w-full"
                 >
-                  <Button className="w-full bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700 text-white font-semibold py-3 rounded-xl transition-all duration-300 transform hover:scale-105">
+                  <Button className="w-full bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-teal-800 text-white font-semibold py-3 rounded-xl transition-all duration-300 transform hover:scale-105">
                     Regarder la vidéo
                   </Button>
                 </a>
@@ -1406,7 +1406,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.3, ease: "easeOut" }}
-              className="group relative bg-white dark:bg-slate-800 rounded-3xl shadow-lg overflow-hidden border border-slate-100 dark:border-slate-700 hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-2"
+              className="group relative bg-background rounded-3xl shadow-lg overflow-hidden border border-border hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-2"
             >
               {/* Header avec gradient et icône */}
               <div className="relative h-40 bg-gradient-to-br from-cyan-500 via-teal-500 to-cyan-600 overflow-hidden">
@@ -1427,10 +1427,10 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
               </div>
 
               <div className="p-6">
-                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-3 group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors">
+                <h3 className="text-xl font-bold text-foreground mb-3 group-hover:text-primary transition-colors">
                   De développeur à CTO : le parcours de Sarah
                 </h3>
-                <p className="text-slate-600 dark:text-slate-300 mb-6 leading-relaxed">
+                <p className="text-muted-foreground mb-6 leading-relaxed">
                   Une success story inspirante pour tous les professionnels du tech qui rêvent d'évolution de carrière.
                 </p>
                 
@@ -1440,12 +1440,12 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
                     <span className="text-white text-sm font-bold">S</span>
                   </div>
                   <div>
-                    <div className="text-sm font-medium text-slate-900 dark:text-white">Sarah Chen</div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">CTO @ TechCorp</div>
+                    <div className="text-sm font-medium text-foreground">Sarah Chen</div>
+                    <div className="text-xs text-muted-foreground">CTO @ TechCorp</div>
                   </div>
                 </div>
 
-                <Button className="w-full bg-gradient-to-r from-cyan-500 to-teal-500 hover:from-cyan-600 hover:to-teal-600 text-white font-semibold py-3 rounded-xl transition-all duration-300 transform hover:scale-105">
+                <Button className="w-full bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-teal-800 text-white font-semibold py-3 rounded-xl transition-all duration-300 transform hover:scale-105">
                   Lire le témoignage
                 </Button>
             </div>
@@ -1467,21 +1467,21 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, ease: "easeOut" }}
-              className="inline-flex items-center gap-3 bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border border-cyan-200/50 dark:border-cyan-700/50 text-cyan-700 dark:text-cyan-300 px-6 py-3 rounded-full text-sm font-semibold mb-8 shadow-lg"
+              className="inline-flex items-center gap-3 bg-background/80 backdrop-blur-sm border border-primary/50 text-primary px-6 py-3 rounded-full text-sm font-semibold mb-8 shadow-lg"
             >
-              <div className="w-2 h-2 bg-cyan-500 rounded-full animate-pulse"></div>
+              <div className="w-2 h-2 bg-primary rounded-full animate-pulse"></div>
               <span>Témoignages clients</span>
-              <div className="w-2 h-2 bg-cyan-500 rounded-full animate-pulse"></div>
+              <div className="w-2 h-2 bg-primary rounded-full animate-pulse"></div>
             </motion.div>
             
             <motion.h2 
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.1, ease: "easeOut" }}
-              className="text-5xl md:text-6xl lg:text-7xl font-bold text-slate-900 dark:text-white mb-8 leading-tight"
+              className="text-5xl md:text-6xl lg:text-7xl font-bold text-foreground mb-8 leading-tight"
             >
               Ils nous font{" "}
-              <span className="bg-gradient-to-r from-cyan-600 via-cyan-700 to-cyan-800 dark:from-cyan-400 dark:via-cyan-500 dark:to-cyan-600 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent">
                 confiance
               </span>
             </motion.h2>
@@ -1490,9 +1490,9 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
-              className="text-xl md:text-2xl text-slate-600 dark:text-slate-300 max-w-4xl mx-auto leading-relaxed"
+              className="text-xl md:text-2xl text-muted-foreground max-w-4xl mx-auto leading-relaxed"
             >
-              Plus de <span className="font-semibold text-cyan-600 dark:text-cyan-400">50 000 professionnels</span> nous font confiance pour leur recherche d'emploi et leur recrutement
+              Plus de <span className="font-semibold text-primary">50 000 professionnels</span> nous font confiance pour leur recherche d'emploi et leur recrutement
             </motion.p>
           </div>
           
@@ -1505,7 +1505,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
                 author: "Yanis M.",
                 role: "Développeur Front-end",
                 avatar: "Y",
-                color: "from-cyan-500 to-cyan-600",
+                color: "from-primary to-primary/80",
                 delay: 0.1
               },
               {
@@ -1513,7 +1513,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
                 author: "Clara M.",
                 role: "Talent Partner",
                 avatar: "C",
-                color: "from-teal-500 to-teal-600",
+                color: "from-primary to-primary/80",
                 delay: 0.2
               },
               {
@@ -1521,7 +1521,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
                 author: "Louis D.",
                 role: "Product Designer",
                 avatar: "L",
-                color: "from-cyan-500 to-cyan-600",
+                color: "from-primary to-primary/80",
                 delay: 0.3
               }
             ].map((testimonial, index) => (
@@ -1532,11 +1532,11 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
                 transition={{ duration: 0.8, delay: 0.5 + testimonial.delay, ease: "easeOut" }}
                 className="group relative"
               >
-                <div className="absolute inset-0 bg-gradient-to-br from-white/50 to-slate-50/50 dark:from-slate-800/50 dark:to-slate-900/50 rounded-3xl blur-xl group-hover:blur-2xl transition-all duration-500"></div>
-                <div className="relative bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm rounded-3xl p-8 border border-slate-200/50 dark:border-slate-700/50 shadow-xl group-hover:shadow-2xl transition-all duration-500 transform group-hover:-translate-y-2">
+                <div className="absolute inset-0 bg-gradient-to-br from-background/50 to-muted/50 rounded-3xl blur-xl group-hover:blur-2xl transition-all duration-500"></div>
+                <div className="relative bg-background/90 backdrop-blur-sm rounded-3xl p-8 border border-border/50 shadow-xl group-hover:shadow-2xl transition-all duration-500 transform group-hover:-translate-y-2">
                   {/* Quote Icon */}
-                  <div className="absolute top-6 right-6 w-8 h-8 bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-700 dark:to-slate-600 rounded-full flex items-center justify-center">
-                    <svg className="w-4 h-4 text-slate-500 dark:text-slate-400" fill="currentColor" viewBox="0 0 20 20">
+                  <div className="absolute top-6 right-6 w-8 h-8 bg-gradient-to-br from-muted to-muted/80 rounded-full flex items-center justify-center">
+                    <svg className="w-4 h-4 text-muted-foreground" fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V8a1 1 0 112 0v2.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clipRule="evenodd" />
                     </svg>
                   </div>
@@ -1549,7 +1549,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
                         initial={{ opacity: 0, scale: 0 }}
                         animate={{ opacity: 1, scale: 1 }}
                         transition={{ duration: 0.3, delay: 0.7 + testimonial.delay + i * 0.1 }}
-                        className="w-5 h-5 text-cyan-400" 
+                        className="w-5 h-5 text-primary" 
                         fill="currentColor" 
                         viewBox="0 0 20 20"
                       >
@@ -1559,7 +1559,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
                   </div>
                   
                   {/* Quote */}
-                  <blockquote className="text-slate-700 dark:text-slate-300 mb-8 text-lg leading-relaxed italic">
+                  <blockquote className="text-muted-foreground mb-8 text-lg leading-relaxed italic">
                     "{testimonial.quote}"
                   </blockquote>
                   
@@ -1569,8 +1569,8 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
                       {testimonial.avatar}
                     </div>
                   <div>
-                      <div className="font-bold text-slate-900 dark:text-white text-lg">{testimonial.author}</div>
-                      <div className="text-slate-500 dark:text-slate-400 font-medium">{testimonial.role}</div>
+                      <div className="font-bold text-foreground text-lg">{testimonial.author}</div>
+                      <div className="text-muted-foreground font-medium">{testimonial.role}</div>
                   </div>
                   </div>
                 </div>

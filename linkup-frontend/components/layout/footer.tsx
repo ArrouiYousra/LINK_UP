@@ -32,17 +32,7 @@ const Footer: React.FC<FooterProps> = ({ className }) => {
       links: [
         { label: "À propos", href: "/about" },
         { label: "Carrières", href: "/careers" },
-        { label: "Presse", href: "/press" },
         { label: "Blog", href: "/blog" },
-      ],
-    },
-    {
-      title: "Solutions",
-      links: [
-        { label: "Recrutement", href: "/recruitment" },
-        { label: "Formation", href: "/training" },
-        { label: "Conseil", href: "/consulting" },
-        { label: "Outils", href: "/tools" },
       ],
     },
     {
@@ -51,7 +41,6 @@ const Footer: React.FC<FooterProps> = ({ className }) => {
         { label: "Centre d'aide", href: "/help" },
         { label: "Contact", href: "/contact" },
         { label: "Statut", href: "/status" },
-        { label: "API", href: "/api" },
       ],
     },
     {
@@ -76,19 +65,19 @@ const Footer: React.FC<FooterProps> = ({ className }) => {
       <Container>
         <div className="py-12">
           {/* Main Footer Content */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-8">
-            {/* Brand Section - Logo uniquement */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8">
+            {/* Brand Section */}
             <div className="lg:col-span-2">
-              <div className="flex items-center space-x-2 mb-4">
-                <div className="h-48 w-48 flex items-center justify-center">
+              <div className="mb-6">
+                <div className="h-24 w-24 flex items-center justify-center">
                   <img 
                     src="/assets/reallogo.png" 
                     alt="LinkUp Logo" 
-                    className="h-42 w-42 object-contain"
+                    className="h-20 w-20 object-contain"
                   />
                 </div>
               </div>
-              <Typography variant="muted" className="mb-4">
+              <Typography variant="muted" className="mb-6 leading-relaxed">
                 La plateforme qui connecte les talents aux opportunités. 
                 Trouvez votre prochain emploi ou recrutez les meilleurs profils.
               </Typography>
@@ -112,16 +101,16 @@ const Footer: React.FC<FooterProps> = ({ className }) => {
 
             {/* Footer Sections */}
             {footerSections.map((section) => (
-              <div key={section.title}>
-                <Typography variant="h6" className="mb-4">
+              <div key={section.title} className="space-y-4">
+                <Typography variant="h6" className="font-semibold text-foreground">
                   {section.title}
                 </Typography>
-                <ul className="space-y-2">
+                <ul className="space-y-3">
                   {section.links.map((link) => (
                     <li key={link.href}>
                       <Link
                         href={link.href}
-                        className="text-sm text-muted-foreground hover:text-primary transition-colors"
+                        className="text-sm text-muted-foreground hover:text-primary transition-colors duration-200"
                       >
                         {link.label}
                       </Link>
@@ -133,7 +122,7 @@ const Footer: React.FC<FooterProps> = ({ className }) => {
           </div>
 
           {/* Bottom Footer */}
-          <div className="mt-12 pt-8 border-t flex flex-col md:flex-row justify-between items-center">
+          <div className="mt-16 pt-8 border-t border-border flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
             <Typography variant="small" className="text-muted-foreground">
               © {currentYear} LinkUp. Tous droits réservés.
             </Typography>

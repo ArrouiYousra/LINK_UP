@@ -111,7 +111,7 @@ function MessagesContent() {
   const handleSendMessage = () => {
     if (messageText.trim()) {
       // Simulation d'envoi de message
-      console.log("Message envoyé:", messageText);
+      // Message envoyé avec succès
       setMessageText("");
     }
   };

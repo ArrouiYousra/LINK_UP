@@ -308,7 +308,12 @@ function NetworkContent() {
                               size="sm" 
                               className="bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700"
                               onClick={() => {
-                                alert('Demande de connexion envoyée !');
+                                toast({
+                                  title: "Demande envoyée",
+                                  description: "Votre demande de connexion a été envoyée",
+                                  variant: "default",
+                                  duration: 3000,
+                                });
                               }}
                             >
                               <UserPlus className="h-4 w-4 mr-2" />
@@ -328,6 +333,7 @@ function NetworkContent() {
           </div>
         </div>
       </Container>
+      <Toaster />
     </div>
   );
 }

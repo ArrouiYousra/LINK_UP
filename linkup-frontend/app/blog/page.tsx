@@ -18,16 +18,6 @@ import { Button } from "@/components/ui/button";
 import { Typography } from "@/components/ui/typography";
 
 export default function BlogPage() {
-  const featuredPost = {
-    title: "L'avenir du recrutement : comment l'IA transforme la recherche de talents",
-    excerpt: "Découvrez comment l'intelligence artificielle révolutionne le processus de recrutement et améliore l'expérience des candidats et des recruteurs.",
-    author: "Marie Dubois",
-    date: "20 Janvier 2025",
-    readTime: "8 min",
-    category: "Innovation",
-    image: "https://images.unsplash.com/photo-1485827404703-89b55fcc595e?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
-    slug: "avenir-recrutement-ia"
-  };
 
   const blogPosts = [
     {
@@ -104,9 +94,9 @@ export default function BlogPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-white dark:bg-slate-900">
+    <div className="min-h-screen bg-background">
       {/* Header */}
-      <div className="border-b bg-white/95 dark:bg-slate-900/95 backdrop-blur-md">
+      <div className="border-b bg-background/95 backdrop-blur-md">
         <Container>
           <div className="py-6">
             <Link href="/" className="inline-flex items-center text-muted-foreground hover:text-cyan-600 transition-colors mb-6">
@@ -184,68 +174,6 @@ export default function BlogPage() {
         </Container>
       </section>
 
-      {/* Featured Post */}
-      <section className="py-16">
-        <Container>
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="bg-white dark:bg-slate-800 rounded-3xl overflow-hidden shadow-2xl border border-slate-200/50 dark:border-slate-700/50"
-          >
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-0">
-              <div className="relative h-80 lg:h-auto">
-                <img
-                  src={featuredPost.image}
-                  alt={featuredPost.title}
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute top-6 left-6">
-                  <span className="bg-gradient-to-r from-cyan-500 to-teal-600 text-white px-4 py-2 rounded-full text-sm font-semibold">
-                    Article vedette
-                  </span>
-                </div>
-              </div>
-              <div className="p-12 flex flex-col justify-center">
-                <div className="flex items-center gap-4 mb-6">
-                  <span className="bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300 px-3 py-1 rounded-full text-sm font-medium">
-                    {featuredPost.category}
-                  </span>
-                  <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
-                    <Calendar className="h-4 w-4" />
-                    {featuredPost.date}
-                  </div>
-                  <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
-                    <Clock className="h-4 w-4" />
-                    {featuredPost.readTime}
-                  </div>
-                </div>
-                <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-6 leading-tight">
-                  {featuredPost.title}
-                </h2>
-                <p className="text-lg text-slate-600 dark:text-slate-300 mb-8 leading-relaxed">
-                  {featuredPost.excerpt}
-                </p>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-gradient-to-r from-cyan-500 to-teal-600 rounded-full flex items-center justify-center">
-                      <User className="h-5 w-5 text-white" />
-                    </div>
-                    <div>
-                      <p className="font-medium text-slate-900 dark:text-white">{featuredPost.author}</p>
-                      <p className="text-sm text-slate-500 dark:text-slate-400">Rédacteur</p>
-                    </div>
-                  </div>
-                  <Button className="bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700 text-white">
-                    Lire l'article
-                    <ArrowRight className="h-4 w-4 ml-2" />
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        </Container>
-      </section>
 
       {/* Blog Posts Grid */}
       <section className="py-16">

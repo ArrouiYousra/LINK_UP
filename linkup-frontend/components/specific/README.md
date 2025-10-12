@@ -14,8 +14,8 @@ import { PrivacyHero } from "@/components/specific/privacy-hero";
   title="Préférences de confidentialité"
   subtitle="Contrôlez vos données"
   description="Gérez vos préférences de confidentialité..."
-  onSavePreferences={() => console.log('Sauvegarder')}
-  onResetToDefaults={() => console.log('Réinitialiser')}
+  onSavePreferences={() => {/* Sauvegarder les préférences */}}
+  onResetToDefaults={() => {/* Réinitialiser aux valeurs par défaut */}}
 />
 ```
 
@@ -39,7 +39,7 @@ const preferences = [
   title="Collecte de données"
   description="Contrôlez quelles données sont collectées..."
   preferences={preferences}
-  onPreferenceChange={(id, enabled) => console.log(id, enabled)}
+  onPreferenceChange={(id, enabled) => {/* Gérer le changement de préférence */}}
 />
 ```
 

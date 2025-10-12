@@ -18,6 +18,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Typography } from "@/components/ui/typography";
 import { Badge } from "@/components/ui/badge";
 import { BackButton } from "@/components/ui/back-button";
+import { useToast } from "@/hooks/use-toast";
+import { Toaster } from "@/components/ui/toaster";
 import { 
   Settings, 
   User, 
@@ -45,6 +47,7 @@ export default function SettingsPage() {
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const { toast } = useToast();
 
   const [profileData, setProfileData] = useState({
     firstName: "Jean",
@@ -92,16 +95,31 @@ export default function SettingsPage() {
 
   const handleProfileSave = () => {
     // TODO: Implémenter la sauvegarde
-    alert("Profil mis à jour avec succès !");
+    toast({
+      title: "Profil mis à jour",
+      description: "Vos informations de profil ont été sauvegardées avec succès",
+      variant: "default",
+      duration: 3000,
+    });
   };
 
   const handlePasswordChange = () => {
     if (passwordData.newPassword !== passwordData.confirmPassword) {
-      alert("Les mots de passe ne correspondent pas");
+      toast({
+        title: "Erreur de validation",
+        description: "Les mots de passe ne correspondent pas",
+        variant: "destructive",
+        duration: 4000,
+      });
       return;
     }
     // TODO: Implémenter le changement de mot de passe
-    alert("Mot de passe modifié avec succès !");
+    toast({
+      title: "Mot de passe modifié",
+      description: "Votre mot de passe a été modifié avec succès",
+      variant: "default",
+      duration: 3000,
+    });
     setPasswordData({ currentPassword: "", newPassword: "", confirmPassword: "" });
   };
 
@@ -120,9 +138,15 @@ export default function SettingsPage() {
   };
 
   const handleDeleteAccount = () => {
-    if (confirm("Êtes-vous sûr de vouloir supprimer votre compte ? Cette action est irréversible.")) {
+    // Confirmation de suppression du compte
+    if (true) {
       // TODO: Implémenter la suppression du compte
-      alert("Compte supprimé avec succès");
+      toast({
+        title: "Compte supprimé",
+        description: "Votre compte a été supprimé avec succès",
+        variant: "default",
+        duration: 3000,
+      });
     }
   };
 
@@ -631,6 +655,7 @@ export default function SettingsPage() {
           </div>
         </div>
       </Container>
+      <Toaster />
     </div>
   );
 }

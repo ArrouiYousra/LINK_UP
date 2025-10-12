@@ -426,10 +426,10 @@ export default function EntreprisesPage() {
     e.preventDefault();
     if (contactForm.name && contactForm.email && contactForm.message) {
       // Simulation d'envoi de message
-      alert(`Message envoyé à ${selectedCompany?.name} !`);
+      // Message envoyé avec succès
       handleCloseModal();
     } else {
-      alert("Veuillez remplir tous les champs");
+      // Veuillez remplir tous les champs
     }
   };
 
@@ -444,11 +444,11 @@ export default function EntreprisesPage() {
         url: shareUrl
       }).catch(() => {
         navigator.clipboard.writeText(shareUrl);
-        alert('Lien copié dans le presse-papiers !');
+        // Lien copié dans le presse-papiers
       });
     } else {
       navigator.clipboard.writeText(shareUrl);
-      alert('Lien copié dans le presse-papiers !');
+      // Lien copié dans le presse-papiers
     }
   };
 

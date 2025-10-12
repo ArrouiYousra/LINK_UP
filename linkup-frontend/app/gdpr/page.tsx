@@ -137,9 +137,9 @@ export default function GDPRPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-white dark:bg-slate-900">
+    <div className="min-h-screen bg-background">
       {/* Header */}
-      <div className="border-b bg-white/95 dark:bg-slate-900/95 backdrop-blur-md">
+      <div className="border-b bg-background/95 backdrop-blur-md">
         <Container>
           <div className="py-6">
             <Link href="/" className="inline-flex items-center text-muted-foreground hover:text-cyan-600 transition-colors mb-6">
