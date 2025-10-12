@@ -1592,12 +1592,16 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: { activeFil
               Rejoignez des milliers de professionnels qui ont trouvé leur job idéal sur LinkUp
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button size="lg" className="bg-white hover:bg-slate-100 text-cyan-700 font-semibold py-4 px-8 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105">
-                Créer mon profil gratuitement
-              </Button>
-              <Button size="lg" variant="outline" className="border-white text-white dark:text-white hover:bg-white hover:text-cyan-700 font-semibold py-4 px-8 rounded-full bg-white/10 backdrop-blur-sm">
-                Poster une offre
-              </Button>
+              <Link href="/register">
+                <Button size="lg" className="bg-white hover:bg-slate-100 text-cyan-700 font-semibold py-4 px-8 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105">
+                  Créer mon profil gratuitement
+                </Button>
+              </Link>
+              <Link href="/register-company">
+                <Button size="lg" variant="outline" className="border-white text-white dark:text-white hover:bg-white hover:text-cyan-700 font-semibold py-4 px-8 rounded-full bg-white/10 backdrop-blur-sm">
+                  Poster une offre
+                </Button>
+              </Link>
             </div>
         </div>
         </Container>
