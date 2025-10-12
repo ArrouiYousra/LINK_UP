@@ -273,8 +273,8 @@ export default function RegisterPage() {
             </div>
             
             <div className="flex justify-center">
-              {/* Entreprise Button */}
-              <Link href="/recruitment">
+              {/* Entreprise Button - Updated */}
+              <Link href="/register-company">
                 <Button 
                   variant="outline" 
                   className="w-full max-w-sm h-auto p-6 flex flex-col items-center space-y-3 hover:bg-cyan-50 dark:hover:bg-cyan-900/20 border-cyan-200 dark:border-cyan-700 hover:border-cyan-300 dark:hover:border-cyan-600 transition-all duration-300"

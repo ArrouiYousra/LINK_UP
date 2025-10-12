@@ -26,6 +26,7 @@ export default function RegisterCompanyPage() {
     confirmPassword: "",
     firstName: "",
     lastName: "",
+    position: "",
     phone: "",
     address: "",
     city: "",
@@ -68,7 +69,7 @@ export default function RegisterCompanyPage() {
               Inscription Entreprise
             </Typography>
             <Typography variant="muted" className="text-center">
-              Créez votre compte entreprise et accédez à nos solutions de recrutement
+              Créez votre compte entreprise et accédez à nos solutions de recrutement intelligentes
             </Typography>
           </div>
 
@@ -79,7 +80,7 @@ export default function RegisterCompanyPage() {
                 Informations de l'entreprise
               </CardTitle>
               <CardDescription>
-                Remplissez les informations de votre entreprise pour commencer
+                Remplissez les informations de votre entreprise et de votre responsable recrutement
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -129,13 +130,18 @@ export default function RegisterCompanyPage() {
                         required
                       >
                         <option value="">Sélectionnez un secteur</option>
-                        <option value="tech">Technologie</option>
-                        <option value="finance">Finance</option>
-                        <option value="healthcare">Santé</option>
-                        <option value="education">Éducation</option>
-                        <option value="retail">Commerce</option>
-                        <option value="manufacturing">Industrie</option>
-                        <option value="consulting">Conseil</option>
+                        <option value="tech">Technologie & Logiciel</option>
+                        <option value="finance">Finance & Assurance</option>
+                        <option value="healthcare">Santé & Médical</option>
+                        <option value="education">Éducation & Formation</option>
+                        <option value="retail">Commerce & E-commerce</option>
+                        <option value="manufacturing">Industrie & Production</option>
+                        <option value="consulting">Conseil & Services</option>
+                        <option value="media">Média & Communication</option>
+                        <option value="energy">Énergie & Environnement</option>
+                        <option value="transport">Transport & Logistique</option>
+                        <option value="real-estate">Immobilier & Construction</option>
+                        <option value="hospitality">Hôtellerie & Restauration</option>
                         <option value="other">Autre</option>
                       </select>
                     </div>
@@ -150,11 +156,12 @@ export default function RegisterCompanyPage() {
                         required
                       >
                         <option value="">Sélectionnez la taille</option>
-                        <option value="1-10">1-10 employés</option>
-                        <option value="11-50">11-50 employés</option>
-                        <option value="51-200">51-200 employés</option>
-                        <option value="201-500">201-500 employés</option>
-                        <option value="500+">500+ employés</option>
+                        <option value="1-10">1-10 employés (Startup)</option>
+                        <option value="11-50">11-50 employés (PME)</option>
+                        <option value="51-200">51-200 employés (Entreprise moyenne)</option>
+                        <option value="201-500">201-500 employés (Grande entreprise)</option>
+                        <option value="501-1000">501-1000 employés (Grand groupe)</option>
+                        <option value="1000+">1000+ employés (Multinationale)</option>
                       </select>
                     </div>
                   </div>
@@ -164,7 +171,7 @@ export default function RegisterCompanyPage() {
                 <div className="space-y-4">
                   <Typography variant="h4" className="text-lg font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                     <User className="h-5 w-5 text-cyan-600" />
-                    Personne de contact
+                    Responsable du recrutement
                   </Typography>
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -192,6 +199,28 @@ export default function RegisterCompanyPage() {
                         required
                       />
                     </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                      Poste/Fonction *
+                    </label>
+                    <select
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                      value={formData.position}
+                      onChange={(e) => handleInputChange("position", e.target.value)}
+                      required
+                    >
+                      <option value="">Sélectionnez votre poste</option>
+                      <option value="rh">Responsable RH</option>
+                      <option value="recruiter">Recruteur</option>
+                      <option value="talent-acquisition">Talent Acquisition</option>
+                      <option value="hr-manager">Manager RH</option>
+                      <option value="ceo">CEO/Directeur</option>
+                      <option value="cto">CTO/Directeur Technique</option>
+                      <option value="founder">Fondateur</option>
+                      <option value="other">Autre</option>
+                    </select>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
