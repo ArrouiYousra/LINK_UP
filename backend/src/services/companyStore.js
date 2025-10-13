@@ -1,7 +1,5 @@
 import pool from "../database/db.js";
-
-// const companies = [];
-// Format selon le schéma : { id_company, name, description, website, created_at }
+import bcrypt from "bcryptjs";
 
 /**
  * Trouve une entreprise par ID
@@ -31,20 +29,40 @@ async function findByName(name) {
 }
 
 /**
- * Crée une nouvelle entreprise
+ * Crée une nouvelle entreprise (avec mot de passe)
  */
-async function createCompany({ name, description, website = null }) {
+async function createCompany({ name, description, website = null, password }) {
 	try {
+		if (!password) throw new Error("Le mot de passe est requis");
+
+		const password_hash = await bcrypt.hash(String(password), 10);
+
 		const { rows } = await pool.query(
-			`INSERT INTO company (name, description, website, created_at)
-			VALUES ($1, $2, $3, NOW())
-			RETURNING *`,
-			[String(name).trim(), String(description).trim(), website ? String(website).trim() : null]
+			`INSERT INTO company (name, description, website, created_at, password)
+			VALUES ($1, $2, $3, NOW(), $4)
+			RETURNING id_company, name, description, website, created_at`,
+			[String(name).trim(), String(description).trim(), website ? String(website).trim() : null, password_hash]
 		);
 
 		return rows[0];
 	} catch (err) {
 		console.error("createCompany error:", err);
+		throw err;
+	}
+}
+
+/**
+ * Vérifie les identifiants d'une entreprise (login)
+ */
+async function verifyCompanyCredentials(name, password) {
+	try {
+		const company = await findByName(name);
+		if (!company) return null;
+
+		const ok = await bcrypt.compare(String(password), company.password);
+		return ok ? company : null;
+	} catch (err) {
+		console.error("verifyCompanyCredentials error:", err);
 		throw err;
 	}
 }
@@ -59,9 +77,15 @@ async function updateCompany(id_company, changes = {}) {
 		let i = 1;
 
 		for (const [key, value] of Object.entries(changes)) {
-			if (["name", "description", "website"].includes(key)) {
-				fields.push(`${key} = $${i++}`);
-				values.push(value !== null ? String(value).trim() : null);
+			if (["name", "description", "website", "password"].includes(key)) {
+				if (key === "password") {
+					const hash = await bcrypt.hash(String(value), 10);
+					fields.push(`password = $${i++}`);
+					values.push(hash);
+				} else {
+					fields.push(`${key} = $${i++}`);
+					values.push(value !== null ? String(value).trim() : null);
+				}
 			}
 		}
 
@@ -71,7 +95,7 @@ async function updateCompany(id_company, changes = {}) {
 
 		const { rows } = await pool.query(
 			`UPDATE company
-			SET ${fields.join(", ")}, updated_at = NOW()
+			SET ${fields.join(", ")}, created_at = created_at -- pas de updated_at dans ton schéma
 			WHERE id_company = $${i}
 			RETURNING *`,
 			values
@@ -128,4 +152,4 @@ async function getAllCompanies({ page = 1, limit = 20, search = null } = {}) {
 	}
 }
 
-export { findById, findByName, createCompany, updateCompany, removeCompany, getAllCompanies };
+export { findById, findByName, createCompany, verifyCompanyCredentials, updateCompany, removeCompany, getAllCompanies };

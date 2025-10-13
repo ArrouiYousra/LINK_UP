@@ -197,5 +197,33 @@ async function removeJob(id) {
 	return result.rowCount > 0;
 }
 
+async function getAllJobs({ page = 1, limit = 20, search = null } = {}) {
+	try {
+		page = Number(page) || 1;
+		limit = Number(limit) || 20;
+
+		let baseQuery = `SELECT * FROM job_offer`;
+		const params = [];
+		if (search) {
+			params.push(`%${String(search).toLowerCase()}%`);
+			baseQuery += ` WHERE LOWER(title) LIKE $1 OR LOWER(description) LIKE $1`;
+		}
+		baseQuery += ` ORDER BY published_at DESC LIMIT ${limit} OFFSET ${(page - 1) * limit}`;
+
+		const { rows } = await pool.query(baseQuery, params);
+
+		// Compte total
+		let totalQuery = `SELECT COUNT(*) FROM job_offer`;
+		if (search) totalQuery += ` WHERE LOWER(title) LIKE $1 OR LOWER(description) LIKE $1`;
+		const { rows: totalRows } = await pool.query(totalQuery, params);
+		const total = parseInt(totalRows[0].count, 10);
+
+		return { items: rows, page, limit, total };
+	} catch (err) {
+		console.error("getAllJobs error:", err);
+		throw err;
+	}
+}
+
 // Export
-export { createJob, findById, searchJobs, incrementViews, updateJob, removeJob };
+export { createJob, findById, searchJobs, incrementViews, updateJob, removeJob, getAllJobs };

@@ -1,7 +1,7 @@
 import express from "express";
 import cors from "cors";
 
-import authRoutes from "./routes/auth.routes.js";
+import authUserRoutes from "./routes/auth.users.routes.js";
 import usersRoutes from "./routes/users.routes.js";
 import jobsRoutes from "./routes/jobs.routes.js";
 import companiesRoutes from "./routes/companies.routes.js";
@@ -9,6 +9,7 @@ import applicationsRoutes from "./routes/applications.routes.js";
 import messagesRoutes from "./routes/messages.routes.js";
 import filtersRoutes from "./routes/filters.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
+import authCompanyRoutes from "./routes/auth.companies.routes.js";
 
 const app = express();
 
@@ -26,7 +27,11 @@ app.post("/test", (req, res) => {
 });
 
 // Routes API
-app.use("/auth", authRoutes);
+// Authentification
+app.use("/auth/users", authUserRoutes);
+app.use("/auth/companies", authCompanyRoutes);
+
+// Entités principales
 app.use("/users", usersRoutes);
 app.use("/jobs", jobsRoutes);
 app.use("/companies", companiesRoutes);

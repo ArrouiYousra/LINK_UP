@@ -1,6 +1,6 @@
 import express from "express";
 import { auth } from "../middlewares/auth.js";
-import { findById } from "../services/userStore.js";
+import { findById, getAllUsers } from "../services/userStore.js";
 
 const router = express.Router();
 
@@ -25,6 +25,16 @@ router.get("/me", auth(), async (req, res) => {
 		});
 	} catch (error) {
 		console.error("GET /users/me error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+router.get("/", async (req, res) => {
+	try {
+		const users = await getAllUsers();
+		res.json({ data: users });
+	} catch (err) {
+		console.error("GET /users error:", err);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });

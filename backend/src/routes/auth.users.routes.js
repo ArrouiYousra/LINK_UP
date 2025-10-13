@@ -11,7 +11,7 @@ function isValidEmail(email) {
 }
 
 /**
- * POST /auth/signup
+ * POST /auth/users/signup
  * Body: { email, password, name }
  */
 router.post("/signup", async (req, res) => {
@@ -60,7 +60,7 @@ router.post("/signup", async (req, res) => {
 });
 
 /**
- * POST /auth/login
+ * POST /auth/users/login
  * Body: { email, password }
  */
 router.post("/login", async (req, res) => {

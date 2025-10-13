@@ -1,9 +1,6 @@
-// const express = require('express');
-// const { auth } = require('../middlewares/auth');
-// const { createJob, findById, searchJobs, incrementViews, updateJob, removeJob } = require('../services/jobStore');
 import { auth } from "../middlewares/auth.js";
 import express from "express";
-import { createJob, findById, searchJobs, incrementViews, updateJob, removeJob } from "../services/jobStore.js";
+import { createJob, findById, searchJobs, incrementViews, updateJob, removeJob, getAllJobs } from "../services/jobStore.js";
 const router = express.Router();
 
 /**
