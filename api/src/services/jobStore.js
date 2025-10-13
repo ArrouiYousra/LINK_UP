@@ -1,103 +1,174 @@
-const { randomUUID } = require('crypto');
+// api/src/services/jobStore.js
+const pool = require('../database/db');
 
-const jobs = []; 
 // { id_job_offer, title, description, location, contract_type, published_at, id_company, views, created_by }
 
+// Convert to number or null
 function numOrNull(v) {
     const n = Number(v);
     return Number.isFinite(n) ? n : null;
 }
 
-function createJob({ id_company, title, description, location, contractType, salaryMin, salaryMax, salaryRange, createdBy, skills }) {
+// Create job
+async function createJob({ id_company, title, description, location, contractType, salaryMin, salaryMax, salaryRange, createdBy, skills }) {
     // On accepte salaryRange OU (salaryMin + salaryMax)
     const min = salaryRange !== undefined ? numOrNull(salaryRange) : numOrNull(salaryMin);
     const max = salaryRange !== undefined ? numOrNull(salaryRange) : numOrNull(salaryMax);
 
-    const job = {
-        id_job_offer: randomUUID(),
-        id_company: id_company || null,
-        title: String(title).trim(),
-        description: String(description).trim(),
-        location: location ? String(location).trim() : null,
-        contract_type: contractType ? String(contractType).trim() : null,
-        salary_min: min,
-        salary_max: max,
-        published_at: new Date().toISOString(),
-        views: 0,
-        created_by: createdBy || null,
-        skills: Array.isArray(skills) ? skills : [],
-    };
-    jobs.push(job);
+    const id = randomUUID();
+    const query = `
+        INSERT INTO job_offer (id_job_offer, title, description, location, contract_type, published_at, id_company)
+        VALUES ($1, $2, $3, $4, $5, $6, $7)
+        RETURNING *
+    `;
+    const values = [
+        id,
+        String(title).trim(),
+        String(description).trim(),
+        location ? String(location).trim() : null,
+        contractType ? String(contractType).trim() : null,
+        new Date().toISOString(),
+        id_company || null
+    ];
+    
+    const result = await pool.query(query, values);
+    const job = result.rows[0];
+    
+    // Ajouter les champs supplémentaires pour la compatibilité
+    job.views = 0;
+    job.created_by = createdBy || null;
+    job.skills = Array.isArray(skills) ? skills : [];
+    job.salary_min = min;
+    job.salary_max = max;
+    
     return job;
 }
 
-function findById(id) {
-    return jobs.find(j => j.id_job_offer === id) || null;
+// Find job by id
+async function findById(id) {
+    const query = 'SELECT * FROM job_offer WHERE id_job_offer = $1';
+    const result = await pool.query(query, [id]);
+    const job = result.rows[0];
+    
+    if (job) {
+        // Ajouter les champs supplémentaires pour la compatibilité
+        job.views = 0;
+        job.created_by = null;
+        job.skills = [];
+        job.salary_min = null;
+        job.salary_max = null;
+    }
+    
+    return job || null;
 }
 
-function searchJobs({ q, location, contractType, page = 1, limit = 20 }) {
+// Search jobs
+async function searchJobs({ q, location, contractType, page = 1, limit = 20 }) {
     page = Number(page) || 1;
     limit = Number(limit) || 20;
+    const offset = (page - 1) * limit;
 
-    let filtered = jobs;
+    let whereConditions = [];
+    let values = [];
+    let paramCount = 1;
 
+    // Construire les conditions WHERE dynamiquement
     if (q) {
-        const s = String(q).toLowerCase();
-        filtered = filtered.filter(j =>
-        j.title.toLowerCase().includes(s) || j.description.toLowerCase().includes(s)
-        );
+        whereConditions.push(`(LOWER(title) LIKE LOWER($${paramCount}) OR LOWER(description) LIKE LOWER($${paramCount}))`);
+        values.push(`%${q}%`);
+        paramCount++;
     }
     if (location) {
-        const loc = String(location).toLowerCase();
-        filtered = filtered.filter(j => (j.location || '').toLowerCase() === loc);
+        whereConditions.push(`LOWER(location) = LOWER($${paramCount})`);
+        values.push(location);
+        paramCount++;
     }
     if (contractType) {
-        const ct = String(contractType).toLowerCase();
-        filtered = filtered.filter(j => (j.contract_type || '').toLowerCase() === ct);
+        whereConditions.push(`LOWER(contract_type) = LOWER($${paramCount})`);
+        values.push(contractType);
+        paramCount++;
     }
 
-    const total = filtered.length;
-    const start = (page - 1) * limit;
-    const items = filtered.slice(start, start + limit);
+    const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';
+    
+    // Requête pour compter le total
+    const countQuery = `SELECT COUNT(*) as total FROM job_offer ${whereClause}`;
+    const countResult = await pool.query(countQuery, values);
+    const total = parseInt(countResult.rows[0].total);
+
+    // Requête pour récupérer les données avec pagination
+    const dataQuery = `
+        SELECT * FROM job_offer 
+        ${whereClause}
+        ORDER BY published_at DESC 
+        LIMIT $${paramCount} OFFSET $${paramCount + 1}
+    `;
+    values.push(limit, offset);
+    
+    const result = await pool.query(dataQuery, values);
+    
+    // Ajouter les champs supplémentaires pour la compatibilité
+    const items = result.rows.map(job => ({
+        ...job,
+        views: 0,
+        created_by: null,
+        skills: [],
+        salary_min: null,
+        salary_max: null
+    }));
 
     return { items, page, limit, total };
 }
 
-function incrementViews(id) {
-    const j = findById(id);
-    if (j) j.views += 1;
-}
-
-function updateJob(id, changes = {}) {
-    const j = findById(id);
-    if (!j) return null;
-
-    if (changes.title !== undefined) j.title = String(changes.title).trim();
-    if (changes.description !== undefined) j.description = String(changes.description).trim();
-    if (changes.location !== undefined) j.location = changes.location ? String(changes.location).trim() : null;
-    if (changes.contractType !== undefined) j.contract_type = changes.contractType ? String(changes.contractType).trim() : null;
-
-    // salaires : on accepte salaryRange OU salaryMin/Max
-    if (changes.salaryRange !== undefined) {
-        const v = numOrNull(changes.salaryRange);
-        j.salary_min = v;
-        j.salary_max = v;
-    }
-    if (changes.salaryMin !== undefined) j.salary_min = numOrNull(changes.salaryMin);
-    if (changes.salaryMax !== undefined) j.salary_max = numOrNull(changes.salaryMax);
-
-    if (changes.id_company !== undefined) j.id_company = changes.id_company || null;
-    if (changes.skills !== undefined) j.skills = Array.isArray(changes.skills) ? changes.skills : [];
-
-    j.updated_at = new Date().toISOString();
-    return j;
-}
-
-function removeJob(id) {
-    const idx = jobs.findIndex(j => j.id_job_offer === id);
-    if (idx === -1) return false;
-    jobs.splice(idx, 1);
+// Increment views
+async function incrementViews(id) {
+    // Pour l'instant, on ne stocke pas les vues en base
+    // Cette fonction est maintenue pour la compatibilité
     return true;
 }
 
+// Update job
+async function updateJob(id, changes = {}) {
+    const allowedFields = ['title', 'description', 'location', 'contract_type', 'id_company'];
+    const updates = [];
+    const values = [];
+    let paramCount = 1;
+
+    // Construire dynamiquement la requête UPDATE
+    Object.keys(changes).forEach(key => {
+        if (allowedFields.includes(key) && changes[key] !== undefined) {
+            updates.push(`${key} = $${paramCount}`);
+            values.push(changes[key]);
+            paramCount++;
+        }
+    });
+
+    if (updates.length === 0) return null;
+
+    values.push(id); // ID en dernier paramètre
+    const query = `UPDATE job_offer SET ${updates.join(', ')} WHERE id_job_offer = $${paramCount} RETURNING *`;
+    
+    const result = await pool.query(query, values);
+    const job = result.rows[0];
+    
+    if (job) {
+        // Ajouter les champs supplémentaires pour la compatibilité
+        job.views = 0;
+        job.created_by = null;
+        job.skills = [];
+        job.salary_min = null;
+        job.salary_max = null;
+    }
+    
+    return job || null;
+}
+
+// Remove job
+async function removeJob(id) {
+    const query = 'DELETE FROM job_offer WHERE id_job_offer = $1';
+    const result = await pool.query(query, [id]);
+    return result.rowCount > 0;
+}
+
+// Export
 module.exports = { createJob, findById, searchJobs, incrementViews, updateJob, removeJob };
