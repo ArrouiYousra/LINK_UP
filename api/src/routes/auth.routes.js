@@ -1,3 +1,4 @@
+// api/src/routes/auth.routes.js
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -5,6 +6,7 @@ const { findByEmail, createUser } = require('../services/userStore');
 
 const router = express.Router();
 
+// Check if the email is valid
 function isValidEmail(email) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).toLowerCase());
 }
@@ -17,7 +19,7 @@ router.post('/signup', (req, res) => {
     try {
         const { email, password, name} = req.body || {};
 
-        // 1) validations simples
+        // 1) simple validations
         if (!email || !password) {
             return res.status(400).json({ error: 'email et password sont requis' });
         }
@@ -25,19 +27,19 @@ router.post('/signup', (req, res) => {
             return res.status(400).json({ error: 'email invalide' });
         }
         if (String(password).length < 6) {
-            return res.status(400).json({ error: 'password doit faire au moins 6 caractères' });
+            return res.status(400).json({ error: 'password must be at least 6 characters' });
         }
 
         // 2) doublon email
         const exists = findByEmail(email);
         if (exists) {
-            return res.status(409).json({ error: 'Email déjà utilisé' });
+            return res.status(409).json({ error: 'Email already used' });
         }
 
         // 3) hash mdp
         const password_hash = bcrypt.hashSync(password, 10);
 
-        // 4) création user (role par défaut: 'user')
+        // 4) create user (default role: 'user')
         const { firstname, lastname } = req.body;
         const user = createUser({ 
             email, 
@@ -47,7 +49,7 @@ router.post('/signup', (req, res) => {
             role: 'user' 
         });
 
-        // 5) réponse (ne JAMAIS renvoyer le hash)
+        // 5) response (never return the hash)
         return res.status(201).json({ 
             id_user: user.id_user, 
             email: user.email,
@@ -70,17 +72,17 @@ router.post('/login', (req, res) => {
         const { email, password } = req.body || {};
 
         if (!email || !password) {
-            return res.status(400).json({ error: 'email et password sont requis' });
+            return res.status(400).json({ error: 'email and password are required' });
         }
 
         const user = findByEmail(email);
         if (!user) {
-            return res.status(401).json({ error: 'Identifiants invalides' });
+            return res.status(401).json({ error: 'Invalid credentials' });
         }
 
         const ok = bcrypt.compareSync(String(password), user.password_hash);
         if (!ok) {
-            return res.status(401).json({ error: 'Identifiants invalides' });
+            return res.status(401).json({ error: 'Invalid credentials' });
         }
 
         const token = jwt.sign(
@@ -100,4 +102,5 @@ router.post('/login', (req, res) => {
     }
 });
 
+// Export
 module.exports = router;

@@ -1,3 +1,4 @@
+// api/src/routes/companies.routes.js
 const express = require('express');
 const { auth } = require('../middlewares/auth');
 const { 
@@ -43,7 +44,7 @@ router.get('/:id', (req, res) => {
 });
 
 /**
- * POST /companies (protégée)
+ * POST /companies (protected)
  * Body: { name, description, website? }
  */
 router.post('/', auth(), (req, res) => {
@@ -51,13 +52,13 @@ router.post('/', auth(), (req, res) => {
         const { name, description, website } = req.body || {};
         
         if (!name || !description) {
-            return res.status(400).json({ error: 'name et description sont requis' });
+            return res.status(400).json({ error: 'name and description are required' });
         }
 
         // Vérifier si l'entreprise existe déjà
         const existing = findByName(name);
         if (existing) {
-            return res.status(409).json({ error: 'Cette entreprise existe déjà' });
+            return res.status(409).json({ error: 'This company already exists' });
         }
 
         const company = createCompany({ name, description, website });
@@ -69,18 +70,18 @@ router.post('/', auth(), (req, res) => {
 });
 
 /**
- * PUT /companies/:id (protégée)
+ * PUT /companies/:id (protected)
  * Body: { name?, description?, website? }
  */
 router.put('/:id', auth(), (req, res) => {
     try {
         const company = findById(req.params.id);
         if (!company) {
-            return res.status(404).json({ error: 'Entreprise introuvable' });
+            return res.status(404).json({ error: 'Company not found' });
         }
 
         // Vérifier si l'utilisateur peut modifier (admin ou propriétaire)
-        // Pour l'instant, on accepte tous les utilisateurs connectés
+        // For now, we accept all connected users
         const updated = updateCompany(req.params.id, req.body || {});
         if (updated && updated.error) {
             return res.status(409).json({ error: updated.error });
@@ -94,18 +95,18 @@ router.put('/:id', auth(), (req, res) => {
 });
 
 /**
- * DELETE /companies/:id (protégée - admin seulement)
+ * DELETE /companies/:id (protected - admin only)
  */
 router.delete('/:id', auth(['admin']), (req, res) => {
     try {
         const company = findById(req.params.id);
         if (!company) {
-            return res.status(404).json({ error: 'Entreprise introuvable' });
+            return res.status(404).json({ error: 'Company not found' });
         }
 
         const deleted = removeCompany(req.params.id);
         if (!deleted) {
-            return res.status(500).json({ error: 'Suppression impossible' });
+            return res.status(500).json({ error: 'Deletion impossible' });
         }
 
         res.status(204).send(); // No Content
@@ -115,4 +116,5 @@ router.delete('/:id', auth(['admin']), (req, res) => {
     }
 });
 
+// Export
 module.exports = router;

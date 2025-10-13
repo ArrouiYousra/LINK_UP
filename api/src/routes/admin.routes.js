@@ -1,3 +1,4 @@
+// api/src/routes/admin.routes.js
 const express = require('express');
 const { auth } = require('../middlewares/auth');
 const { findByEmail, findById } = require('../services/userStore');
@@ -8,7 +9,7 @@ const { getAllFilters } = require('../services/filterStore');
 
 const router = express.Router();
 
-// Middleware pour vérifier que l'utilisateur est admin
+// Middleware to check if the user is admin
 router.use(auth(['admin']));
 
 /**
@@ -20,7 +21,7 @@ router.get('/dashboard', (req, res) => {
         const applicationStats = getApplicationStats();
         const filters = getAllFilters();
         
-        // Statistiques basiques (à étendre selon les besoins)
+        // Basic statistics (to extend according to needs)
         const stats = {
             applications: applicationStats,
             total_filters: filters.length,
@@ -42,11 +43,11 @@ router.get('/users', (req, res) => {
     try {
         const { page = 1, limit = 20, search = null } = req.query;
         
-        // Pour l'instant, on retourne une structure basique
+        // For now, we return a basic structure
         // Dans une vraie app, on ferait une requête à la DB avec pagination
         res.json({ 
             data: {
-                message: 'Liste des utilisateurs - à implémenter avec la vraie DB',
+                message: 'List of users - to implement with the real DB',
                 page: Number(page),
                 limit: Number(limit),
                 search
@@ -113,13 +114,12 @@ router.post('/users/:userId/ban', (req, res) => {
         
         const user = findById(userId);
         if (!user) {
-            return res.status(404).json({ error: 'Utilisateur introuvable' });
+            return res.status(404).json({ error: 'User not found' });
         }
 
-        // Logique de bannissement à implémenter
         res.json({ 
             data: { 
-                message: 'Utilisateur banni avec succès',
+                message: 'User banned successfully',
                 user_id: userId,
                 reason,
                 duration
@@ -140,10 +140,9 @@ router.post('/companies/:companyId/ban', (req, res) => {
         const { companyId } = req.params;
         const { reason, duration } = req.body || {};
         
-        // Logique de bannissement d'entreprise à implémenter
         res.json({ 
             data: { 
-                message: 'Entreprise bannie avec succès',
+                message: 'Company banned successfully',
                 company_id: companyId,
                 reason,
                 duration
@@ -155,4 +154,5 @@ router.post('/companies/:companyId/ban', (req, res) => {
     }
 });
 
+// Export
 module.exports = router;

@@ -1,3 +1,4 @@
+// api/src/routes/messages.routes.js
 const express = require('express');
 const { auth } = require('../middlewares/auth');
 const { 
@@ -12,7 +13,7 @@ const {
 const router = express.Router();
 
 /**
- * POST /messages (protégée)
+ * POST /messages (protected)
  * Body: { id_receiver, content }
  */
 router.post('/', auth(), (req, res) => {
@@ -20,11 +21,11 @@ router.post('/', auth(), (req, res) => {
         const { id_receiver, content } = req.body || {};
         
         if (!id_receiver || !content) {
-            return res.status(400).json({ error: 'id_receiver et content sont requis' });
+            return res.status(400).json({ error: 'id_receiver and content are required' });
         }
 
         if (id_receiver === req.user.sub) {
-            return res.status(400).json({ error: 'Vous ne pouvez pas vous envoyer un message à vous-même' });
+            return res.status(400).json({ error: 'You cannot send a message to yourself' });
         }
 
         const message = createMessage({
@@ -41,7 +42,7 @@ router.post('/', auth(), (req, res) => {
 });
 
 /**
- * GET /messages/conversations (protégée)
+ * GET /messages/conversations (protected)
  * Récupère les conversations de l'utilisateur connecté
  */
 router.get('/conversations', auth(), (req, res) => {
@@ -55,7 +56,7 @@ router.get('/conversations', auth(), (req, res) => {
 });
 
 /**
- * GET /messages/:userId (protégée)
+ * GET /messages/:userId (protected)
  * Récupère les messages entre l'utilisateur connecté et un autre utilisateur
  */
 router.get('/:userId', auth(), (req, res) => {
@@ -69,14 +70,14 @@ router.get('/:userId', auth(), (req, res) => {
 });
 
 /**
- * PUT /messages/:messageId/read (protégée)
+ * PUT /messages/:messageId/read (protected)
  * Marque un message comme lu
  */
 router.put('/:messageId/read', auth(), (req, res) => {
     try {
         const message = markAsRead(req.params.messageId, req.user.sub);
         if (!message) {
-            return res.status(404).json({ error: 'Message introuvable ou non autorisé' });
+            return res.status(404).json({ error: 'Message not found or unauthorized' });
         }
 
         res.json({ data: message });
@@ -87,14 +88,14 @@ router.put('/:messageId/read', auth(), (req, res) => {
 });
 
 /**
- * DELETE /messages/:messageId (protégée)
+ * DELETE /messages/:messageId (protected)
  * Supprime un message
  */
 router.delete('/:messageId', auth(), (req, res) => {
     try {
         const deleted = deleteMessage(req.params.messageId, req.user.sub);
         if (!deleted) {
-            return res.status(404).json({ error: 'Message introuvable ou non autorisé' });
+            return res.status(404).json({ error: 'Message not found or unauthorized' });
         }
 
         res.status(204).send(); // No Content
@@ -104,4 +105,5 @@ router.delete('/:messageId', auth(), (req, res) => {
     }
 });
 
+// Export
 module.exports = router;

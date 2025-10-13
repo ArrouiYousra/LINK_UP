@@ -1,3 +1,4 @@
+// api/src/routes/jobs.routes.js
 const express = require('express');
 const { auth } = require('../middlewares/auth');
 const { createJob, findById, searchJobs, incrementViews, updateJob, removeJob } = require('../services/jobStore');
@@ -20,15 +21,15 @@ router.get('/', (req, res) => {
 });
 
 /**
- * POST /jobs  (protégée)
+ * POST /jobs  (protected)
  * Body: { title, description, location?, contractType?, salaryMin?, salaryMax?, companyId? }
- * NOTE: pour démarrer, on accepte tout utilisateur connecté. Plus tard: auth(['recruiter','admin'])
+ * NOTE: for now, we accept all connected users. Later: auth(['recruiter','admin'])
  */
 router.post('/', auth(), (req, res) => {
     try {
         const { title, description, location, contractType, salaryRange, id_company, skills } = req.body || {};
         if (!title || !description) {
-            return res.status(400).json({ error: 'title et description sont requis' });
+            return res.status(400).json({ error: 'title and description are required' });
         }
 
         const job = createJob({
@@ -45,12 +46,12 @@ router.post('/', auth(), (req, res) => {
 
 /**
  * GET /jobs/:id
- * Détail + incrémente compteur de vues
+ * Detail + increment views counter
  */
 router.get('/:id', (req, res) => {
     try {
         const job = findById(req.params.id);
-        if (!job) return res.status(404).json({ error: 'Offre introuvable' });
+        if (!job) return res.status(404).json({ error: 'Job not found' });
         incrementViews(job.id);
         res.json({ data: job });
     } catch (error) {
@@ -66,12 +67,12 @@ router.get('/:id', (req, res) => {
 router.put('/:id', auth(), (req, res) => {
     try {
         const job = findById(req.params.id);
-        if (!job) return res.status(404).json({ error: 'Offre introuvable' });
+        if (!job) return res.status(404).json({ error: 'Job not found' });
 
         const isOwner = job.created_by === req.user.sub;
         const isAdmin = req.user.role === 'admin';
         if (!isOwner && !isAdmin) {
-            return res.status(403).json({ error: 'Vous ne pouvez pas modifier cette offre' });
+            return res.status(403).json({ error: 'You cannot modify this job' });
         }
 
         const updated = updateJob(job.id, req.body || {});
@@ -89,16 +90,16 @@ router.put('/:id', auth(), (req, res) => {
 router.delete('/:id', auth(), (req, res) => {
     try {
         const job = findById(req.params.id);
-        if (!job) return res.status(404).json({ error: 'Offre introuvable' });
+        if (!job) return res.status(404).json({ error: 'Job not found' });
 
         const isOwner = job.created_by === req.user.sub;
         const isAdmin = req.user.role === 'admin';
         if (!isOwner && !isAdmin) {
-            return res.status(403).json({ error: 'Vous ne pouvez pas supprimer cette offre' });
+            return res.status(403).json({ error: 'You cannot delete this job' });
         }
 
         const deleted = removeJob(job.id);
-        if (!deleted) return res.status(500).json({ error: 'Suppression impossible' });
+        if (!deleted) return res.status(500).json({ error: 'Deletion impossible' });
         return res.status(204).send(); // No Content
     } catch (error) {
         console.error('DELETE /jobs/:id error:', error);
@@ -106,4 +107,5 @@ router.delete('/:id', auth(), (req, res) => {
     }
 });
 
+// Export
 module.exports = router;

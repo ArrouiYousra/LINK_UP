@@ -1,3 +1,4 @@
+// api/src/routes/applications.routes.js
 const express = require('express');
 const { auth } = require('../middlewares/auth');
 const { 
@@ -12,7 +13,7 @@ const {
 const router = express.Router();
 
 /**
- * POST /applications (protégée)
+ * POST /applications (protected)
  * Body: { id_job_offer, status? }
  */
 router.post('/', auth(), (req, res) => {
@@ -20,7 +21,7 @@ router.post('/', auth(), (req, res) => {
         const { id_job_offer, status = 'pending' } = req.body || {};
         
         if (!id_job_offer) {
-            return res.status(400).json({ error: 'id_job_offer est requis' });
+            return res.status(400).json({ error: 'id_job_offer is required' });
         }
 
         const application = createApplication({
@@ -41,7 +42,7 @@ router.post('/', auth(), (req, res) => {
 });
 
 /**
- * GET /applications/my (protégée)
+ * GET /applications/my (protected)
  * Récupère les candidatures de l'utilisateur connecté
  */
 router.get('/my', auth(), (req, res) => {
@@ -55,7 +56,7 @@ router.get('/my', auth(), (req, res) => {
 });
 
 /**
- * GET /applications/job/:jobId (protégée)
+ * GET /applications/job/:jobId (protected)
  * Récupère les candidatures pour une offre d'emploi
  */
 router.get('/job/:jobId', auth(), (req, res) => {
@@ -69,7 +70,7 @@ router.get('/job/:jobId', auth(), (req, res) => {
 });
 
 /**
- * PUT /applications/:jobId/status (protégée)
+ * PUT /applications/:jobId/status (protected)
  * Body: { status }
  * Met à jour le statut d'une candidature
  */
@@ -78,19 +79,19 @@ router.put('/:jobId/status', auth(), (req, res) => {
         const { status } = req.body || {};
         
         if (!status) {
-            return res.status(400).json({ error: 'status est requis' });
+            return res.status(400).json({ error: 'status is required' });
         }
 
         const validStatuses = ['pending', 'accepted', 'rejected', 'interview', 'hired'];
         if (!validStatuses.includes(status)) {
             return res.status(400).json({ 
-                error: 'Statut invalide. Valeurs acceptées: ' + validStatuses.join(', ')
+                error: 'Invalid status. Accepted values: ' + validStatuses.join(', ')
             });
         }
 
         const updated = updateApplicationStatus(req.user.sub, req.params.jobId, status);
         if (!updated) {
-            return res.status(404).json({ error: 'Candidature introuvable' });
+            return res.status(404).json({ error: 'Application not found' });
         }
 
         res.json({ data: updated });
@@ -101,14 +102,14 @@ router.put('/:jobId/status', auth(), (req, res) => {
 });
 
 /**
- * DELETE /applications/:jobId (protégée)
+ * DELETE /applications/:jobId (protected)
  * Supprime une candidature
  */
 router.delete('/:jobId', auth(), (req, res) => {
     try {
         const deleted = removeApplication(req.user.sub, req.params.jobId);
         if (!deleted) {
-            return res.status(404).json({ error: 'Candidature introuvable' });
+            return res.status(404).json({ error: 'Application not found' });
         }
 
         res.status(204).send(); // No Content
@@ -119,8 +120,8 @@ router.delete('/:jobId', auth(), (req, res) => {
 });
 
 /**
- * GET /applications/stats (protégée - admin seulement)
- * Statistiques des candidatures
+* GET /applications/stats (protected - admin only)
+ * Statistics of applications
  */
 router.get('/stats', auth(['admin']), (req, res) => {
     try {
@@ -132,4 +133,5 @@ router.get('/stats', auth(['admin']), (req, res) => {
     }
 });
 
+// Export
 module.exports = router;

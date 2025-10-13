@@ -1,10 +1,13 @@
+// api/src/services/filterStore.js
 const { randomUUID } = require('crypto');
 
+// Filters
 const filters = [];
 // Format selon le schéma : { id_filter, filter_name }
 
+// Create filter
 function createFilter(filter_name) {
-    // Vérifier si le filtre existe déjà
+    // Check if the filter already exists
     const existing = filters.find(f => f.filter_name.toLowerCase() === filter_name.toLowerCase());
     if (existing) {
         return { error: 'Ce filtre existe déjà' };
@@ -18,29 +21,33 @@ function createFilter(filter_name) {
     return filter;
 }
 
+// Get all filters
 function getAllFilters() {
     return filters.sort((a, b) => a.filter_name.localeCompare(b.filter_name));
 }
 
+// Find filter by id
 function findById(id) {
     return filters.find(f => f.id_filter === id) || null;
 }
 
+// Find filter by name
 function findByName(name) {
     const searchName = String(name).toLowerCase();
     return filters.find(f => f.filter_name.toLowerCase() === searchName) || null;
 }
 
+// Update filter
 function updateFilter(id, newName) {
     const filter = findById(id);
     if (!filter) return null;
 
-    // Vérifier si le nouveau nom existe déjà
+    // Check if the new name already exists
     const existing = filters.find(f => 
         f.id_filter !== id && f.filter_name.toLowerCase() === newName.toLowerCase()
     );
     if (existing) {
-        return { error: 'Ce nom de filtre existe déjà' };
+        return { error: 'This filter name already exists' };
     }
 
     filter.filter_name = String(newName).trim();
@@ -48,6 +55,7 @@ function updateFilter(id, newName) {
     return filter;
 }
 
+// Remove filter
 function removeFilter(id) {
     const idx = filters.findIndex(f => f.id_filter === id);
     if (idx === -1) return false;
@@ -55,7 +63,7 @@ function removeFilter(id) {
     return true;
 }
 
-// Filtres prédéfinis pour une plateforme de recrutement
+// Create default filters
 function createDefaultFilters() {
     const defaultFilters = [
         'CDI', 'CDD', 'Stage', 'Freelance', 'Temps partiel', 'Temps plein',
@@ -74,9 +82,10 @@ function createDefaultFilters() {
     });
 }
 
-// Créer les filtres par défaut au chargement
+// Create default filters
 createDefaultFilters();
 
+// Export
 module.exports = { 
     createFilter, 
     getAllFilters, 

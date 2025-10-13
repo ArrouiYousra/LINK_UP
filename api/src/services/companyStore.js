@@ -1,17 +1,22 @@
+// api/src/services/companyStore.js
 const { randomUUID } = require('crypto');
 
+// Companies
 const companies = [];
 // Format selon le schéma : { id_company, name, description, website, created_at }
 
+// Find company by id
 function findById(id) {
     return companies.find(c => c.id_company === id) || null;
 }
 
+// Find company by name
 function findByName(name) {
     const searchName = String(name).trim().toLowerCase();
     return companies.find(c => c.name.toLowerCase() === searchName) || null;
 }
 
+// Create company
 function createCompany({ name, description, website = null }) {
     const company = {
         id_company: randomUUID(),
@@ -24,6 +29,7 @@ function createCompany({ name, description, website = null }) {
     return company;
 }
 
+// Update company
 function updateCompany(id, changes = {}) {
     const company = findById(id);
     if (!company) return null;
@@ -36,6 +42,7 @@ function updateCompany(id, changes = {}) {
     return company;
 }
 
+// Remove company
 function removeCompany(id) {
     const idx = companies.findIndex(c => c.id_company === id);
     if (idx === -1) return false;
@@ -43,6 +50,7 @@ function removeCompany(id) {
     return true;
 }
 
+// Get all companies
 function getAllCompanies({ page = 1, limit = 20, search = null } = {}) {
     page = Number(page) || 1;
     limit = Number(limit) || 20;
@@ -64,6 +72,7 @@ function getAllCompanies({ page = 1, limit = 20, search = null } = {}) {
     return { items, page, limit, total };
 }
 
+// Export
 module.exports = { 
     findById, 
     findByName, 

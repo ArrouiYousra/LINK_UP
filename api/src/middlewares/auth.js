@@ -1,5 +1,7 @@
+// api/src/middlewares/auth.js
 const jwt = require('jsonwebtoken');
 
+// Middleware pour vérifier le token
 function auth(allowedRoles = null) {
     return (req, res, next) => {
         const header = req.headers.authorization || '';
@@ -24,4 +26,5 @@ function auth(allowedRoles = null) {
     };
 }
 
+// Export du middleware
 module.exports = { auth };

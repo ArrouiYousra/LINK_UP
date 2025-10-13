@@ -1,3 +1,4 @@
+// api/src/routes/filters.routes.js
 const express = require('express');
 const { auth } = require('../middlewares/auth');
 const { 
@@ -13,7 +14,7 @@ const router = express.Router();
 
 /**
  * GET /filters
- * Récupère tous les filtres disponibles
+ * Get all filters available
  */
 router.get('/', (req, res) => {
     try {
@@ -27,13 +28,13 @@ router.get('/', (req, res) => {
 
 /**
  * GET /filters/:id
- * Récupère un filtre par son ID
+ * Get a filter by its ID
  */
 router.get('/:id', (req, res) => {
     try {
         const filter = findById(req.params.id);
         if (!filter) {
-            return res.status(404).json({ error: 'Filtre introuvable' });
+            return res.status(404).json({ error: 'Filter not found' });
         }
         res.json({ data: filter });
     } catch (error) {
@@ -43,7 +44,7 @@ router.get('/:id', (req, res) => {
 });
 
 /**
- * POST /filters (protégée - admin seulement)
+ * POST /filters (protected - admin only)
  * Body: { filter_name }
  */
 router.post('/', auth(['admin']), (req, res) => {
@@ -51,7 +52,7 @@ router.post('/', auth(['admin']), (req, res) => {
         const { filter_name } = req.body || {};
         
         if (!filter_name) {
-            return res.status(400).json({ error: 'filter_name est requis' });
+            return res.status(400).json({ error: 'filter_name is required' });
         }
 
         const filter = createFilter(filter_name);
@@ -67,7 +68,7 @@ router.post('/', auth(['admin']), (req, res) => {
 });
 
 /**
- * PUT /filters/:id (protégée - admin seulement)
+ * PUT /filters/:id (protected - admin only)
  * Body: { filter_name }
  */
 router.put('/:id', auth(['admin']), (req, res) => {
@@ -75,12 +76,12 @@ router.put('/:id', auth(['admin']), (req, res) => {
         const { filter_name } = req.body || {};
         
         if (!filter_name) {
-            return res.status(400).json({ error: 'filter_name est requis' });
+            return res.status(400).json({ error: 'filter_name is required' });
         }
 
         const updated = updateFilter(req.params.id, filter_name);
         if (!updated) {
-            return res.status(404).json({ error: 'Filtre introuvable' });
+            return res.status(404).json({ error: 'Filter not found' });
         }
 
         if (updated.error) {
@@ -95,13 +96,13 @@ router.put('/:id', auth(['admin']), (req, res) => {
 });
 
 /**
- * DELETE /filters/:id (protégée - admin seulement)
+ * DELETE /filters/:id (protected - admin only)
  */
 router.delete('/:id', auth(['admin']), (req, res) => {
     try {
         const deleted = removeFilter(req.params.id);
         if (!deleted) {
-            return res.status(404).json({ error: 'Filtre introuvable' });
+            return res.status(404).json({ error: 'Filter not found' });
         }
 
         res.status(204).send(); // No Content
@@ -111,4 +112,5 @@ router.delete('/:id', auth(['admin']), (req, res) => {
     }
 });
 
+// Export
 module.exports = router;

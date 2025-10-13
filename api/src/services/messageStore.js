@@ -1,8 +1,11 @@
+// api/src/services/messageStore.js
 const { randomUUID } = require('crypto');
 
+// Messages
 const messages = [];
 // Format selon le schéma : { id_message, content, send_at, id_receiver, id_sender }
 
+// Create message
 function createMessage({ id_sender, id_receiver, content }) {
     const message = {
         id_message: randomUUID(),
@@ -15,6 +18,7 @@ function createMessage({ id_sender, id_receiver, content }) {
     return message;
 }
 
+// Get messages between users
 function getMessagesBetweenUsers(id_user1, id_user2) {
     return messages
         .filter(m => 
@@ -24,12 +28,14 @@ function getMessagesBetweenUsers(id_user1, id_user2) {
         .sort((a, b) => new Date(a.send_at) - new Date(b.send_at));
 }
 
+// Get messages by user
 function getMessagesByUser(id_user) {
     return messages
         .filter(m => m.id_sender === id_user || m.id_receiver === id_user)
         .sort((a, b) => new Date(b.send_at) - new Date(a.send_at));
 }
 
+// Get conversations for user
 function getConversationsForUser(id_user) {
     const userMessages = messages.filter(m => 
         m.id_sender === id_user || m.id_receiver === id_user
@@ -63,6 +69,7 @@ function getConversationsForUser(id_user) {
     );
 }
 
+// Mark as read
 function markAsRead(id_message, id_user) {
     const message = messages.find(m => m.id_message === id_message);
     if (!message || message.id_receiver !== id_user) return null;
@@ -72,6 +79,7 @@ function markAsRead(id_message, id_user) {
     return message;
 }
 
+// Delete message
 function deleteMessage(id_message, id_user) {
     const message = messages.find(m => m.id_message === id_message);
     if (!message || (message.id_sender !== id_user && message.id_receiver !== id_user)) {
@@ -83,6 +91,7 @@ function deleteMessage(id_message, id_user) {
     return true;
 }
 
+// Export
 module.exports = { 
     createMessage, 
     getMessagesBetweenUsers, 
