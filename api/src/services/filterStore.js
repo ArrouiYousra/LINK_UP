@@ -1,87 +1,144 @@
-const { randomUUID } = require('crypto');
+import { randomUUID } from "crypto";
+import pool from "../database/db.js";
 
-const filters = [];
 // Format selon le schéma : { id_filter, filter_name }
 
-function createFilter(filter_name) {
-    // Vérifier si le filtre existe déjà
-    const existing = filters.find(f => f.filter_name.toLowerCase() === filter_name.toLowerCase());
-    if (existing) {
-        return { error: 'Ce filtre existe déjà' };
-    }
+async function createFilter(filter_name) {
+	try {
+		// Vérifier si le filtre existe déjà
+		const existing = await findByName(filter_name);
+		if (existing) {
+			return { error: "Ce filtre existe déjà" };
+		}
 
-    const filter = {
-        id_filter: randomUUID(),
-        filter_name: String(filter_name).trim(),
-    };
-    filters.push(filter);
-    return filter;
+		const { rows } = await pool.query(
+			`INSERT INTO filter (id_filter, filter_name)
+             VALUES ($1, $2)
+             RETURNING *`,
+			[randomUUID(), String(filter_name).trim()]
+		);
+
+		return rows[0];
+	} catch (err) {
+		console.error("createFilter error:", err);
+		throw err;
+	}
 }
 
-function getAllFilters() {
-    return filters.sort((a, b) => a.filter_name.localeCompare(b.filter_name));
+async function getAllFilters() {
+	try {
+		const { rows } = await pool.query(
+			`SELECT * FROM filter 
+             ORDER BY filter_name ASC`
+		);
+		return rows;
+	} catch (err) {
+		console.error("getAllFilters error:", err);
+		throw err;
+	}
 }
 
-function findById(id) {
-    return filters.find(f => f.id_filter === id) || null;
+async function findById(id) {
+	try {
+		const { rows } = await pool.query("SELECT * FROM filter WHERE id_filter = $1", [id]);
+		return rows[0] || null;
+	} catch (err) {
+		console.error("findById error:", err);
+		throw err;
+	}
 }
 
-function findByName(name) {
-    const searchName = String(name).toLowerCase();
-    return filters.find(f => f.filter_name.toLowerCase() === searchName) || null;
+async function findByName(name) {
+	try {
+		const searchName = String(name).toLowerCase();
+		const { rows } = await pool.query("SELECT * FROM filter WHERE LOWER(filter_name) = $1", [searchName]);
+		return rows[0] || null;
+	} catch (err) {
+		console.error("findByName error:", err);
+		throw err;
+	}
 }
 
-function updateFilter(id, newName) {
-    const filter = findById(id);
-    if (!filter) return null;
+async function updateFilter(id, newName) {
+	try {
+		const filter = await findById(id);
+		if (!filter) return null;
 
-    // Vérifier si le nouveau nom existe déjà
-    const existing = filters.find(f => 
-        f.id_filter !== id && f.filter_name.toLowerCase() === newName.toLowerCase()
-    );
-    if (existing) {
-        return { error: 'Ce nom de filtre existe déjà' };
-    }
+		// Vérifier si le nouveau nom existe déjà
+		const existing = await findByName(newName);
+		if (existing && existing.id_filter !== id) {
+			return { error: "Ce nom de filtre existe déjà" };
+		}
 
-    filter.filter_name = String(newName).trim();
-    filter.updated_at = new Date().toISOString();
-    return filter;
+		const { rows } = await pool.query(
+			`UPDATE filter
+            SET filter_name = $1,
+            updated_at = NOW()
+            WHERE id_filter = $2
+             RETURNING *`,
+			[String(newName).trim(), id]
+		);
+
+		return rows[0];
+	} catch (err) {
+		console.error("updateFilter error:", err);
+		throw err;
+	}
 }
 
-function removeFilter(id) {
-    const idx = filters.findIndex(f => f.id_filter === id);
-    if (idx === -1) return false;
-    filters.splice(idx, 1);
-    return true;
+async function removeFilter(id) {
+	try {
+		const { rowCount } = await pool.query("DELETE FROM filter WHERE id_filter = $1", [id]);
+		return rowCount > 0;
+	} catch (err) {
+		console.error("removeFilter error:", err);
+		throw err;
+	}
 }
 
 // Filtres prédéfinis pour une plateforme de recrutement
-function createDefaultFilters() {
-    const defaultFilters = [
-        'CDI', 'CDD', 'Stage', 'Freelance', 'Temps partiel', 'Temps plein',
-        'Remote', 'Présentiel', 'Hybride',
-        'Débutant', 'Intermédiaire', 'Senior', 'Expert',
-        'Tech', 'Marketing', 'Ventes', 'RH', 'Finance', 'Design',
-        'Paris', 'Lyon', 'Marseille', 'Toulouse', 'Nantes', 'Lille',
-        '0-2 ans', '2-5 ans', '5-10 ans', '10+ ans'
-    ];
+async function createDefaultFilters() {
+	const defaultFilters = [
+		"CDI",
+		"CDD",
+		"Stage",
+		"Freelance",
+		"Temps partiel",
+		"Temps plein",
+		"Remote",
+		"Présentiel",
+		"Hybride",
+		"Débutant",
+		"Intermédiaire",
+		"Senior",
+		"Expert",
+		"Tech",
+		"Marketing",
+		"Ventes",
+		"RH",
+		"Finance",
+		"Design",
+		"Paris",
+		"Lyon",
+		"Marseille",
+		"Toulouse",
+		"Nantes",
+		"Lille",
+		"0-2 ans",
+		"2-5 ans",
+		"5-10 ans",
+		"10+ ans",
+	];
 
-    defaultFilters.forEach(filterName => {
-        const existing = findByName(filterName);
-        if (!existing) {
-            createFilter(filterName);
-        }
-    });
+	for (const filterName of defaultFilters) {
+		const existing = await findByName(filterName);
+		if (!existing) {
+			await createFilter(filterName);
+		}
+	}
 }
 
 // Créer les filtres par défaut au chargement
-createDefaultFilters();
+await createDefaultFilters();
 
-module.exports = { 
-    createFilter, 
-    getAllFilters, 
-    findById, 
-    findByName, 
-    updateFilter, 
-    removeFilter 
-};
+export { createFilter, getAllFilters, findById, findByName, updateFilter, removeFilter };

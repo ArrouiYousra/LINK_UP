@@ -1,13 +1,13 @@
-const express = require('express');
-const { auth } = require('../middlewares/auth');
-const { 
-    createMessage, 
-    getMessagesBetweenUsers, 
-    getMessagesByUser, 
-    getConversationsForUser,
-    markAsRead,
-    deleteMessage
-} = require('../services/messageStore');
+import express from "express";
+import { auth } from "../middlewares/auth.js";
+import {
+	createMessage,
+	getMessagesBetweenUsers,
+	getMessagesByUser,
+	getConversationsForUser,
+	markAsRead,
+	deleteMessage,
+} from "../services/messageStore.js";
 
 const router = express.Router();
 
@@ -15,93 +15,93 @@ const router = express.Router();
  * POST /messages (protégée)
  * Body: { id_receiver, content }
  */
-router.post('/', auth(), (req, res) => {
-    try {
-        const { id_receiver, content } = req.body || {};
-        
-        if (!id_receiver || !content) {
-            return res.status(400).json({ error: 'id_receiver et content sont requis' });
-        }
+router.post("/", auth(), (req, res) => {
+	try {
+		const { id_receiver, content } = req.body || {};
 
-        if (id_receiver === req.user.sub) {
-            return res.status(400).json({ error: 'Vous ne pouvez pas vous envoyer un message à vous-même' });
-        }
+		if (!id_receiver || !content) {
+			return res.status(400).json({ error: "id_receiver et content sont requis" });
+		}
 
-        const message = createMessage({
-            id_sender: req.user.sub,
-            id_receiver,
-            content
-        });
+		if (id_receiver === req.user.sub) {
+			return res.status(400).json({ error: "Vous ne pouvez pas vous envoyer un message à vous-même" });
+		}
 
-        res.status(201).json({ data: message });
-    } catch (error) {
-        console.error('POST /messages error:', error);
-        res.status(500).json({ error: 'Erreur serveur' });
-    }
+		const message = createMessage({
+			id_sender: req.user.sub,
+			id_receiver,
+			content,
+		});
+
+		res.status(201).json({ data: message });
+	} catch (error) {
+		console.error("POST /messages error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
 });
 
 /**
  * GET /messages/conversations (protégée)
  * Récupère les conversations de l'utilisateur connecté
  */
-router.get('/conversations', auth(), (req, res) => {
-    try {
-        const conversations = getConversationsForUser(req.user.sub);
-        res.json({ data: conversations });
-    } catch (error) {
-        console.error('GET /messages/conversations error:', error);
-        res.status(500).json({ error: 'Erreur serveur' });
-    }
+router.get("/conversations", auth(), (req, res) => {
+	try {
+		const conversations = getConversationsForUser(req.user.sub);
+		res.json({ data: conversations });
+	} catch (error) {
+		console.error("GET /messages/conversations error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
 });
 
 /**
  * GET /messages/:userId (protégée)
  * Récupère les messages entre l'utilisateur connecté et un autre utilisateur
  */
-router.get('/:userId', auth(), (req, res) => {
-    try {
-        const messages = getMessagesBetweenUsers(req.user.sub, req.params.userId);
-        res.json({ data: messages });
-    } catch (error) {
-        console.error('GET /messages/:userId error:', error);
-        res.status(500).json({ error: 'Erreur serveur' });
-    }
+router.get("/:userId", auth(), (req, res) => {
+	try {
+		const messages = getMessagesBetweenUsers(req.user.sub, req.params.userId);
+		res.json({ data: messages });
+	} catch (error) {
+		console.error("GET /messages/:userId error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
 });
 
 /**
  * PUT /messages/:messageId/read (protégée)
  * Marque un message comme lu
  */
-router.put('/:messageId/read', auth(), (req, res) => {
-    try {
-        const message = markAsRead(req.params.messageId, req.user.sub);
-        if (!message) {
-            return res.status(404).json({ error: 'Message introuvable ou non autorisé' });
-        }
+router.put("/:messageId/read", auth(), (req, res) => {
+	try {
+		const message = markAsRead(req.params.messageId, req.user.sub);
+		if (!message) {
+			return res.status(404).json({ error: "Message introuvable ou non autorisé" });
+		}
 
-        res.json({ data: message });
-    } catch (error) {
-        console.error('PUT /messages/:messageId/read error:', error);
-        res.status(500).json({ error: 'Erreur serveur' });
-    }
+		res.json({ data: message });
+	} catch (error) {
+		console.error("PUT /messages/:messageId/read error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
 });
 
 /**
  * DELETE /messages/:messageId (protégée)
  * Supprime un message
  */
-router.delete('/:messageId', auth(), (req, res) => {
-    try {
-        const deleted = deleteMessage(req.params.messageId, req.user.sub);
-        if (!deleted) {
-            return res.status(404).json({ error: 'Message introuvable ou non autorisé' });
-        }
+router.delete("/:messageId", auth(), (req, res) => {
+	try {
+		const deleted = deleteMessage(req.params.messageId, req.user.sub);
+		if (!deleted) {
+			return res.status(404).json({ error: "Message introuvable ou non autorisé" });
+		}
 
-        res.status(204).send(); // No Content
-    } catch (error) {
-        console.error('DELETE /messages/:messageId error:', error);
-        res.status(500).json({ error: 'Erreur serveur' });
-    }
+		res.status(204).send(); // No Content
+	} catch (error) {
+		console.error("DELETE /messages/:messageId error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
 });
 
-module.exports = router;
+export default router;

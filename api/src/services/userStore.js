@@ -1,54 +1,106 @@
-const { randomUUID } = require('crypto');
+import pool from "../database/db.js";
+import bcrypt from "bcryptjs";
 
-const users = []; 
-// Format adapté au nouveau schéma : { id_user, firstname, lastname, email, password_hash, role, created_at, gender }
-
-function findByEmail(email) {
-    const e = email.trim().toLowerCase();
-    return users.find(u => u.email === e) || null;
+// Find user by email
+async function findByEmail(email) {
+	const e = email.trim().toLowerCase();
+	console.log("[findByEmail] checking:", e);
+	const query = "SELECT * FROM user_ WHERE email = $1";
+	const result = await pool.query(query, [e]);
+	console.log("[findByEmail] found:", result.rows);
+	return result.rows[0] || null;
 }
 
-function findById(id) {
-    return users.find(u => u.id_user === id) || null;
+// Find user by id
+async function findById(id) {
+	const query = "SELECT * FROM user_ WHERE id_user = $1";
+	const result = await pool.query(query, [id]);
+	return result.rows[0] || null;
 }
 
-function createUser({ email, password_hash, firstname, lastname, role = 'user', gender = null }) {
-    const user = {
-        id_user: randomUUID(),
-        firstname: firstname || '',
-        lastname: lastname || '',
-        email: email.trim().toLowerCase(),
-        password_hash,
-        role,
-        gender,
-        created_at: new Date().toISOString(),
-    };
-    users.push(user);
-    return user;
+// Create user
+async function createUser({ email, password_hash, firstname, lastname, role = "user", gender = null }) {
+	const query = `
+        INSERT INTO user_ (firstname, lastname, email, password, role, gender, created_at, birth_date, phone)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        RETURNING *
+    `;
+	const values = [
+		firstname || "",
+		lastname || "",
+		email.trim().toLowerCase(),
+		password_hash,
+		role,
+		gender,
+		new Date().toISOString(),
+		"1990-01-01", // Valeur par défaut pour birth_date
+		"0000000000", // Valeur par défaut pour phone
+	];
+	const result = await pool.query(query, values);
+	return result.rows[0];
 }
 
-// Créer un admin par défaut au démarrage
-function createDefaultAdmin() {
-    const adminExists = users.find(u => u.role === 'admin');
-    if (!adminExists) {
-        const admin = createUser({
-            email: 'admin@example.com',
-            password_hash: require('bcryptjs').hashSync('admin123', 10),
-            firstname: 'Admin',
-            lastname: 'User',
-            role: 'admin'
-        });
-        console.log('👤 Admin créé:', admin.email, 'Mot de passe: admin123');
-        return admin;
-    }
-    return adminExists;
+// Create default admin
+async function createDefaultAdmin() {
+	const query = "SELECT * FROM user_ WHERE role = $1";
+	const result = await pool.query(query, ["admin"]);
+	const adminExists = result.rows[0];
+
+	if (!adminExists) {
+		const admin = await createUser({
+			email: "admin@example.com",
+			password_hash: bcrypt.hashSync("admin123", 10),
+			firstname: "Admin",
+			lastname: "User",
+			role: "admin",
+		});
+		console.log("👤 Admin créé:", admin.email, "Mot de passe: admin123");
+		return admin;
+	}
+	return adminExists;
 }
 
-// Créer l'admin au chargement du module
-createDefaultAdmin();
+// Create default admin
+createDefaultAdmin().catch(console.error);
 
-function getAllUsers() {
-    return users;
+// Get all users
+async function getAllUsers() {
+	const query = "SELECT * FROM user_ ORDER BY created_at DESC";
+	const result = await pool.query(query);
+	return result.rows;
 }
 
-module.exports = { findByEmail, findById, createUser, getAllUsers };
+// Update user
+async function updateUser(id, updateData) {
+	const allowedFields = ["firstname", "lastname", "email", "gender", "role"];
+	const updates = [];
+	const values = [];
+	let paramCount = 1;
+
+	// Construire dynamiquement la requête UPDATE
+	Object.keys(updateData).forEach((key) => {
+		if (allowedFields.includes(key) && updateData[key] !== undefined) {
+			updates.push(`${key} = $${paramCount}`);
+			values.push(updateData[key]);
+			paramCount++;
+		}
+	});
+
+	if (updates.length === 0) return null;
+
+	values.push(id); // ID en dernier paramètre
+	const query = `UPDATE user_ SET ${updates.join(", ")} WHERE id_user = $${paramCount} RETURNING *`;
+
+	const result = await pool.query(query, values);
+	return result.rows[0] || null;
+}
+
+// Delete user
+async function deleteUser(id) {
+	const query = "DELETE FROM user_ WHERE id_user = $1";
+	const result = await pool.query(query, [id]);
+	return result.rowCount > 0;
+}
+
+// Export
+export { findByEmail, findById, createUser, getAllUsers, updateUser, deleteUser };
