@@ -1,4 +1,3 @@
-import { randomUUID } from "crypto";
 import pool from "../database/db.js";
 
 // Format selon le schéma : { id_filter, filter_name }
@@ -11,11 +10,12 @@ async function createFilter(filter_name) {
 			return { error: "Ce filtre existe déjà" };
 		}
 
+		// Table SQL fournie : filter_ (avec COUNTER Id_filter)
 		const { rows } = await pool.query(
-			`INSERT INTO filter (id_filter, filter_name)
-             VALUES ($1, $2)
-             RETURNING *`,
-			[randomUUID(), String(filter_name).trim()]
+			`INSERT INTO filter_ (filter_name)
+			VALUES ($1)
+			RETURNING *`,
+			[String(filter_name).trim()]
 		);
 
 		return rows[0];
@@ -28,8 +28,8 @@ async function createFilter(filter_name) {
 async function getAllFilters() {
 	try {
 		const { rows } = await pool.query(
-			`SELECT * FROM filter 
-             ORDER BY filter_name ASC`
+			`SELECT * FROM filter_
+				ORDER BY filter_name ASC`
 		);
 		return rows;
 	} catch (err) {
@@ -40,7 +40,7 @@ async function getAllFilters() {
 
 async function findById(id) {
 	try {
-		const { rows } = await pool.query("SELECT * FROM filter WHERE id_filter = $1", [id]);
+		const { rows } = await pool.query("SELECT * FROM filter_ WHERE id_filter = $1", [id]);
 		return rows[0] || null;
 	} catch (err) {
 		console.error("findById error:", err);
@@ -51,7 +51,7 @@ async function findById(id) {
 async function findByName(name) {
 	try {
 		const searchName = String(name).toLowerCase();
-		const { rows } = await pool.query("SELECT * FROM filter WHERE LOWER(filter_name) = $1", [searchName]);
+		const { rows } = await pool.query("SELECT * FROM filter_ WHERE LOWER(filter_name) = $1", [searchName]);
 		return rows[0] || null;
 	} catch (err) {
 		console.error("findByName error:", err);
@@ -71,11 +71,11 @@ async function updateFilter(id, newName) {
 		}
 
 		const { rows } = await pool.query(
-			`UPDATE filter
-            SET filter_name = $1,
-            updated_at = NOW()
-            WHERE id_filter = $2
-             RETURNING *`,
+			`UPDATE filter_
+				SET filter_name = $1,
+				updated_at = NOW()
+				WHERE id_filter = $2
+				RETURNING *`,
 			[String(newName).trim(), id]
 		);
 
@@ -88,7 +88,7 @@ async function updateFilter(id, newName) {
 
 async function removeFilter(id) {
 	try {
-		const { rowCount } = await pool.query("DELETE FROM filter WHERE id_filter = $1", [id]);
+		const { rowCount } = await pool.query("DELETE FROM filter_ WHERE id_filter = $1", [id]);
 		return rowCount > 0;
 	} catch (err) {
 		console.error("removeFilter error:", err);
@@ -130,15 +130,29 @@ async function createDefaultFilters() {
 		"10+ ans",
 	];
 
-	for (const filterName of defaultFilters) {
-		const existing = await findByName(filterName);
-		if (!existing) {
-			await createFilter(filterName);
+	try {
+		// Vérifier si la table filter_ existe dans la base
+		const { rows: tableRows } = await pool.query(`SELECT to_regclass('public.filter_') as exists_table`);
+		if (!tableRows || !tableRows[0] || !tableRows[0].exists_table) {
+			console.info("Table filter_ inexistante — seed des filtres ignoré");
+			return;
 		}
+
+		for (const filterName of defaultFilters) {
+			const existing = await findByName(filterName);
+			if (!existing) {
+				await createFilter(filterName);
+			}
+		}
+	} catch (err) {
+		console.error("createDefaultFilters error (during check/seed):", err);
+		throw err;
 	}
 }
 
-// Créer les filtres par défaut au chargement
-await createDefaultFilters();
-
-export { createFilter, getAllFilters, findById, findByName, updateFilter, removeFilter };
+// Note: createDefaultFilters() is intentionally NOT called automatically here.
+// Calling it at module import time would force a DB connection during server
+// startup and cause noisy errors (ENETUNREACH, etc.) when the DB is not yet
+// available. Keep the function exported so a bootstrap script or manual step
+// can run the seed explicitly when the DB is ready.
+export { createFilter, getAllFilters, findById, findByName, updateFilter, removeFilter, createDefaultFilters };

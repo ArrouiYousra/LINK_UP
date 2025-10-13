@@ -8,9 +8,9 @@ const router = express.Router();
  * GET /filters
  * Récupère tous les filtres disponibles
  */
-router.get("/", (req, res) => {
+router.get("/", async (req, res) => {
 	try {
-		const filters = getAllFilters();
+		const filters = await getAllFilters();
 		res.json({ data: filters });
 	} catch (error) {
 		console.error("GET /filters error:", error);
@@ -22,9 +22,9 @@ router.get("/", (req, res) => {
  * GET /filters/:id
  * Récupère un filtre par son ID
  */
-router.get("/:id", (req, res) => {
+router.get("/:id", async (req, res) => {
 	try {
-		const filter = findById(req.params.id);
+		const filter = await findById(req.params.id);
 		if (!filter) {
 			return res.status(404).json({ error: "Filtre introuvable" });
 		}
@@ -39,7 +39,7 @@ router.get("/:id", (req, res) => {
  * POST /filters (protégée - admin seulement)
  * Body: { filter_name }
  */
-router.post("/", auth(["admin"]), (req, res) => {
+router.post("/", auth(["admin"]), async (req, res) => {
 	try {
 		const { filter_name } = req.body || {};
 
@@ -47,7 +47,7 @@ router.post("/", auth(["admin"]), (req, res) => {
 			return res.status(400).json({ error: "filter_name est requis" });
 		}
 
-		const filter = createFilter(filter_name);
+		const filter = await createFilter(filter_name);
 		if (filter.error) {
 			return res.status(409).json({ error: filter.error });
 		}
@@ -63,7 +63,7 @@ router.post("/", auth(["admin"]), (req, res) => {
  * PUT /filters/:id (protégée - admin seulement)
  * Body: { filter_name }
  */
-router.put("/:id", auth(["admin"]), (req, res) => {
+router.put("/:id", auth(["admin"]), async (req, res) => {
 	try {
 		const { filter_name } = req.body || {};
 
@@ -71,7 +71,7 @@ router.put("/:id", auth(["admin"]), (req, res) => {
 			return res.status(400).json({ error: "filter_name est requis" });
 		}
 
-		const updated = updateFilter(req.params.id, filter_name);
+		const updated = await updateFilter(req.params.id, filter_name);
 		if (!updated) {
 			return res.status(404).json({ error: "Filtre introuvable" });
 		}
@@ -90,9 +90,9 @@ router.put("/:id", auth(["admin"]), (req, res) => {
 /**
  * DELETE /filters/:id (protégée - admin seulement)
  */
-router.delete("/:id", auth(["admin"]), (req, res) => {
+router.delete("/:id", auth(["admin"]), async (req, res) => {
 	try {
-		const deleted = removeFilter(req.params.id);
+		const deleted = await removeFilter(req.params.id);
 		if (!deleted) {
 			return res.status(404).json({ error: "Filtre introuvable" });
 		}

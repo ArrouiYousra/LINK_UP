@@ -36,7 +36,7 @@ router.get("/dashboard", async (req, res) => {
  * GET /admin/users
  * Liste tous les utilisateurs (avec pagination)
  */
-router.get("/users", (req, res) => {
+router.get("/users", async (req, res) => {
 	try {
 		const { page = 1, limit = 20, search = null } = req.query;
 
@@ -60,10 +60,10 @@ router.get("/users", (req, res) => {
  * GET /admin/companies
  * Liste toutes les entreprises
  */
-router.get("/companies", (req, res) => {
+router.get("/companies", async (req, res) => {
 	try {
 		const { page = 1, limit = 20, search = null } = req.query;
-		const result = getAllCompanies({ page, limit, search });
+		const result = await getAllCompanies({ page, limit, search });
 		res.json({ data: result });
 	} catch (error) {
 		console.error("GET /admin/companies error:", error);
@@ -75,10 +75,10 @@ router.get("/companies", (req, res) => {
  * GET /admin/jobs
  * Liste toutes les offres d'emploi
  */
-router.get("/jobs", (req, res) => {
+router.get("/jobs", async (req, res) => {
 	try {
 		const { page = 1, limit = 20, q, location, contractType } = req.query;
-		const result = searchJobs({ q, location, contractType, page, limit });
+		const result = await searchJobs({ q, location, contractType, page, limit });
 		res.json({ data: result });
 	} catch (error) {
 		console.error("GET /admin/jobs error:", error);
@@ -90,9 +90,9 @@ router.get("/jobs", (req, res) => {
  * GET /admin/filters
  * Liste tous les filtres
  */
-router.get("/filters", (req, res) => {
+router.get("/filters", async (req, res) => {
 	try {
-		const filters = getAllFilters();
+		const filters = await getAllFilters();
 		res.json({ data: filters });
 	} catch (error) {
 		console.error("GET /admin/filters error:", error);
@@ -104,12 +104,12 @@ router.get("/filters", (req, res) => {
  * POST /admin/users/:userId/ban
  * Bannir un utilisateur
  */
-router.post("/users/:userId/ban", (req, res) => {
+router.post("/users/:userId/ban", async (req, res) => {
 	try {
 		const { userId } = req.params;
 		const { reason, duration } = req.body || {};
 
-		const user = findById(userId);
+		const user = await findById(userId);
 		if (!user) {
 			return res.status(404).json({ error: "Utilisateur introuvable" });
 		}

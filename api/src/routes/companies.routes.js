@@ -11,10 +11,10 @@ const router = express.Router();
  * GET /companies
  * Query: page, limit, search
  */
-router.get("/", (req, res) => {
+router.get("/", async (req, res) => {
 	try {
 		const { page, limit, search } = req.query;
-		const result = getAllCompanies({ page, limit, search });
+		const result = await getAllCompanies({ page, limit, search });
 		res.json(result);
 	} catch (error) {
 		console.error("GET /companies error:", error);
@@ -25,9 +25,9 @@ router.get("/", (req, res) => {
 /**
  * GET /companies/:id
  */
-router.get("/:id", (req, res) => {
+router.get("/:id", async (req, res) => {
 	try {
-		const company = findById(req.params.id);
+		const company = await findById(req.params.id);
 		if (!company) {
 			return res.status(404).json({ error: "Entreprise introuvable" });
 		}
@@ -42,7 +42,7 @@ router.get("/:id", (req, res) => {
  * POST /companies (protégée)
  * Body: { name, description, website? }
  */
-router.post("/", auth(), (req, res) => {
+router.post("/", auth(), async (req, res) => {
 	try {
 		const { name, description, website } = req.body || {};
 
@@ -51,12 +51,12 @@ router.post("/", auth(), (req, res) => {
 		}
 
 		// Vérifier si l'entreprise existe déjà
-		const existing = findByName(name);
+		const existing = await findByName(name);
 		if (existing) {
 			return res.status(409).json({ error: "Cette entreprise existe déjà" });
 		}
 
-		const company = createCompany({ name, description, website });
+		const company = await createCompany({ name, description, website });
 		res.status(201).json({ data: company });
 	} catch (error) {
 		console.error("POST /companies error:", error);
@@ -68,16 +68,16 @@ router.post("/", auth(), (req, res) => {
  * PUT /companies/:id (protégée)
  * Body: { name?, description?, website? }
  */
-router.put("/:id", auth(), (req, res) => {
+router.put("/:id", auth(), async (req, res) => {
 	try {
-		const company = findById(req.params.id);
+		const company = await findById(req.params.id);
 		if (!company) {
 			return res.status(404).json({ error: "Entreprise introuvable" });
 		}
 
 		// Vérifier si l'utilisateur peut modifier (admin ou propriétaire)
 		// Pour l'instant, on accepte tous les utilisateurs connectés
-		const updated = updateCompany(req.params.id, req.body || {});
+		const updated = await updateCompany(req.params.id, req.body || {});
 		if (updated && updated.error) {
 			return res.status(409).json({ error: updated.error });
 		}
@@ -92,14 +92,14 @@ router.put("/:id", auth(), (req, res) => {
 /**
  * DELETE /companies/:id (protégée - admin seulement)
  */
-router.delete("/:id", auth(["admin"]), (req, res) => {
+router.delete("/:id", auth(["admin"]), async (req, res) => {
 	try {
-		const company = findById(req.params.id);
+		const company = await findById(req.params.id);
 		if (!company) {
 			return res.status(404).json({ error: "Entreprise introuvable" });
 		}
 
-		const deleted = removeCompany(req.params.id);
+		const deleted = await removeCompany(req.params.id);
 		if (!deleted) {
 			return res.status(500).json({ error: "Suppression impossible" });
 		}

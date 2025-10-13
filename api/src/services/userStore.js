@@ -5,7 +5,19 @@ import bcrypt from "bcryptjs";
 async function findByEmail(email) {
 	const e = email.trim().toLowerCase();
 	console.log("[findByEmail] checking:", e);
-	const query = "SELECT * FROM user_ WHERE email = $1";
+	// Alias password column as password_hash to keep API consistent
+	const query = `SELECT
+		id_user,
+		firstname,
+		lastname,
+		email,
+		password AS password_hash,
+		role,
+		created_at,
+		birth_date,
+		phone
+		FROM user_
+		WHERE email = $1`;
 	const result = await pool.query(query, [e]);
 	console.log("[findByEmail] found:", result.rows);
 	return result.rows[0] || null;
@@ -13,29 +25,20 @@ async function findByEmail(email) {
 
 // Find user by id
 async function findById(id) {
-	const query = "SELECT * FROM user_ WHERE id_user = $1";
+	const query = `SELECT id_user, firstname, lastname, email, password AS password_hash, role, created_at, birth_date, phone FROM user_ WHERE id_user = $1`;
 	const result = await pool.query(query, [id]);
 	return result.rows[0] || null;
 }
 
 // Create user
-async function createUser({ email, password_hash, firstname, lastname, role = "user", gender = null }) {
+async function createUser({ email, password_hash, firstname, lastname, role = "user", birth_date, phone }) {
+	// Note: DB column is 'password' and 'birth_date' (typo in SQL schema). We alias password -> password_hash
 	const query = `
-        INSERT INTO user_ (firstname, lastname, email, password, role, gender, created_at, birth_date, phone)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-        RETURNING *
-    `;
-	const values = [
-		firstname || "",
-		lastname || "",
-		email.trim().toLowerCase(),
-		password_hash,
-		role,
-		gender,
-		new Date().toISOString(),
-		"1990-01-01", // Valeur par défaut pour birth_date
-		"0000000000", // Valeur par défaut pour phone
-	];
+	INSERT INTO user_ (firstname, lastname, email, password, role, created_at, birth_date, phone)
+	VALUES ($1, $2, $3, $4, $5, NOW(), $6, $7)
+	RETURNING id_user, firstname, lastname, email, password AS password_hash, role, created_at, birth_date, phone
+	`;
+	const values = [firstname || "", lastname || "", email.trim().toLowerCase(), password_hash, role, birth_date, phone];
 	const result = await pool.query(query, values);
 	return result.rows[0];
 }
@@ -47,9 +50,10 @@ async function createDefaultAdmin() {
 	const adminExists = result.rows[0];
 
 	if (!adminExists) {
+		const hashed = await bcrypt.hash("admin123", 10);
 		const admin = await createUser({
 			email: "admin@example.com",
-			password_hash: bcrypt.hashSync("admin123", 10),
+			password_hash: hashed,
 			firstname: "Admin",
 			lastname: "User",
 			role: "admin",
@@ -60,8 +64,10 @@ async function createDefaultAdmin() {
 	return adminExists;
 }
 
-// Create default admin
-createDefaultAdmin().catch(console.error);
+// NOTE: we do NOT call createDefaultAdmin() at module load anymore because
+// that will attempt DB queries during import and can crash the server if the
+// database is unreachable at startup. Call createDefaultAdmin() manually from
+// a maintenance script or during a controlled bootstrap step.
 
 // Get all users
 async function getAllUsers() {
@@ -72,7 +78,7 @@ async function getAllUsers() {
 
 // Update user
 async function updateUser(id, updateData) {
-	const allowedFields = ["firstname", "lastname", "email", "gender", "role"];
+	const allowedFields = ["firstname", "lastname", "email", "role"];
 	const updates = [];
 	const values = [];
 	let paramCount = 1;

@@ -3,11 +3,12 @@ import pool from "../database/db.js";
 
 async function createMessage({ id_sender, id_receiver, content }) {
 	try {
+		// La table message utilise Id_message COUNTER, on laisse la DB générer l'ID
 		const { rows } = await pool.query(
-			`INSERT INTO message (id_message, content, send_at, id_sender, id_receiver)
-            VALUES ($1, $2, NOW(), $3, $4)
-             RETURNING *`,
-			[randomUUID(), String(content).trim(), id_sender, id_receiver]
+			`INSERT INTO message (content, send_at, id_sender, id_receiver)
+			VALUES ($1, NOW(), $2, $3)
+			RETURNING *`,
+			[String(content).trim(), id_sender, id_receiver]
 		);
 		return rows[0];
 	} catch (err) {

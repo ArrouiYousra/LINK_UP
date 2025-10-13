@@ -8,36 +8,65 @@ function numOrNull(v) {
 }
 
 // Create job
-async function createJob({ id_company, title, description, location, contractType, salaryMin, salaryMax, salaryRange, createdBy, skills }) {
+async function createJob({
+	title,
+	description,
+	location,
+	contract_type,
+	salary_min,
+	salary_max,
+	salary,
+	remote,
+	experience,
+	industry,
+	contract_duration,
+	working_time,
+	formation_required,
+	id_company,
+}) {
 	// On accepte salaryRange OU (salaryMin + salaryMax)
-	const min = salaryRange !== undefined ? numOrNull(salaryRange) : numOrNull(salaryMin);
-	const max = salaryRange !== undefined ? numOrNull(salaryRange) : numOrNull(salaryMax);
+	const min = salary !== undefined ? numOrNull(salaryRange) : numOrNull(salary_min);
+	const max = salary !== undefined ? numOrNull(salaryRange) : numOrNull(salary_max);
 
-	const id = randomUUID();
 	const query = `
-        INSERT INTO job_offer (id_job_offer, title, description, location, contract_type, published_at, id_company)
-        VALUES ($1, $2, $3, $4, $5, $6, $7)
+        INSERT INTO job_offer (	title,
+		description,
+		location,
+		contract_type,
+		salary_min,
+		salary_max,
+		salary,
+		remote,
+		experience,
+		industry,
+		contract_duration,
+		working_time,
+		formation_required,
+		id_company)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
         RETURNING *
     `;
+
 	const values = [
-		id,
-		String(title).trim(),
-		String(description).trim(),
-		location ? String(location).trim() : null,
-		contractType ? String(contractType).trim() : null,
-		new Date().toISOString(),
-		id_company || null,
+		title,
+		description,
+		location,
+		contract_type,
+		min,
+		max,
+		salary,
+		remote,
+		experience,
+		industry,
+		contract_duration,
+		working_time,
+		formation_required,
+		id_company,
 	];
 
+	// Exécute la requête
 	const result = await pool.query(query, values);
 	const job = result.rows[0];
-
-	// Ajouter les champs supplémentaires pour la compatibilité
-	job.views = 0;
-	job.created_by = createdBy || null;
-	job.skills = Array.isArray(skills) ? skills : [];
-	job.salary_min = min;
-	job.salary_max = max;
 
 	return job;
 }

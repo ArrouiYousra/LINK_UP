@@ -73,7 +73,7 @@ async function updateCompany(id_company, changes = {}) {
 			`UPDATE company
 			SET ${fields.join(", ")}, updated_at = NOW()
 			WHERE id_company = $${i}
-			 RETURNING *`,
+			RETURNING *`,
 			values
 		);
 

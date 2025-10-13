@@ -8,9 +8,9 @@ const router = express.Router();
  * GET /users/me
  * Header: Authorization: Bearer <token>
  */
-router.get("/me", auth(), (req, res) => {
+router.get("/me", auth(), async (req, res) => {
 	try {
-		const me = findById(req.user.sub);
+		const me = await findById(req.user.sub);
 		if (!me) {
 			return res.status(404).json({ error: "Utilisateur introuvable" });
 		}
@@ -21,7 +21,6 @@ router.get("/me", auth(), (req, res) => {
 			firstname: me.firstname,
 			lastname: me.lastname,
 			role: me.role,
-			gender: me.gender,
 			created_at: me.created_at,
 		});
 	} catch (error) {

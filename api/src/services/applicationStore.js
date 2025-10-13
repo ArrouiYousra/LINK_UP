@@ -4,7 +4,8 @@ import pool from "../database/db.js";
  */
 export async function createApplication({ id_user, id_job_offer, status = "pending" }) {
 	try {
-		const { rows: existing } = await pool.query(`SELECT * FROM application WHERE id_user = $1 AND id_job_offer = $2`, [id_user, id_job_offer]);
+		// Table dans le schéma fourni: Apply (on utilisera le nom lowercase 'apply')
+		const { rows: existing } = await pool.query(`SELECT * FROM apply WHERE id_user = $1 AND id_job_offer = $2`, [id_user, id_job_offer]);
 
 		if (existing.length > 0) {
 			return { error: "Vous avez déjà postulé à cette offre" };
@@ -12,9 +13,9 @@ export async function createApplication({ id_user, id_job_offer, status = "pendi
 
 		// Insère la nouvelle candidature
 		const { rows } = await pool.query(
-			`INSERT INTO application (id_user, id_job_offer, application_date, status)
+			`INSERT INTO apply (id_user, id_job_offer, application_date, status)
 			VALUES ($1, $2, NOW(), $3)
-			 RETURNING *`,
+			RETURNING *`,
 			[id_user, id_job_offer, status.trim()]
 		);
 
@@ -30,7 +31,7 @@ export async function createApplication({ id_user, id_job_offer, status = "pendi
  */
 export async function getApplicationsByUser(id_user) {
 	try {
-		const { rows } = await pool.query(`SELECT * FROM application WHERE id_user = $1 ORDER BY application_date DESC`, [id_user]);
+		const { rows } = await pool.query(`SELECT * FROM apply WHERE id_user = $1 ORDER BY application_date DESC`, [id_user]);
 		return rows;
 	} catch (err) {
 		console.error("getApplicationsByUser error:", err);
@@ -43,7 +44,7 @@ export async function getApplicationsByUser(id_user) {
  */
 export async function getApplicationsByJob(id_job_offer) {
 	try {
-		const { rows } = await pool.query(`SELECT * FROM application WHERE id_job_offer = $1 ORDER BY application_date DESC`, [id_job_offer]);
+		const { rows } = await pool.query(`SELECT * FROM apply WHERE id_job_offer = $1 ORDER BY application_date DESC`, [id_job_offer]);
 		return rows;
 	} catch (err) {
 		console.error("getApplicationsByJob error:", err);
@@ -57,8 +58,8 @@ export async function getApplicationsByJob(id_job_offer) {
 export async function updateApplicationStatus(id_user, id_job_offer, newStatus) {
 	try {
 		const { rows } = await pool.query(
-			`UPDATE application
-			SET status = $3, updated_at = NOW()
+			`UPDATE apply
+			SET status = $3
 			WHERE id_user = $1 AND id_job_offer = $2
 			RETURNING *`,
 			[id_user, id_job_offer, newStatus.trim()]
@@ -76,7 +77,7 @@ export async function updateApplicationStatus(id_user, id_job_offer, newStatus) 
  */
 export async function removeApplication(id_user, id_job_offer) {
 	try {
-		const { rowCount } = await pool.query(`DELETE FROM application WHERE id_user = $1 AND id_job_offer = $2`, [id_user, id_job_offer]);
+		const { rowCount } = await pool.query(`DELETE FROM apply WHERE id_user = $1 AND id_job_offer = $2`, [id_user, id_job_offer]);
 		return rowCount > 0;
 	} catch (err) {
 		console.error("removeApplication error:", err);
@@ -89,10 +90,10 @@ export async function removeApplication(id_user, id_job_offer) {
  */
 export async function getApplicationStats() {
 	try {
-		const { rows: totalRows } = await pool.query(`SELECT COUNT(*) AS total FROM application`);
+		const { rows: totalRows } = await pool.query(`SELECT COUNT(*) AS total FROM apply`);
 		const total = parseInt(totalRows[0].total, 10);
 
-		const { rows: byStatusRows } = await pool.query(`SELECT status, COUNT(*) AS count FROM application GROUP BY status`);
+		const { rows: byStatusRows } = await pool.query(`SELECT status, COUNT(*) AS count FROM apply GROUP BY status`);
 
 		const byStatus = {};
 		for (const row of byStatusRows) {

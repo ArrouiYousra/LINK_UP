@@ -5,6 +5,7 @@ import { findByEmail, createUser } from "../services/userStore.js";
 
 const router = express.Router();
 
+// Function to validate email format
 function isValidEmail(email) {
 	return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).toLowerCase());
 }
@@ -14,46 +15,43 @@ function isValidEmail(email) {
  * Body: { email, password, name }
  */
 router.post("/signup", async (req, res) => {
-	try {
-		const { email, password, name } = req.body || {};
+	const { email, password, firstname, lastname, role, birth_date, phone } = req.body || {};
 
-		// 1) validations simples
+	try {
+		// validations
 		if (!email || !password) {
 			return res.status(400).json({ error: "email et password sont requis" });
 		}
-		if (!isValidEmail(email)) {
-			return res.status(400).json({ error: "email invalide" });
-		}
-		if (String(password).length < 6) {
-			return res.status(400).json({ error: "password doit faire au moins 6 caractères" });
-		}
 
-		// 2) doublon email
+		// doublon email
 		const exists = await findByEmail(email);
 		if (exists) {
 			return res.status(409).json({ error: "Email déjà utilisé" });
 		}
 
-		// 3) hash mdp
-		const password_hash = bcrypt.hashSync(password, 10);
+		// hash du mot de passe
+		const password_hash = await bcrypt.hash(String(password), 10);
 
-		// 4) création user (role par défaut: 'user')
-		const { firstname, lastname } = req.body;
-		const user = createUser({
+		// création utilisateur avec tous les champs
+		const user = await createUser({
 			email,
 			password_hash,
-			firstname: firstname || "",
-			lastname: lastname || "",
-			role: "user",
+			firstname,
+			lastname,
+			role: role || "user",
+			birth_date,
+			phone,
 		});
 
-		// 5) réponse (ne JAMAIS renvoyer le hash)
+		// retour sans le mot de passe
 		return res.status(201).json({
 			id_user: user.id_user,
 			email: user.email,
 			firstname: user.firstname,
 			lastname: user.lastname,
 			role: user.role,
+			birth_date: user.birth_date,
+			phone: user.phone,
 		});
 	} catch (error) {
 		console.error("Signup error:", error);
@@ -66,11 +64,10 @@ router.post("/signup", async (req, res) => {
  * Body: { email, password }
  */
 router.post("/login", async (req, res) => {
+	const { email, password } = req.body || {};
 	try {
-		const { email, password } = req.body || {};
-
 		if (!email || !password) {
-			return res.status(400).json({ error: "email et password sont requis" });
+			return res.status(400).json({ error: "Email et password sont requis" });
 		}
 
 		const user = await findByEmail(email);
@@ -78,7 +75,7 @@ router.post("/login", async (req, res) => {
 			return res.status(401).json({ error: "Identifiants invalides" });
 		}
 
-		const ok = bcrypt.compareSync(String(password), user.password_hash);
+		const ok = await bcrypt.compare(String(password), user.password_hash);
 		if (!ok) {
 			return res.status(401).json({ error: "Identifiants invalides" });
 		}
