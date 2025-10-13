@@ -1,7 +1,7 @@
 // api/src/routes/users.routes.js
-const express = require('express');
-const { auth } = require('../middlewares/auth');
-const { findById, getAllUsers, createUser, updateUser, deleteUser, findByEmail } = require('../services/userStore');
+import express from 'express';
+import { auth } from '../middlewares/auth.js';
+import { findById, getAllUsers, createUser, updateUser, deleteUser, findByEmail } from '../services/userStore.js';
 
 const router = express.Router();
 
@@ -40,9 +40,9 @@ const router = express.Router();
  *       500:
  *         description: Erreur serveur
  */
-router.get('/me', auth(), (req, res) => {
+router.get('/me', auth(), async (req, res) => {
     try {
-        const me = findById(req.user.sub);
+        const me = await findById(req.user.sub);
         if (!me) {
             return res.status(404).json({ error: 'User not found' });
         }
@@ -67,9 +67,9 @@ router.get('/me', auth(), (req, res) => {
  * Header: Authorization: Bearer <token>
  * Rôle: admin seulement
  */
-router.get('/', auth(['admin']), (req, res) => {
+router.get('/', auth(['admin']), async (req, res) => {
     try {
-        const users = getAllUsers();
+        const users = await getAllUsers();
         // Ne pas renvoyer les mots de passe
         const safeUsers = users.map(user => ({
             id_user: user.id_user,
@@ -93,7 +93,7 @@ router.get('/', auth(['admin']), (req, res) => {
  * Header: Authorization: Bearer <token>
  * Rôle: admin seulement
  */
-router.post('/', auth(['admin']), (req, res) => {
+router.post('/', auth(['admin']), async (req, res) => {
     try {
         const { email, password, firstname, lastname, role = 'user', gender = null } = req.body;
         
@@ -103,16 +103,16 @@ router.post('/', auth(['admin']), (req, res) => {
         }
         
         // Vérifier si l'email existe déjà
-        const existingUser = findByEmail(email);
+        const existingUser = await findByEmail(email);
         if (existingUser) {
             return res.status(409).json({ error: 'Email déjà utilisé' });
         }
         
         // Créer l'utilisateur
-        const bcrypt = require('bcryptjs');
+        const bcrypt = await import('bcryptjs');
         const password_hash = bcrypt.hashSync(password, 10);
         
-        const user = createUser({
+        const user = await createUser({
             email,
             password_hash,
             firstname,
@@ -143,13 +143,13 @@ router.post('/', auth(['admin']), (req, res) => {
  * Header: Authorization: Bearer <token>
  * Rôle: utilisateur propriétaire ou admin
  */
-router.put('/:id', auth(), (req, res) => {
+router.put('/:id', auth(), async (req, res) => {
     try {
         const userId = req.params.id;
         const { firstname, lastname, gender } = req.body;
         
         // Vérifier que l'utilisateur existe
-        const user = findById(userId);
+        const user = await findById(userId);
         if (!user) {
             return res.status(404).json({ error: 'Utilisateur introuvable' });
         }
@@ -160,7 +160,7 @@ router.put('/:id', auth(), (req, res) => {
         }
         
         // Mettre à jour l'utilisateur
-        const updatedUser = updateUser(userId, {
+        const updatedUser = await updateUser(userId, {
             firstname,
             lastname,
             gender
@@ -191,12 +191,12 @@ router.put('/:id', auth(), (req, res) => {
  * Header: Authorization: Bearer <token>
  * Rôle: admin seulement
  */
-router.delete('/:id', auth(['admin']), (req, res) => {
+router.delete('/:id', auth(['admin']), async (req, res) => {
     try {
         const userId = req.params.id;
         
         // Vérifier que l'utilisateur existe
-        const user = findById(userId);
+        const user = await findById(userId);
         if (!user) {
             return res.status(404).json({ error: 'Utilisateur introuvable' });
         }
@@ -207,7 +207,7 @@ router.delete('/:id', auth(['admin']), (req, res) => {
         }
         
         // Supprimer l'utilisateur
-        const deleted = deleteUser(userId);
+        const deleted = await deleteUser(userId);
         if (!deleted) {
             return res.status(500).json({ error: 'Erreur lors de la suppression' });
         }
@@ -220,4 +220,4 @@ router.delete('/:id', auth(['admin']), (req, res) => {
 });
 
 // Export
-module.exports = router;
+export default router;

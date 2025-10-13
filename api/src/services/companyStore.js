@@ -1,83 +1,124 @@
 // api/src/services/companyStore.js
-const { randomUUID } = require('crypto');
-
-// Companies
-const companies = [];
-// Format selon le schéma : { id_company, name, description, website, created_at }
+import { randomUUID } from 'crypto';
+import pool from '../database/db.js';
 
 // Find company by id
-function findById(id) {
-    return companies.find(c => c.id_company === id) || null;
+async function findById(id) {
+    const query = 'SELECT * FROM company WHERE id_company = $1';
+    const result = await pool.query(query, [id]);
+    return result.rows[0] || null;
 }
 
 // Find company by name
-function findByName(name) {
+async function findByName(name) {
     const searchName = String(name).trim().toLowerCase();
-    return companies.find(c => c.name.toLowerCase() === searchName) || null;
+    const query = 'SELECT * FROM company WHERE LOWER(name) = $1';
+    const result = await pool.query(query, [searchName]);
+    return result.rows[0] || null;
 }
 
 // Create company
-function createCompany({ name, description, website = null }) {
-    const company = {
-        id_company: randomUUID(),
-        name: String(name).trim(),
-        description: String(description).trim(),
-        website: website ? String(website).trim() : null,
-        created_at: new Date().toISOString(),
-    };
-    companies.push(company);
-    return company;
+async function createCompany({ name, description, website = null, location = null, size = null }) {
+    const id = randomUUID();
+    const query = `
+        INSERT INTO company (id_company, name, description, website, location, size, created_at)
+        VALUES ($1, $2, $3, $4, $5, $6, $7)
+        RETURNING *
+    `;
+    const values = [
+        id,
+        String(name).trim(),
+        String(description).trim(),
+        website ? String(website).trim() : null,
+        location ? String(location).trim() : null,
+        size ? String(size).trim() : null,
+        new Date().toISOString()
+    ];
+    const result = await pool.query(query, values);
+    return result.rows[0];
 }
 
 // Update company
-function updateCompany(id, changes = {}) {
-    const company = findById(id);
-    if (!company) return null;
+async function updateCompany(id, updateData) {
+    const allowedFields = ['name', 'description', 'website', 'location', 'size'];
+    const updates = [];
+    const values = [];
+    let paramCount = 1;
 
-    if (changes.name !== undefined) company.name = String(changes.name).trim();
-    if (changes.description !== undefined) company.description = String(changes.description).trim();
-    if (changes.website !== undefined) company.website = changes.website ? String(changes.website).trim() : null;
+    // Construire dynamiquement la requête UPDATE
+    Object.keys(updateData).forEach(key => {
+        if (allowedFields.includes(key) && updateData[key] !== undefined) {
+            updates.push(`${key} = $${paramCount}`);
+            values.push(String(updateData[key]).trim());
+            paramCount++;
+        }
+    });
 
-    company.updated_at = new Date().toISOString();
-    return company;
+    if (updates.length === 0) return null;
+
+    values.push(id); // ID en dernier paramètre
+    const query = `UPDATE company SET ${updates.join(', ')} WHERE id_company = $${paramCount} RETURNING *`;
+    
+    const result = await pool.query(query, values);
+    return result.rows[0] || null;
 }
 
 // Remove company
-function removeCompany(id) {
-    const idx = companies.findIndex(c => c.id_company === id);
-    if (idx === -1) return false;
-    companies.splice(idx, 1);
-    return true;
+async function removeCompany(id) {
+    const query = 'DELETE FROM company WHERE id_company = $1';
+    const result = await pool.query(query, [id]);
+    return result.rowCount > 0;
 }
 
-// Get all companies
-function getAllCompanies({ page = 1, limit = 20, search = null } = {}) {
-    page = Number(page) || 1;
-    limit = Number(limit) || 20;
+// Get all companies with pagination and search
+async function getAllCompanies({ page = 1, limit = 20, search = null } = {}) {
+    let query = 'SELECT * FROM company';
+    let values = [];
+    let paramCount = 1;
 
-    let filtered = companies;
-
+    // Add search filter
     if (search) {
-        const searchTerm = String(search).toLowerCase();
-        filtered = filtered.filter(c => 
-            c.name.toLowerCase().includes(searchTerm) || 
-            c.description.toLowerCase().includes(searchTerm)
-        );
+        query += ' WHERE LOWER(name) LIKE $1 OR LOWER(description) LIKE $1';
+        values.push(`%${search.toLowerCase()}%`);
+        paramCount++;
     }
 
-    const total = filtered.length;
-    const start = (page - 1) * limit;
-    const items = filtered.slice(start, start + limit);
+    // Add ordering
+    query += ' ORDER BY created_at DESC';
 
-    return { items, page, limit, total };
+    // Add pagination
+    const offset = (page - 1) * limit;
+    query += ` LIMIT $${paramCount} OFFSET $${paramCount + 1}`;
+    values.push(limit, offset);
+
+    const result = await pool.query(query, values);
+    
+    // Get total count for pagination
+    let countQuery = 'SELECT COUNT(*) FROM company';
+    let countValues = [];
+    if (search) {
+        countQuery += ' WHERE LOWER(name) LIKE $1 OR LOWER(description) LIKE $1';
+        countValues.push(`%${search.toLowerCase()}%`);
+    }
+    
+    const countResult = await pool.query(countQuery, countValues);
+    const total = parseInt(countResult.rows[0].count);
+
+    return {
+        items: result.rows,
+        page: Number(page),
+        limit: Number(limit),
+        total,
+        totalPages: Math.ceil(total / limit)
+    };
 }
 
 // Export
-module.exports = { 
-    findById, 
-    findByName, 
-    createCompany, 
-    updateCompany, 
-    removeCompany, 
-    getAllCompanies 
+export {
+    findById,
+    findByName,
+    createCompany,
+    updateCompany,
+    removeCompany,
+    getAllCompanies
 };

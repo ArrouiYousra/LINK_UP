@@ -1,7 +1,7 @@
 // api/src/routes/jobs.routes.js
-const express = require('express');
-const { auth } = require('../middlewares/auth');
-const { createJob, findById, searchJobs, incrementViews, updateJob, removeJob } = require('../services/jobStore');
+import express from 'express';
+import { auth } from '../middlewares/auth.js';
+import { createJob, findById, searchJobs, incrementViews, updateJob, removeJob } from '../services/jobStore.js';
 
 const router = express.Router();
 
@@ -108,4 +108,4 @@ router.delete('/:id', auth(), (req, res) => {
 });
 
 // Export
-module.exports = router;
+export default router;

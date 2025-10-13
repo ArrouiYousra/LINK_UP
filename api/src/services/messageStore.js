@@ -1,101 +1,105 @@
 // api/src/services/messageStore.js
-const { randomUUID } = require('crypto');
-
-// Messages
-const messages = [];
-// Format selon le schéma : { id_message, content, send_at, id_receiver, id_sender }
+import { randomUUID } from 'crypto';
+import pool from '../database/db.js';
 
 // Create message
-function createMessage({ id_sender, id_receiver, content }) {
-    const message = {
-        id_message: randomUUID(),
-        content: String(content).trim(),
-        send_at: new Date().toISOString(),
+async function createMessage({ id_sender, id_receiver, content }) {
+    const id = randomUUID();
+    const query = `
+        INSERT INTO message (id_message, content, sent_at, id_sender, id_receiver, is_read)
+        VALUES ($1, $2, $3, $4, $5, $6)
+        RETURNING *
+    `;
+    const values = [
+        id,
+        String(content).trim(),
+        new Date().toISOString(),
         id_sender,
         id_receiver,
-    };
-    messages.push(message);
-    return message;
+        false
+    ];
+    const result = await pool.query(query, values);
+    return result.rows[0];
 }
 
-// Get messages between users
-function getMessagesBetweenUsers(id_user1, id_user2) {
-    return messages
-        .filter(m => 
-            (m.id_sender === id_user1 && m.id_receiver === id_user2) ||
-            (m.id_sender === id_user2 && m.id_receiver === id_user1)
-        )
-        .sort((a, b) => new Date(a.send_at) - new Date(b.send_at));
+// Get messages between two users
+async function getMessagesBetweenUsers(userId1, userId2) {
+    const query = `
+        SELECT * FROM message 
+        WHERE (id_sender = $1 AND id_receiver = $2) 
+           OR (id_sender = $2 AND id_receiver = $1)
+        ORDER BY sent_at ASC
+    `;
+    const result = await pool.query(query, [userId1, userId2]);
+    return result.rows;
 }
 
-// Get messages by user
-function getMessagesByUser(id_user) {
-    return messages
-        .filter(m => m.id_sender === id_user || m.id_receiver === id_user)
-        .sort((a, b) => new Date(b.send_at) - new Date(a.send_at));
+// Get messages by user (all conversations)
+async function getMessagesByUser(userId) {
+    const query = `
+        SELECT * FROM message 
+        WHERE id_sender = $1 OR id_receiver = $1
+        ORDER BY sent_at DESC
+    `;
+    const result = await pool.query(query, [userId]);
+    return result.rows;
 }
 
 // Get conversations for user
-function getConversationsForUser(id_user) {
-    const userMessages = messages.filter(m => 
-        m.id_sender === id_user || m.id_receiver === id_user
-    );
-    
-    // Grouper par correspondant
-    const conversations = {};
-    userMessages.forEach(msg => {
-        const otherUserId = msg.id_sender === id_user ? msg.id_receiver : msg.id_sender;
-        if (!conversations[otherUserId]) {
-            conversations[otherUserId] = {
-                other_user_id: otherUserId,
-                last_message: msg,
-                unread_count: 0
-            };
-        }
-        
-        // Mettre à jour le dernier message
-        if (new Date(msg.send_at) > new Date(conversations[otherUserId].last_message.send_at)) {
-            conversations[otherUserId].last_message = msg;
-        }
-        
-        // Compter les messages non lus (simplifié - en réalité il faudrait un champ is_read)
-        if (msg.id_receiver === id_user) {
-            conversations[otherUserId].unread_count++;
-        }
-    });
-    
-    return Object.values(conversations).sort((a, b) => 
-        new Date(b.last_message.send_at) - new Date(a.last_message.send_at)
-    );
+async function getConversationsForUser(userId) {
+    const query = `
+        SELECT DISTINCT 
+            CASE 
+                WHEN id_sender = $1 THEN id_receiver 
+                ELSE id_sender 
+            END as other_user_id,
+            u.firstname,
+            u.lastname,
+            u.email,
+            m.content as last_message,
+            m.sent_at as last_message_time,
+            m.is_read
+        FROM message m
+        JOIN user_ u ON (
+            CASE 
+                WHEN m.id_sender = $1 THEN m.id_receiver 
+                ELSE m.id_sender 
+            END = u.id_user
+        )
+        WHERE m.id_sender = $1 OR m.id_receiver = $1
+        ORDER BY last_message_time DESC
+    `;
+    const result = await pool.query(query, [userId]);
+    return result.rows;
 }
 
-// Mark as read
-function markAsRead(id_message, id_user) {
-    const message = messages.find(m => m.id_message === id_message);
-    if (!message || message.id_receiver !== id_user) return null;
-    
-    message.is_read = true;
-    message.read_at = new Date().toISOString();
-    return message;
+// Mark message as read
+async function markAsRead(messageId, userId) {
+    const query = `
+        UPDATE message 
+        SET is_read = true 
+        WHERE id_message = $1 AND id_receiver = $2
+        RETURNING *
+    `;
+    const result = await pool.query(query, [messageId, userId]);
+    return result.rows[0] || null;
 }
 
 // Delete message
-function deleteMessage(id_message, id_user) {
-    const message = messages.find(m => m.id_message === id_message);
-    if (!message || (message.id_sender !== id_user && message.id_receiver !== id_user)) {
-        return false;
-    }
-    
-    const idx = messages.findIndex(m => m.id_message === id_message);
-    messages.splice(idx, 1);
-    return true;
+async function deleteMessage(messageId, userId) {
+    const query = `
+        DELETE FROM message 
+        WHERE id_message = $1 AND (id_sender = $2 OR id_receiver = $2)
+    `;
+    const result = await pool.query(query, [messageId, userId]);
+    return result.rowCount > 0;
 }
 
 // Export
-module.exports = { 
-    createMessage, 
-    getMessagesBetweenUsers, 
-    getMessagesByUser, 
+export {
+    createMessage,
+    getMessagesBetweenUsers,
+    getMessagesByUser,
     getConversationsForUser,
     markAsRead,
     deleteMessage

@@ -1,96 +1,82 @@
 // api/src/services/filterStore.js
-const { randomUUID } = require('crypto');
-
-// Filters
-const filters = [];
-// Format selon le schéma : { id_filter, filter_name }
+import { randomUUID } from 'crypto';
+import pool from '../database/db.js';
 
 // Create filter
-function createFilter(filter_name) {
+async function createFilter(filter_name) {
     // Check if the filter already exists
-    const existing = filters.find(f => f.filter_name.toLowerCase() === filter_name.toLowerCase());
-    if (existing) {
+    const existingQuery = 'SELECT * FROM filter_ WHERE LOWER(filter_name) = $1';
+    const existingResult = await pool.query(existingQuery, [filter_name.toLowerCase()]);
+    
+    if (existingResult.rows.length > 0) {
         return { error: 'Ce filtre existe déjà' };
     }
 
-    const filter = {
-        id_filter: randomUUID(),
-        filter_name: String(filter_name).trim(),
-    };
-    filters.push(filter);
-    return filter;
+    const id = randomUUID();
+    const query = `
+        INSERT INTO filter_ (id_filter, filter_name)
+        VALUES ($1, $2)
+        RETURNING *
+    `;
+    const values = [id, String(filter_name).trim()];
+    const result = await pool.query(query, values);
+    return result.rows[0];
 }
 
 // Get all filters
-function getAllFilters() {
-    return filters.sort((a, b) => a.filter_name.localeCompare(b.filter_name));
+async function getAllFilters() {
+    const query = 'SELECT * FROM filter_ ORDER BY filter_name ASC';
+    const result = await pool.query(query);
+    return result.rows;
 }
 
 // Find filter by id
-function findById(id) {
-    return filters.find(f => f.id_filter === id) || null;
+async function findById(id) {
+    const query = 'SELECT * FROM filter_ WHERE id_filter = $1';
+    const result = await pool.query(query, [id]);
+    return result.rows[0] || null;
 }
 
 // Find filter by name
-function findByName(name) {
-    const searchName = String(name).toLowerCase();
-    return filters.find(f => f.filter_name.toLowerCase() === searchName) || null;
+async function findByName(filter_name) {
+    const query = 'SELECT * FROM filter_ WHERE LOWER(filter_name) = $1';
+    const result = await pool.query(query, [filter_name.toLowerCase()]);
+    return result.rows[0] || null;
 }
 
 // Update filter
-function updateFilter(id, newName) {
-    const filter = findById(id);
-    if (!filter) return null;
-
+async function updateFilter(id, filter_name) {
     // Check if the new name already exists
-    const existing = filters.find(f => 
-        f.id_filter !== id && f.filter_name.toLowerCase() === newName.toLowerCase()
-    );
-    if (existing) {
-        return { error: 'This filter name already exists' };
+    const existingQuery = 'SELECT * FROM filter_ WHERE LOWER(filter_name) = $1 AND id_filter != $2';
+    const existingResult = await pool.query(existingQuery, [filter_name.toLowerCase(), id]);
+    
+    if (existingResult.rows.length > 0) {
+        return { error: 'Ce nom de filtre existe déjà' };
     }
 
-    filter.filter_name = String(newName).trim();
-    filter.updated_at = new Date().toISOString();
-    return filter;
+    const query = `
+        UPDATE filter_ 
+        SET filter_name = $1 
+        WHERE id_filter = $2
+        RETURNING *
+    `;
+    const result = await pool.query(query, [String(filter_name).trim(), id]);
+    return result.rows[0] || null;
 }
 
 // Remove filter
-function removeFilter(id) {
-    const idx = filters.findIndex(f => f.id_filter === id);
-    if (idx === -1) return false;
-    filters.splice(idx, 1);
-    return true;
+async function removeFilter(id) {
+    const query = 'DELETE FROM filter_ WHERE id_filter = $1';
+    const result = await pool.query(query, [id]);
+    return result.rowCount > 0;
 }
-
-// Create default filters
-function createDefaultFilters() {
-    const defaultFilters = [
-        'CDI', 'CDD', 'Stage', 'Freelance', 'Temps partiel', 'Temps plein',
-        'Remote', 'Présentiel', 'Hybride',
-        'Débutant', 'Intermédiaire', 'Senior', 'Expert',
-        'Tech', 'Marketing', 'Ventes', 'RH', 'Finance', 'Design',
-        'Paris', 'Lyon', 'Marseille', 'Toulouse', 'Nantes', 'Lille',
-        '0-2 ans', '2-5 ans', '5-10 ans', '10+ ans'
-    ];
-
-    defaultFilters.forEach(filterName => {
-        const existing = findByName(filterName);
-        if (!existing) {
-            createFilter(filterName);
-        }
-    });
-}
-
-// Create default filters
-createDefaultFilters();
 
 // Export
-module.exports = { 
-    createFilter, 
-    getAllFilters, 
-    findById, 
-    findByName, 
-    updateFilter, 
-    removeFilter 
+export {
+    createFilter,
+    getAllFilters,
+    findById,
+    findByName,
+    updateFilter,
+    removeFilter
 };

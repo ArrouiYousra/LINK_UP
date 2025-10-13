@@ -1,5 +1,5 @@
 // api/src/services/jobStore.js
-const pool = require('../database/db');
+import pool from '../database/db.js';
 
 // { id_job_offer, title, description, location, contract_type, published_at, id_company, views, created_by }
 
@@ -171,4 +171,4 @@ async function removeJob(id) {
 }
 
 // Export
-module.exports = { createJob, findById, searchJobs, incrementViews, updateJob, removeJob };
+export { createJob, findById, searchJobs, incrementViews, updateJob, removeJob };

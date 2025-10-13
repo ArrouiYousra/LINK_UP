@@ -1,14 +1,14 @@
 // api/src/routes/filters.routes.js
-const express = require('express');
-const { auth } = require('../middlewares/auth');
-const { 
+import express from 'express';
+import { auth } from '../middlewares/auth.js';
+import { 
     createFilter, 
     getAllFilters, 
     findById, 
     findByName, 
     updateFilter, 
     removeFilter 
-} = require('../services/filterStore');
+} from '../services/filterStore.js';
 
 const router = express.Router();
 
@@ -113,4 +113,4 @@ router.delete('/:id', auth(['admin']), (req, res) => {
 });
 
 // Export
-module.exports = router;
+export default router;

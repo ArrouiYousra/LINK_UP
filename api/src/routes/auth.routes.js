@@ -1,8 +1,8 @@
 // api/src/routes/auth.routes.js
-const express = require('express');
-const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
-const { findByEmail, createUser } = require('../services/userStore');
+import express from 'express';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import { findByEmail, createUser } from '../services/userStore.js';
 
 const router = express.Router();
 
@@ -15,7 +15,7 @@ function isValidEmail(email) {
  * POST /auth/signup
  * Body: { email, password, name }
  */
-router.post('/signup', (req, res) => {
+router.post('/signup', async (req, res) => {
     try {
         const { email, password, name} = req.body || {};
 
@@ -41,7 +41,7 @@ router.post('/signup', (req, res) => {
 
         // 4) create user (default role: 'user')
         const { firstname, lastname } = req.body;
-        const user = createUser({ 
+        const user = await createUser({ 
             email, 
             password_hash, 
             firstname: firstname || '', 
@@ -67,7 +67,7 @@ router.post('/signup', (req, res) => {
  * POST /auth/login
  * Body: { email, password }
  */
-router.post('/login', (req, res) => {
+router.post('/login', async (req, res) => {
     try {
         const { email, password } = req.body || {};
 
@@ -75,7 +75,7 @@ router.post('/login', (req, res) => {
             return res.status(400).json({ error: 'email and password are required' });
         }
 
-        const user = findByEmail(email);
+        const user = await findByEmail(email);
         if (!user) {
             return res.status(401).json({ error: 'Invalid credentials' });
         }
@@ -103,4 +103,4 @@ router.post('/login', (req, res) => {
 });
 
 // Export
-module.exports = router;
+export default router;

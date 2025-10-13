@@ -1,14 +1,14 @@
 // api/src/routes/applications.routes.js
-const express = require('express');
-const { auth } = require('../middlewares/auth');
-const { 
+import express from 'express';
+import { auth } from '../middlewares/auth.js';
+import { 
     createApplication, 
     getApplicationsByUser, 
     getApplicationsByJob, 
     updateApplicationStatus, 
     removeApplication,
     getApplicationStats
-} = require('../services/applicationStore');
+} from '../services/applicationStore.js';
 
 const router = express.Router();
 
@@ -134,4 +134,4 @@ router.get('/stats', auth(['admin']), (req, res) => {
 });
 
 // Export
-module.exports = router;
+export default router;

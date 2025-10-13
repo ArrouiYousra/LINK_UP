@@ -1,6 +1,6 @@
 // api/src/services/userStore.js
-const { randomUUID } = require('crypto');
-const pool = require('../database/db');
+import { randomUUID } from 'crypto';
+import pool from '../database/db.js';
 
 
 // Find user by email
@@ -49,9 +49,10 @@ async function createDefaultAdmin() {
     const adminExists = result.rows[0];
     
     if (!adminExists) {
+        const bcrypt = await import('bcryptjs');
         const admin = await createUser({
             email: 'admin@example.com',
-            password_hash: require('bcryptjs').hashSync('admin123', 10),
+            password_hash: bcrypt.hashSync('admin123', 10),
             firstname: 'Admin',
             lastname: 'User',
             role: 'admin'
@@ -105,4 +106,4 @@ async function deleteUser(id) {
 }
 
 // Export
-module.exports = { findByEmail, findById, createUser, getAllUsers, updateUser, deleteUser };
+export { findByEmail, findById, createUser, getAllUsers, updateUser, deleteUser };

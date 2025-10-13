@@ -1,14 +1,14 @@
 // api/src/routes/companies.routes.js
-const express = require('express');
-const { auth } = require('../middlewares/auth');
-const { 
+import express from 'express';
+import { auth } from '../middlewares/auth.js';
+import { 
     findById, 
     findByName, 
     createCompany, 
     updateCompany, 
     removeCompany, 
     getAllCompanies 
-} = require('../services/companyStore');
+} from '../services/companyStore.js';
 
 const router = express.Router();
 
@@ -117,4 +117,4 @@ router.delete('/:id', auth(['admin']), (req, res) => {
 });
 
 // Export
-module.exports = router;
+export default router;

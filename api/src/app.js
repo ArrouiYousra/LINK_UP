@@ -1,17 +1,17 @@
 // api/src/app.js
-const express = require('express');
-const cors = require('cors');
-const swaggerJsdoc = require('swagger-jsdoc');
-const swaggerUi = require('swagger-ui-express');
+import express from 'express';
+import cors from 'cors';
+import swaggerJsdoc from 'swagger-jsdoc';
+import swaggerUi from 'swagger-ui-express';
 
-const authRoutes = require('./routes/auth.routes');
-const usersRoutes = require('./routes/users.routes');
-const jobsRoutes = require('./routes/jobs.routes');
-const companiesRoutes = require('./routes/companies.routes');
-const applicationsRoutes = require('./routes/applications.routes');
-const messagesRoutes = require('./routes/messages.routes');
-const filtersRoutes = require('./routes/filters.routes');
-const adminRoutes = require('./routes/admin.routes');
+import authRoutes from './routes/auth.routes.js';
+import usersRoutes from './routes/users.routes.js';
+import jobsRoutes from './routes/jobs.routes.js';
+import companiesRoutes from './routes/companies.routes.js';
+import applicationsRoutes from './routes/applications.routes.js';
+import messagesRoutes from './routes/messages.routes.js';
+import filtersRoutes from './routes/filters.routes.js';
+import adminRoutes from './routes/admin.routes.js';
 
 // Création de l'application Express
 const app = express();
@@ -75,4 +75,4 @@ app.use('/filters', filtersRoutes);
 app.use('/admin', adminRoutes);
 
 // Export de l'application
-module.exports = app;
+export default app;

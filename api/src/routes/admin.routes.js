@@ -1,11 +1,11 @@
 // api/src/routes/admin.routes.js
-const express = require('express');
-const { auth } = require('../middlewares/auth');
-const { findByEmail, findById } = require('../services/userStore');
-const { getAllCompanies } = require('../services/companyStore');
-const { searchJobs } = require('../services/jobStore');
-const { getApplicationStats } = require('../services/applicationStore');
-const { getAllFilters } = require('../services/filterStore');
+import express from 'express';
+import { auth } from '../middlewares/auth.js';
+import { findByEmail, findById } from '../services/userStore.js';
+import { getAllCompanies } from '../services/companyStore.js';
+import { searchJobs } from '../services/jobStore.js';
+import { getApplicationStats } from '../services/applicationStore.js';
+import { getAllFilters } from '../services/filterStore.js';
 
 const router = express.Router();
 
@@ -155,4 +155,4 @@ router.post('/companies/:companyId/ban', (req, res) => {
 });
 
 // Export
-module.exports = router;
+export default router;

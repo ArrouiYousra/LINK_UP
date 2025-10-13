@@ -1,5 +1,5 @@
 // api/src/middlewares/auth.js
-const jwt = require('jsonwebtoken');
+import jwt from 'jsonwebtoken';
 
 // Middleware pour vérifier le token
 function auth(allowedRoles = null) {
@@ -27,4 +27,4 @@ function auth(allowedRoles = null) {
 }
 
 // Export du middleware
-module.exports = { auth };
+export { auth };

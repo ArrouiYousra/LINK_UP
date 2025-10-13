@@ -1,14 +1,14 @@
 // api/src/routes/messages.routes.js
-const express = require('express');
-const { auth } = require('../middlewares/auth');
-const { 
+import express from 'express';
+import { auth } from '../middlewares/auth.js';
+import { 
     createMessage, 
     getMessagesBetweenUsers, 
     getMessagesByUser, 
     getConversationsForUser,
     markAsRead,
     deleteMessage
-} = require('../services/messageStore');
+} from '../services/messageStore.js';
 
 const router = express.Router();
 
@@ -106,4 +106,4 @@ router.delete('/:messageId', auth(), (req, res) => {
 });
 
 // Export
-module.exports = router;
+export default router;

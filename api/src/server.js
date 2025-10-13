@@ -1,8 +1,9 @@
 // api/src/server.js
-require('dotenv').config();
+import dotenv from 'dotenv';
+dotenv.config();
 
 // App
-const app = require('./app');
+import app from './app.js';
 
 // Port
 const PORT = process.env.PORT || 3000;
