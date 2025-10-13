@@ -25,8 +25,8 @@ async function createJob({
 	id_company,
 }) {
 	// On accepte salaryRange OU (salaryMin + salaryMax)
-	const min = salary !== undefined ? numOrNull(salaryRange) : numOrNull(salary_min);
-	const max = salary !== undefined ? numOrNull(salaryRange) : numOrNull(salary_max);
+	const min = salary !== undefined ? numOrNull(salary) : numOrNull(salary_min);
+	const max = salary !== undefined ? numOrNull(salary) : numOrNull(salary_max);
 
 	const query = `
         INSERT INTO job_offer (	title,

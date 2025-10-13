@@ -3,13 +3,16 @@
 ## 🚀 Endpoints disponibles
 
 ### Authentification
+
 - `POST /auth/signup` - Inscription d'un nouvel utilisateur
 - `POST /auth/login` - Connexion utilisateur
 
 ### Utilisateurs
+
 - `GET /users/me` - Profil de l'utilisateur connecté
 
 ### Offres d'emploi
+
 - `GET /jobs` - Liste des offres (avec filtres)
 - `POST /jobs` - Créer une offre (authentifié)
 - `GET /jobs/:id` - Détail d'une offre
@@ -17,6 +20,7 @@
 - `DELETE /jobs/:id` - Supprimer une offre (propriétaire/admin)
 
 ### Entreprises
+
 - `GET /companies` - Liste des entreprises
 - `POST /companies` - Créer une entreprise (authentifié)
 - `GET /companies/:id` - Détail d'une entreprise
@@ -24,6 +28,7 @@
 - `DELETE /companies/:id` - Supprimer une entreprise (admin)
 
 ### Candidatures
+
 - `POST /applications` - Postuler à une offre (authentifié)
 - `GET /applications/my` - Mes candidatures
 - `GET /applications/job/:jobId` - Candidatures pour une offre
@@ -32,6 +37,7 @@
 - `GET /applications/stats` - Statistiques (admin)
 
 ### Messagerie
+
 - `POST /messages` - Envoyer un message (authentifié)
 - `GET /messages/conversations` - Mes conversations
 - `GET /messages/:userId` - Messages avec un utilisateur
@@ -39,12 +45,14 @@
 - `DELETE /messages/:messageId` - Supprimer un message
 
 ### Filtres
+
 - `GET /filters` - Liste des filtres disponibles
 - `POST /filters` - Créer un filtre (admin)
 - `PUT /filters/:id` - Modifier un filtre (admin)
 - `DELETE /filters/:id` - Supprimer un filtre (admin)
 
 ### Administration
+
 - `GET /admin/dashboard` - Tableau de bord admin
 - `GET /admin/users` - Liste des utilisateurs
 - `GET /admin/companies` - Liste des entreprises
@@ -56,6 +64,7 @@
 ## 🔐 Authentification
 
 Toutes les routes protégées nécessitent un header :
+
 ```
 Authorization: Bearer <jwt_token>
 ```
@@ -63,6 +72,7 @@ Authorization: Bearer <jwt_token>
 ## 📝 Exemples d'utilisation
 
 ### Inscription
+
 ```bash
 curl -X POST http://localhost:3000/auth/signup \
   -H "Content-Type: application/json" \
@@ -75,6 +85,7 @@ curl -X POST http://localhost:3000/auth/signup \
 ```
 
 ### Connexion
+
 ```bash
 curl -X POST http://localhost:3000/auth/login \
   -H "Content-Type: application/json" \
@@ -85,6 +96,7 @@ curl -X POST http://localhost:3000/auth/login \
 ```
 
 ### Créer une offre d'emploi
+
 ```bash
 curl -X POST http://localhost:3000/jobs \
   -H "Content-Type: application/json" \
@@ -99,6 +111,7 @@ curl -X POST http://localhost:3000/jobs \
 ```
 
 ### Postuler à une offre
+
 ```bash
 curl -X POST http://localhost:3000/applications \
   -H "Content-Type: application/json" \
@@ -111,8 +124,9 @@ curl -X POST http://localhost:3000/applications \
 ## 🗄️ Schéma de base de données
 
 Le schéma est défini dans `src/bdd.sql` et inclut :
+
 - `user_` - Utilisateurs
-- `company` - Entreprises  
+- `company` - Entreprises
 - `job_offer` - Offres d'emploi
 - `apply` - Candidatures
 - `message` - Messages
