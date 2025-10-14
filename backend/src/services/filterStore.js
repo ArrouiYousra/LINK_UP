@@ -1,4 +1,4 @@
-import pool from "../database/db.js";
+import supabase from "../database/db.js";
 
 // Format selon le schéma : { id_filter, filter_name }
 
@@ -10,15 +10,21 @@ async function createFilter(filter_name) {
 			return { error: "Ce filtre existe déjà" };
 		}
 
-		// Table SQL fournie : filter_ (avec COUNTER Id_filter)
-		const { rows } = await pool.query(
-			`INSERT INTO filter_ (filter_name)
-			VALUES ($1)
-			RETURNING *`,
-			[String(filter_name).trim()]
-		);
+		// Insérer le nouveau filtre
+		const { data, error } = await supabase
+			.from('filter_')
+			.insert({
+				filter_name: String(filter_name).trim()
+			})
+			.select()
+			.single();
 
-		return rows[0];
+		if (error) {
+			console.error("createFilter error:", error);
+			throw error;
+		}
+
+		return data;
 	} catch (err) {
 		console.error("createFilter error:", err);
 		throw err;
@@ -27,11 +33,17 @@ async function createFilter(filter_name) {
 
 async function getAllFilters() {
 	try {
-		const { rows } = await pool.query(
-			`SELECT * FROM filter_
-				ORDER BY filter_name ASC`
-		);
-		return rows;
+		const { data, error } = await supabase
+			.from('filter_')
+			.select('*')
+			.order('filter_name', { ascending: true });
+
+		if (error) {
+			console.error("getAllFilters error:", error);
+			throw error;
+		}
+
+		return data || [];
 	} catch (err) {
 		console.error("getAllFilters error:", err);
 		throw err;
@@ -40,8 +52,18 @@ async function getAllFilters() {
 
 async function findById(id) {
 	try {
-		const { rows } = await pool.query("SELECT * FROM filter_ WHERE id_filter = $1", [id]);
-		return rows[0] || null;
+		const { data, error } = await supabase
+			.from('filter_')
+			.select('*')
+			.eq('id_filter', id)
+			.single();
+
+		if (error && error.code !== 'PGRST116') {
+			console.error("findById error:", error);
+			throw error;
+		}
+
+		return data || null;
 	} catch (err) {
 		console.error("findById error:", err);
 		throw err;
@@ -51,8 +73,18 @@ async function findById(id) {
 async function findByName(name) {
 	try {
 		const searchName = String(name).toLowerCase();
-		const { rows } = await pool.query("SELECT * FROM filter_ WHERE LOWER(filter_name) = $1", [searchName]);
-		return rows[0] || null;
+		const { data, error } = await supabase
+			.from('filter_')
+			.select('*')
+			.ilike('filter_name', searchName)
+			.single();
+
+		if (error && error.code !== 'PGRST116') {
+			console.error("findByName error:", error);
+			throw error;
+		}
+
+		return data || null;
 	} catch (err) {
 		console.error("findByName error:", err);
 		throw err;
@@ -70,16 +102,21 @@ async function updateFilter(id, newName) {
 			return { error: "Ce nom de filtre existe déjà" };
 		}
 
-		const { rows } = await pool.query(
-			`UPDATE filter_
-				SET filter_name = $1,
-				updated_at = NOW()
-				WHERE id_filter = $2
-				RETURNING *`,
-			[String(newName).trim(), id]
-		);
+		const { data, error } = await supabase
+			.from('filter_')
+			.update({
+				filter_name: String(newName).trim()
+			})
+			.eq('id_filter', id)
+			.select()
+			.single();
 
-		return rows[0];
+		if (error) {
+			console.error("updateFilter error:", error);
+			throw error;
+		}
+
+		return data;
 	} catch (err) {
 		console.error("updateFilter error:", err);
 		throw err;
@@ -88,8 +125,17 @@ async function updateFilter(id, newName) {
 
 async function removeFilter(id) {
 	try {
-		const { rowCount } = await pool.query("DELETE FROM filter_ WHERE id_filter = $1", [id]);
-		return rowCount > 0;
+		const { error } = await supabase
+			.from('filter_')
+			.delete()
+			.eq('id_filter', id);
+
+		if (error) {
+			console.error("removeFilter error:", error);
+			throw error;
+		}
+
+		return true;
 	} catch (err) {
 		console.error("removeFilter error:", err);
 		throw err;
@@ -132,8 +178,12 @@ async function createDefaultFilters() {
 
 	try {
 		// Vérifier si la table filter_ existe dans la base
-		const { rows: tableRows } = await pool.query(`SELECT to_regclass('public.filter_') as exists_table`);
-		if (!tableRows || !tableRows[0] || !tableRows[0].exists_table) {
+		const { data: tableCheck, error: tableError } = await supabase
+			.from('filter_')
+			.select('id_filter')
+			.limit(1);
+
+		if (tableError) {
 			console.info("Table filter_ inexistante — seed des filtres ignoré");
 			return;
 		}

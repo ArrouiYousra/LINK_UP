@@ -11,7 +11,7 @@ API REST complète pour une plateforme de recrutement avec authentification JWT,
 
 ### Installation
 ```bash
-cd api
+cd backend
 npm install
 ```
 
