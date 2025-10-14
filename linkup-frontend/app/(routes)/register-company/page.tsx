@@ -48,8 +48,42 @@ export default function RegisterCompanyPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // TODO: Implémenter la logique d'inscription entreprise
-    // Inscription entreprise en cours
+    
+    // Créer l'utilisateur entreprise avec les données du formulaire
+    const newUser = {
+      id: `user-${Date.now()}`,
+      first_name: formData.firstName,
+      last_name: formData.lastName,
+      email: formData.email,
+      role: 'company' as const,
+      profile_completed: true
+    };
+    
+    // Sauvegarder l'utilisateur dans localStorage (même clé que les candidats)
+    localStorage.setItem('user', JSON.stringify(newUser));
+    
+    // Créer le profil entreprise étendu
+    const companyProfile = {
+      companyName: formData.companyName,
+      email: formData.email,
+      firstName: formData.firstName,
+      lastName: formData.lastName,
+      position: formData.position,
+      phone: formData.phone,
+      address: formData.address,
+      city: formData.city,
+      postalCode: formData.postalCode,
+      country: formData.country,
+      companySize: formData.companySize,
+      industry: formData.industry,
+      website: formData.website,
+      isCompleted: true
+    };
+    
+    localStorage.setItem('companyProfile', JSON.stringify(companyProfile));
+    
+    // Redirection directe vers le dashboard entreprise
+    window.location.href = '/company-dashboard';
   };
 
   const isPasswordValid = formData.password.length >= 8;

@@ -161,7 +161,7 @@
   display: none;  /* Safari and Chrome */
 }
 
-/* Animation de défilement pour les logos */
+/* Animation de défilement continue pour les logos - Vraie boucle */
 @keyframes scroll {
   0% {
     transform: translateX(0);
@@ -172,6 +172,12 @@
 }
 
 .animate-scroll {
-  animation: scroll 30s linear infinite;
+  animation: scroll 15s linear infinite;
+  will-change: transform;
+}
+
+/* Pause au hover pour une meilleure UX */
+.animate-scroll:hover {
+  animation-play-state: paused;
 }
 

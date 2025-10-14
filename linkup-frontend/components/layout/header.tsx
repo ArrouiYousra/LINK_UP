@@ -67,7 +67,7 @@ const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-        <header className="sticky top-0 z-50 w-full border-b border-slate-200/40 dark:border-slate-800/40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md supports-[backdrop-filter]:bg-white/80 dark:supports-[backdrop-filter]:bg-slate-900/80">
+        <header className="fixed top-0 left-0 right-0 z-50 w-full border-b border-slate-200/40 dark:border-slate-800/40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md supports-[backdrop-filter]:bg-white/80 dark:supports-[backdrop-filter]:bg-slate-900/80">
       <Container>
         <div className="flex h-16 items-center justify-between">
           {/* Left Section: Logo */}
