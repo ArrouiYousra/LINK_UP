@@ -4,9 +4,20 @@ import pkg from "pg";
 dotenv.config();
 const { Pool } = pkg;
 
+// Parser l'URL pour extraire les composants
+const dbUrl = new URL(process.env.DATABASE_URL);
+
 const pool = new Pool({
-	connectionString: process.env.DATABASE_URL,
+	host: dbUrl.hostname,
+	port: parseInt(dbUrl.port),
+	database: dbUrl.pathname.slice(1), // Enlever le slash initial
+	user: dbUrl.username,
+	password: dbUrl.password,
 	ssl: { rejectUnauthorized: false },
+	// Forcer IPv4
+	family: 4,
+	// Désactiver le keep-alive IPv6
+	keepAlive: false,
 });
 
 // NOTE: we avoid calling pool.connect() here at module import time because
