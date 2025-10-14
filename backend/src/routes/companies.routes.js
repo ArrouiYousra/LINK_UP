@@ -44,7 +44,7 @@ router.get("/:id", async (req, res) => {
  */
 router.post("/", auth(), async (req, res) => {
 	try {
-		const { name, description, website } = req.body || {};
+		const { name, description, website, size, industry } = req.body || {};
 
 		if (!name || !description) {
 			return res.status(400).json({ error: "name et description sont requis" });
@@ -56,7 +56,7 @@ router.post("/", auth(), async (req, res) => {
 			return res.status(409).json({ error: "Cette entreprise existe déjà" });
 		}
 
-		const company = await createCompany({ name, description, website });
+		const company = await createCompany({ name, description, website, size, industry });
 		res.status(201).json({ data: company });
 	} catch (error) {
 		console.error("POST /companies error:", error);

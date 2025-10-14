@@ -1,5 +1,5 @@
 import { randomUUID } from "crypto";
-import pool from "../database/db.js";
+import supabase from "../database/db.js";
 
 // Convert to number or null
 function numOrNull(v) {
@@ -64,29 +64,56 @@ async function createJob({
 		id_company,
 	];
 
-	// Exécute la requête
-	const result = await pool.query(query, values);
-	const job = result.rows[0];
+	const { data, error } = await supabase
+		.from('job_offer')
+		.insert({
+			title,
+			description,
+			location,
+			contract_type,
+			salary_min: min,
+			salary_max: max,
+			salary,
+			remote,
+			experience,
+			industry,
+			contract_duration,
+			working_time,
+			formation_required,
+			id_company
+		})
+		.select()
+		.single();
 
-	return job;
+	if (error) {
+		console.error("[createJob] error:", error);
+		throw error;
+	}
+
+	return data;
 }
 
 // Find job by id
 async function findById(id) {
-	const query = "SELECT * FROM job_offer WHERE id_job_offer = $1";
-	const result = await pool.query(query, [id]);
-	const job = result.rows[0];
+	const { data, error } = await supabase
+		.from('job_offer')
+		.select('*')
+		.eq('id_job_offer', id)
+		.single();
 
-	if (job) {
-		// Ajouter les champs supplémentaires pour la compatibilité
-		job.views = 0;
-		job.created_by = null;
-		job.skills = [];
-		job.salary_min = null;
-		job.salary_max = null;
+	if (error && error.code !== 'PGRST116') {
+		console.error("[findById] error:", error);
+		return null;
 	}
 
-	return job || null;
+	if (data) {
+		// Ajouter les champs supplémentaires pour la compatibilité
+		data.views = 0;
+		data.created_by = null;
+		data.skills = [];
+	}
+
+	return data || null;
 }
 
 // Search jobs
@@ -95,47 +122,35 @@ async function searchJobs({ q, location, contractType, page = 1, limit = 20 }) {
 	limit = Number(limit) || 20;
 	const offset = (page - 1) * limit;
 
-	let whereConditions = [];
-	let values = [];
-	let paramCount = 1;
+	let query = supabase
+		.from('job_offer')
+		.select('*', { count: 'exact' });
 
-	// Construire les conditions WHERE dynamiquement
+	// Appliquer les filtres
 	if (q) {
-		whereConditions.push(`(LOWER(title) LIKE LOWER($${paramCount}) OR LOWER(description) LIKE LOWER($${paramCount}))`);
-		values.push(`%${q}%`);
-		paramCount++;
+		query = query.or(`title.ilike.%${q}%,description.ilike.%${q}%`);
 	}
 	if (location) {
-		whereConditions.push(`LOWER(location) = LOWER($${paramCount})`);
-		values.push(location);
-		paramCount++;
+		query = query.eq('location', location);
 	}
 	if (contractType) {
-		whereConditions.push(`LOWER(contract_type) = LOWER($${paramCount})`);
-		values.push(contractType);
-		paramCount++;
+		query = query.eq('contract_type', contractType);
 	}
 
-	const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(" AND ")}` : "";
+	// Pagination et tri
+	query = query
+		.order('published_at', { ascending: false })
+		.range(offset, offset + limit - 1);
 
-	// Requête pour compter le total
-	const countQuery = `SELECT COUNT(*) as total FROM job_offer ${whereClause}`;
-	const countResult = await pool.query(countQuery, values);
-	const total = parseInt(countResult.rows[0].total);
+	const { data, error, count } = await query;
 
-	// Requête pour récupérer les données avec pagination
-	const dataQuery = `
-        SELECT * FROM job_offer 
-        ${whereClause}
-        ORDER BY published_at DESC 
-        LIMIT $${paramCount} OFFSET $${paramCount + 1}
-    `;
-	values.push(limit, offset);
-
-	const result = await pool.query(dataQuery, values);
+	if (error) {
+		console.error("[searchJobs] error:", error);
+		throw error;
+	}
 
 	// Ajouter les champs supplémentaires pour la compatibilité
-	const items = result.rows.map((job) => ({
+	const items = (data || []).map((job) => ({
 		...job,
 		views: 0,
 		created_by: null,
@@ -144,7 +159,7 @@ async function searchJobs({ q, location, contractType, page = 1, limit = 20 }) {
 		salary_max: null,
 	}));
 
-	return { items, page, limit, total };
+	return { items, page, limit, total: count || 0 };
 }
 
 // Increment views
@@ -157,68 +172,82 @@ async function incrementViews(id) {
 // Update job
 async function updateJob(id, changes = {}) {
 	const allowedFields = ["title", "description", "location", "contract_type", "id_company"];
-	const updates = [];
-	const values = [];
-	let paramCount = 1;
+	const updateData = {};
 
-	// Construire dynamiquement la requête UPDATE
+	// Filtrer les champs autorisés
 	Object.keys(changes).forEach((key) => {
 		if (allowedFields.includes(key) && changes[key] !== undefined) {
-			updates.push(`${key} = $${paramCount}`);
-			values.push(changes[key]);
-			paramCount++;
+			updateData[key] = changes[key];
 		}
 	});
 
-	if (updates.length === 0) return null;
+	if (Object.keys(updateData).length === 0) return null;
 
-	values.push(id); // ID en dernier paramètre
-	const query = `UPDATE job_offer SET ${updates.join(", ")} WHERE id_job_offer = $${paramCount} RETURNING *`;
+	const { data, error } = await supabase
+		.from('job_offer')
+		.update(updateData)
+		.eq('id_job_offer', id)
+		.select()
+		.single();
 
-	const result = await pool.query(query, values);
-	const job = result.rows[0];
-
-	if (job) {
-		// Ajouter les champs supplémentaires pour la compatibilité
-		job.views = 0;
-		job.created_by = null;
-		job.skills = [];
-		job.salary_min = null;
-		job.salary_max = null;
+	if (error) {
+		console.error("[updateJob] error:", error);
+		return null;
 	}
 
-	return job || null;
+	if (data) {
+		// Ajouter les champs supplémentaires pour la compatibilité
+		data.views = 0;
+		data.created_by = null;
+		data.skills = [];
+		data.salary_min = null;
+		data.salary_max = null;
+	}
+
+	return data || null;
 }
 
 // Remove job
 async function removeJob(id) {
-	const query = "DELETE FROM job_offer WHERE id_job_offer = $1";
-	const result = await pool.query(query, [id]);
-	return result.rowCount > 0;
+	const { error } = await supabase
+		.from('job_offer')
+		.delete()
+		.eq('id_job_offer', id);
+
+	if (error) {
+		console.error("[removeJob] error:", error);
+		return false;
+	}
+
+	return true;
 }
 
 async function getAllJobs({ page = 1, limit = 20, search = null } = {}) {
 	try {
 		page = Number(page) || 1;
 		limit = Number(limit) || 20;
+		const offset = (page - 1) * limit;
 
-		let baseQuery = `SELECT * FROM job_offer`;
-		const params = [];
+		let query = supabase
+			.from('job_offer')
+			.select('*', { count: 'exact' });
+
 		if (search) {
-			params.push(`%${String(search).toLowerCase()}%`);
-			baseQuery += ` WHERE LOWER(title) LIKE $1 OR LOWER(description) LIKE $1`;
+			query = query.or(`title.ilike.%${search}%,description.ilike.%${search}%`);
 		}
-		baseQuery += ` ORDER BY published_at DESC LIMIT ${limit} OFFSET ${(page - 1) * limit}`;
 
-		const { rows } = await pool.query(baseQuery, params);
+		query = query
+			.order('published_at', { ascending: false })
+			.range(offset, offset + limit - 1);
 
-		// Compte total
-		let totalQuery = `SELECT COUNT(*) FROM job_offer`;
-		if (search) totalQuery += ` WHERE LOWER(title) LIKE $1 OR LOWER(description) LIKE $1`;
-		const { rows: totalRows } = await pool.query(totalQuery, params);
-		const total = parseInt(totalRows[0].count, 10);
+		const { data, error, count } = await query;
 
-		return { items: rows, page, limit, total };
+		if (error) {
+			console.error("[getAllJobs] error:", error);
+			throw error;
+		}
+
+		return { items: data || [], page, limit, total: count || 0 };
 	} catch (err) {
 		console.error("getAllJobs error:", err);
 		throw err;

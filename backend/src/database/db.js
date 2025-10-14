@@ -1,38 +1,26 @@
 // src/database/db.js
 import dotenv from "dotenv";
-import pkg from "pg";
+import { createClient } from '@supabase/supabase-js';
 dotenv.config();
-const { Pool } = pkg;
 
-// Parser l'URL pour extraire les composants
-const dbUrl = new URL(process.env.DATABASE_URL);
+// Configuration Supabase
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-const pool = new Pool({
-	host: dbUrl.hostname,
-	port: parseInt(dbUrl.port),
-	database: dbUrl.pathname.slice(1), // Enlever le slash initial
-	user: dbUrl.username,
-	password: dbUrl.password,
-	ssl: { rejectUnauthorized: false },
-	// Forcer IPv4
-	family: 4,
-	// Désactiver le keep-alive IPv6
-	keepAlive: false,
-});
+const supabase = createClient(supabaseUrl, supabaseKey);
 
-// NOTE: we avoid calling pool.connect() here at module import time because
-// that triggers an immediate network connection attempt and can cause the
-// process to log errors or fail to start when the DB is temporarily
-// unreachable (ENETUNREACH, etc.). Instead, we export a helper to initialize
-// the connection when desired.
+// Fonction pour tester la connexion
 export async function initDB() {
 	try {
-		await pool.connect();
-		console.log("✅ Connexion à Supabase PostgreSQL réussie");
+		// Test de connexion avec une requête simple
+		const { data, error } = await supabase.from('user_').select('count').limit(1);
+		if (error) {
+			throw error;
+		}
+		console.log("✅ Connexion à Supabase réussie");
 	} catch (err) {
-		console.error("❌ Erreur de connexion à la base :", err);
-		// Don't rethrow — caller may handle as needed.
+		console.error("❌ Erreur de connexion à Supabase :", err);
 	}
 }
 
-export default pool;
+export default supabase;
