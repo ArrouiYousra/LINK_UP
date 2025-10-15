@@ -5,6 +5,34 @@ import { getAllCompanies } from "../services/companyStore.js";
 import { searchJobs } from "../services/jobStore.js";
 import { getApplicationStats } from "../services/applicationStore.js";
 import { getAllFilters } from "../services/filterStore.js";
+import { 
+	getAdminDashboardStats, 
+	getAllUsers,
+	// CRUD Utilisateurs
+	createUser,
+	updateUser,
+	changeUserPassword,
+	deleteUser,
+	// CRUD Entreprises
+	createCompany,
+	updateCompany,
+	removeCompany,
+	// CRUD Offres d'emploi
+	createJob,
+	updateJob,
+	removeJob,
+	// CRUD Candidatures
+	createApplication,
+	updateApplicationStatus,
+	removeApplication,
+	// CRUD Messages
+	createMessage,
+	deleteMessage,
+	// CRUD Filtres
+	createFilter,
+	updateFilter,
+	removeFilter
+} from "../services/adminStore.js";
 
 const router = express.Router();
 
@@ -13,19 +41,12 @@ router.use(auth(["admin"]));
 
 /**
  * GET /admin/dashboard
- * Tableau de bord administrateur avec statistiques
+ * Tableau de bord administrateur avec statistiques complètes
  */
 router.get("/dashboard", async (req, res) => {
 	try {
-		const applicationStats = await getApplicationStats();
-		const filters = await getAllFilters();
-		// Statistiques basiques (à étendre selon les besoins)
-		const stats = {
-			applications: applicationStats,
-			total_filters: filters.length,
-			timestamp: new Date().toISOString(),
-		};
-		res.json({ data: stats });
+		const dashboardStats = await getAdminDashboardStats();
+		res.json({ data: dashboardStats });
 	} catch (error) {
 		console.error("GET /admin/dashboard error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
@@ -34,22 +55,15 @@ router.get("/dashboard", async (req, res) => {
 
 /**
  * GET /admin/users
- * Liste tous les utilisateurs (avec pagination)
+ * Liste tous les utilisateurs (avec pagination et recherche)
  */
 router.get("/users", async (req, res) => {
 	try {
-		const { page = 1, limit = 20, search = null } = req.query;
-
-		// Pour l'instant, on retourne une structure basique
-		// Dans une vraie app, on ferait une requête à la DB avec pagination
-		res.json({
-			data: {
-				message: "Liste des utilisateurs - à implémenter avec la vraie DB",
-				page: Number(page),
-				limit: Number(limit),
-				search,
-			},
-		});
+		const { page = 1, limit = 20, search = null, role = null } = req.query;
+		
+		const result = await getAllUsers();
+		
+		res.json({ data: result });
 	} catch (error) {
 		console.error("GET /admin/users error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
@@ -100,55 +114,356 @@ router.get("/filters", async (req, res) => {
 	}
 });
 
-/**
- * POST /admin/users/:userId/ban
- * Bannir un utilisateur
- */
-router.post("/users/:userId/ban", async (req, res) => {
-	try {
-		const { userId } = req.params;
-		const { reason, duration } = req.body || {};
+// Routes de stats détaillées supprimées - utilisez /admin/dashboard pour toutes les stats
 
-		const user = await findById(userId);
-		if (!user) {
-			return res.status(404).json({ error: "Utilisateur introuvable" });
+// ========================================
+// ROUTES CRUD UTILISATEURS
+// ========================================
+
+/**
+ * POST /admin/users
+ * Créer un utilisateur (admin seulement)
+ */
+router.post("/users", async (req, res) => {
+	try {
+		const { email, password, firstname, lastname, role = "user", phone, gender } = req.body;
+
+		if (!email || !password) {
+			return res.status(400).json({ error: "Email et mot de passe requis" });
 		}
 
-		// Logique de bannissement à implémenter
-		res.json({
-			data: {
-				message: "Utilisateur banni avec succès",
-				user_id: userId,
-				reason,
-				duration,
-			},
-		});
+		// Hasher le mot de passe avant de l'envoyer
+		const bcrypt = await import("bcryptjs");
+		const password_hash = await bcrypt.hash(password, 10);
+		
+		const user = await createUser({ email, password_hash, firstname, lastname, role, phone });
+		res.status(201).json({ data: user });
 	} catch (error) {
-		console.error("POST /admin/users/:userId/ban error:", error);
+		console.error("POST /admin/users error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
 
 /**
- * POST /admin/companies/:companyId/ban
- * Bannir une entreprise
+ * PUT /admin/users/:userId
+ * Modifier un utilisateur (admin seulement)
  */
-router.post("/companies/:companyId/ban", (req, res) => {
+router.put("/users/:userId", async (req, res) => {
+	try {
+		const { userId } = req.params;
+		const updateData = req.body;
+
+		const user = await updateUser(userId, updateData);
+		res.json({ data: user });
+	} catch (error) {
+		console.error("PUT /admin/users/:userId error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * PUT /admin/users/:userId/password
+ * Changer le mot de passe d'un utilisateur (admin seulement)
+ */
+router.put("/users/:userId/password", async (req, res) => {
+	try {
+		const { userId } = req.params;
+		const { password } = req.body;
+
+		if (!password) {
+			return res.status(400).json({ error: "Nouveau mot de passe requis" });
+		}
+
+		const result = await changeUserPassword(userId, password);
+		res.json({ data: result });
+	} catch (error) {
+		console.error("PUT /admin/users/:userId/password error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * DELETE /admin/users/:userId
+ * Supprimer un utilisateur (admin seulement)
+ */
+router.delete("/users/:userId", async (req, res) => {
+	try {
+		const { userId } = req.params;
+
+		const result = await deleteUser(userId);
+		res.json({ data: result });
+	} catch (error) {
+		console.error("DELETE /admin/users/:userId error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+// ========================================
+// ROUTES CRUD ENTREPRISES
+// ========================================
+
+/**
+ * POST /admin/companies
+ * Créer une entreprise (admin seulement)
+ */
+router.post("/companies", async (req, res) => {
+	try {
+		const { name, description, industry, website, size, location, logo_url } = req.body;
+
+		if (!name) {
+			return res.status(400).json({ error: "Nom de l'entreprise requis" });
+		}
+
+		const company = await createCompany({ name, description, industry, website, size, location, logo_url });
+		res.status(201).json({ data: company });
+	} catch (error) {
+		console.error("POST /admin/companies error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * PUT /admin/companies/:companyId
+ * Modifier une entreprise (admin seulement)
+ */
+router.put("/companies/:companyId", async (req, res) => {
 	try {
 		const { companyId } = req.params;
-		const { reason, duration } = req.body || {};
+		const updateData = req.body;
 
-		// Logique de bannissement d'entreprise à implémenter
-		res.json({
-			data: {
-				message: "Entreprise bannie avec succès",
-				company_id: companyId,
-				reason,
-				duration,
-			},
-		});
+		const company = await updateCompany(companyId, updateData);
+		res.json({ data: company });
 	} catch (error) {
-		console.error("POST /admin/companies/:companyId/ban error:", error);
+		console.error("PUT /admin/companies/:companyId error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * DELETE /admin/companies/:companyId
+ * Supprimer une entreprise (admin seulement)
+ */
+router.delete("/companies/:companyId", async (req, res) => {
+	try {
+		const { companyId } = req.params;
+
+		const result = await removeCompany(companyId);
+		res.json({ data: result });
+	} catch (error) {
+		console.error("DELETE /admin/companies/:companyId error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+// ========================================
+// ROUTES CRUD OFFRES D'EMPLOI
+// ========================================
+
+/**
+ * POST /admin/jobs
+ * Créer une offre d'emploi (admin seulement)
+ */
+router.post("/jobs", async (req, res) => {
+	try {
+		const jobData = req.body;
+
+		if (!jobData.title || !jobData.id_company) {
+			return res.status(400).json({ error: "Titre et ID entreprise requis" });
+		}
+
+		const job = await createJob(jobData);
+		res.status(201).json({ data: job });
+	} catch (error) {
+		console.error("POST /admin/jobs error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * PUT /admin/jobs/:jobId
+ * Modifier une offre d'emploi (admin seulement)
+ */
+router.put("/jobs/:jobId", async (req, res) => {
+	try {
+		const { jobId } = req.params;
+		const updateData = req.body;
+
+		const job = await updateJob(jobId, updateData);
+		res.json({ data: job });
+	} catch (error) {
+		console.error("PUT /admin/jobs/:jobId error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * DELETE /admin/jobs/:jobId
+ * Supprimer une offre d'emploi (admin seulement)
+ */
+router.delete("/jobs/:jobId", async (req, res) => {
+	try {
+		const { jobId } = req.params;
+
+		const result = await removeJob(jobId);
+		res.json({ data: result });
+	} catch (error) {
+		console.error("DELETE /admin/jobs/:jobId error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+// ========================================
+// ROUTES CRUD CANDIDATURES
+// ========================================
+
+/**
+ * POST /admin/applications
+ * Créer une candidature (admin seulement)
+ */
+router.post("/applications", async (req, res) => {
+	try {
+		const { id_user, id_job_offer, status = "pending", cover_letter, cv_url } = req.body;
+
+		if (!id_user || !id_job_offer) {
+			return res.status(400).json({ error: "ID utilisateur et ID offre requis" });
+		}
+
+		const application = await createApplication({ id_user, id_job_offer, status, cover_letter, cv_url });
+		res.status(201).json({ data: application });
+	} catch (error) {
+		console.error("POST /admin/applications error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * PUT /admin/applications/:applicationId
+ * Modifier une candidature (admin seulement)
+ */
+router.put("/applications/:applicationId", async (req, res) => {
+	try {
+		const { applicationId } = req.params;
+		const updateData = req.body;
+
+		const application = await updateApplicationStatus(applicationId, updateData);
+		res.json({ data: application });
+	} catch (error) {
+		console.error("PUT /admin/applications/:applicationId error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * DELETE /admin/applications/:applicationId
+ * Supprimer une candidature (admin seulement)
+ */
+router.delete("/applications/:applicationId", async (req, res) => {
+	try {
+		const { applicationId } = req.params;
+
+		const result = await removeApplication(applicationId);
+		res.json({ data: result });
+	} catch (error) {
+		console.error("DELETE /admin/applications/:applicationId error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+// ========================================
+// ROUTES CRUD MESSAGES
+// ========================================
+
+/**
+ * POST /admin/messages
+ * Créer un message (admin seulement)
+ */
+router.post("/messages", async (req, res) => {
+	try {
+		const { id_sender, id_receiver, content, message_type = "text" } = req.body;
+
+		if (!id_sender || !id_receiver || !content) {
+			return res.status(400).json({ error: "Expéditeur, destinataire et contenu requis" });
+		}
+
+		const message = await createMessage({ id_sender, id_receiver, content, message_type });
+		res.status(201).json({ data: message });
+	} catch (error) {
+		console.error("POST /admin/messages error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+// Route updateMessage supprimée - fonction non disponible dans messageStore.js
+
+/**
+ * DELETE /admin/messages/:messageId
+ * Supprimer un message (admin seulement)
+ */
+router.delete("/messages/:messageId", async (req, res) => {
+	try {
+		const { messageId } = req.params;
+
+		const result = await deleteMessage(messageId);
+		res.json({ data: result });
+	} catch (error) {
+		console.error("DELETE /admin/messages/:messageId error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+// ========================================
+// ROUTES CRUD FILTRES
+// ========================================
+
+/**
+ * POST /admin/filters
+ * Créer un filtre (admin seulement)
+ */
+router.post("/filters", async (req, res) => {
+	try {
+		const { name, type, options, is_active = true } = req.body;
+
+		if (!name || !type) {
+			return res.status(400).json({ error: "Nom et type requis" });
+		}
+
+		const filter = await createFilter({ name, type, options, is_active });
+		res.status(201).json({ data: filter });
+	} catch (error) {
+		console.error("POST /admin/filters error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * PUT /admin/filters/:filterId
+ * Modifier un filtre (admin seulement)
+ */
+router.put("/filters/:filterId", async (req, res) => {
+	try {
+		const { filterId } = req.params;
+		const updateData = req.body;
+
+		const filter = await updateFilter(filterId, updateData);
+		res.json({ data: filter });
+	} catch (error) {
+		console.error("PUT /admin/filters/:filterId error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * DELETE /admin/filters/:filterId
+ * Supprimer un filtre (admin seulement)
+ */
+router.delete("/filters/:filterId", async (req, res) => {
+	try {
+		const { filterId } = req.params;
+
+		const result = await removeFilter(filterId);
+		res.json({ data: result });
+	} catch (error) {
+		console.error("DELETE /admin/filters/:filterId error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });

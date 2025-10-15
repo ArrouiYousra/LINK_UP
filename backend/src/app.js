@@ -10,6 +10,7 @@ import messagesRoutes from "./routes/messages.routes.js";
 import filtersRoutes from "./routes/filters.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 import authCompanyRoutes from "./routes/auth.companies.routes.js";
+import statsRoutes from "./routes/stats.routes.js";
 
 const app = express();
 
@@ -39,5 +40,6 @@ app.use("/applications", applicationsRoutes);
 app.use("/messages", messagesRoutes);
 app.use("/filters", filtersRoutes);
 app.use("/admin", adminRoutes);
+app.use("/stats", statsRoutes);
 
 export default app;

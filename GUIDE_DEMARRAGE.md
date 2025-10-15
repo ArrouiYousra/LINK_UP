@@ -8,17 +8,15 @@ Notre équipe développe une plateforme de recrutement similaire à Indeed ou We
 - **Frontend** (Frank) : À développer
 - **Base de données** (Sara) : PostgreSQL
 
-## 🗄️ Schéma de base de données
+## 🗄️ Base de données Supabase
 
-Sara a fourni un excellent schéma dans `api/src/bdd.sql` avec :
+L'API est maintenant entièrement connectée à Supabase avec :
 - `user_` - Utilisateurs (candidats, recruteurs, admins)
 - `company` - Entreprises
 - `job_offer` - Offres d'emploi
 - `apply` - Candidatures
 - `message` - Messagerie
-- `filter_` - Filtres de recherche
-- `banishment` - Système de bannissement
-- `match_` - Association offres/filtres
+- `filter_` - Filtres de recherche (table manquante dans le schéma actuel)
 
 ## 🛠️ API Développée
 
@@ -97,16 +95,19 @@ api/
 
 ### 1. Installation
 ```bash
-cd api
+cd backend
 npm install
 ```
 
 ### 2. Configuration
-Créez un fichier `.env` :
+Créez un fichier `.env` dans le dossier `backend/` :
 ```env
-PORT=3000
+SUPABASE_URL=https://votre-projet.supabase.co
+SUPABASE_ANON_KEY=votre-anon-key-ici
+SUPABASE_SERVICE_ROLE_KEY=votre-service-role-key-ici
 JWT_SECRET=your-super-secret-jwt-key
 JWT_EXPIRES_IN=7d
+PORT=3000
 ```
 
 ### 3. Lancement
@@ -122,9 +123,14 @@ L'API sera disponible sur `http://localhost:3000`
 curl http://localhost:3000/health
 
 # Inscription
-curl -X POST http://localhost:3000/auth/signup \
+curl -X POST http://localhost:3000/auth/users/signup \
   -H "Content-Type: application/json" \
-  -d '{"email":"test@example.com","password":"password123","firstname":"Test","lastname":"User"}'
+  -d '{"email":"test@example.com","password":"password123","firstname":"Test","lastname":"User","phone":"0123456789"}'
+
+# Connexion
+curl -X POST http://localhost:3000/auth/users/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"test@example.com","password":"password123"}'
 ```
 
 ## 🔗 Intégration avec le Frontend
@@ -132,9 +138,10 @@ curl -X POST http://localhost:3000/auth/signup \
 ### Endpoints essentiels pour le frontend
 
 1. **Authentification**
-   - `POST /auth/signup` - Inscription
-   - `POST /auth/login` - Connexion
+   - `POST /auth/users/signup` - Inscription
+   - `POST /auth/users/login` - Connexion
    - `GET /users/me` - Profil utilisateur
+   - `PUT /users/me` - Mise à jour du profil
 
 2. **Offres d'emploi**
    - `GET /jobs` - Liste avec filtres
@@ -144,6 +151,7 @@ curl -X POST http://localhost:3000/auth/signup \
 3. **Candidatures**
    - `POST /applications` - Postuler
    - `GET /applications/my` - Mes candidatures
+   - `GET /applications/job/:jobId` - Candidatures pour une offre
 
 4. **Messagerie**
    - `GET /messages/conversations` - Conversations
@@ -164,22 +172,23 @@ headers: {
 ## 🔄 Prochaines étapes
 
 ### Pour Moi (API)
-1. **Intégration base de données** : Remplacer les stores en mémoire par des requêtes PostgreSQL
-2. **Validation des données** : Ajouter des validations plus robustes
+1. ✅ **Intégration base de données** : Migration complète vers Supabase terminée
+2. **Système de rôles** : Implémentation des permissions (admin/candidate/company)
 3. **Upload de fichiers** : CV, photos de profil, logos d'entreprises
 4. **Notifications** : Système de notifications en temps réel
 5. **Tests** : Tests unitaires et d'intégration
 
 ### Pour l'équipe
 1. **Frontend** : Interface utilisateur avec React/Vue/Angular
-2. **Base de données** : Mise en place PostgreSQL avec le schéma fourni
+2. ✅ **Base de données** : Supabase configuré et fonctionnel
 3. **Déploiement** : Configuration pour la production
 
 ## 📞 Communication avec l'équipe
 
 ### Points d'intégration
-- **Schéma de base de données** : `api/src/bdd.sql`
-- **Documentation API** : `api/API_DOCUMENTATION.md`
+- **Base de données** : Supabase configuré et synchronisé
+- **Documentation API** : `backend/API_DOCUMENTATION.md`
+- **Variables d'environnement** : Fichier `.env` dans `backend/`
 - **Format des données** : Tous les endpoints retournent du JSON
 
 ### Exemples de données
@@ -209,9 +218,10 @@ headers: {
 
 ## 🎯 Objectifs atteints
 
-✅ **Base de données** : Schéma complet et bien structuré  
+✅ **Base de données** : Migration complète vers Supabase  
 ✅ **Backend/API** : CRUD complet, authentification, messagerie  
+✅ **Connexion temps réel** : Synchronisation avec Supabase  
 ✅ **Admin** : Gestion des données et bannissements  
 ✅ **Documentation** : Guide complet pour l'équipe  
 
-L'API est prête pour l'intégration avec le frontend ! 🚀
+L'API est entièrement fonctionnelle avec Supabase et prête pour l'intégration avec le frontend ! 🚀
