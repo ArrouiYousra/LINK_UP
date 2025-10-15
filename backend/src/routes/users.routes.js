@@ -1,6 +1,6 @@
 import express from "express";
 import { auth } from "../middlewares/auth.js";
-import { findById, getAllUsers } from "../services/userStore.js";
+import { findById, getAllUsers, updateUser } from "../services/userStore.js";
 
 const router = express.Router();
 
@@ -25,6 +25,34 @@ router.get("/me", auth(), async (req, res) => {
 		});
 	} catch (error) {
 		console.error("GET /users/me error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * PUT /users/me (protégée)
+ * Body: { firstname?, lastname?, phone? }
+ */
+router.put("/me", auth(), async (req, res) => {
+	try {
+		const { firstname, lastname, phone } = req.body || {};
+		
+		const updated = await updateUser(req.user.sub, { firstname, lastname, phone });
+		if (!updated) {
+			return res.status(404).json({ error: "Utilisateur introuvable" });
+		}
+
+		res.json({
+			id_user: updated.id_user,
+			email: updated.email,
+			firstname: updated.firstname,
+			lastname: updated.lastname,
+			role: updated.role,
+			phone: updated.phone,
+			updated_at: updated.updated_at
+		});
+	} catch (error) {
+		console.error("PUT /users/me error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });

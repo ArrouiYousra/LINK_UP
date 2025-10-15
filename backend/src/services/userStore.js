@@ -1,46 +1,63 @@
-import pool from "../database/db.js";
+import supabase from "../database/db.js";
 import bcrypt from "bcryptjs";
 
 // Find user by email
 async function findByEmail(email) {
 	const e = email.trim().toLowerCase();
 	console.log("[findByEmail] checking:", e);
-	// Alias password column as password_hash to keep API consistent
-	const query = `SELECT
-		id_user,
-		firstname,
-		lastname,
-		email,
-		password AS password_hash,
-		role,
-		created_at,
-		birth_date,
-		phone
-		FROM user_
-		WHERE email = $1`;
-	const result = await pool.query(query, [e]);
-	console.log("[findByEmail] found:", result.rows);
-	return result.rows[0] || null;
+	
+	const { data, error } = await supabase
+		.from('user_')
+		.select('*')
+		.eq('email', e)
+		.single();
+	
+	if (error && error.code !== 'PGRST116') {
+		console.error("[findByEmail] error:", error);
+		return null;
+	}
+	
+	console.log("[findByEmail] found:", data);
+	return data;
 }
 
 // Find user by id
 async function findById(id) {
-	const query = `SELECT id_user, firstname, lastname, email, password AS password_hash, role, created_at, birth_date, phone FROM user_ WHERE id_user = $1`;
-	const result = await pool.query(query, [id]);
-	return result.rows[0] || null;
+	const { data, error } = await supabase
+		.from('user_')
+		.select('*')
+		.eq('id_user', id)
+		.single();
+	
+	if (error && error.code !== 'PGRST116') {
+		console.error("[findById] error:", error);
+		return null;
+	}
+	
+	return data;
 }
 
 // Create user
-async function createUser({ email, password_hash, firstname, lastname, role = "user", birth_date, phone }) {
-	// Note: DB column is 'password' and 'birth_date' (typo in SQL schema). We alias password -> password_hash
-	const query = `
-	INSERT INTO user_ (firstname, lastname, email, password, role, created_at, birth_date, phone)
-	VALUES ($1, $2, $3, $4, $5, NOW(), $6, $7)
-	RETURNING id_user, firstname, lastname, email, password AS password_hash, role, created_at, birth_date, phone
-	`;
-	const values = [firstname || "", lastname || "", email.trim().toLowerCase(), password_hash, role, birth_date, phone];
-	const result = await pool.query(query, values);
-	return result.rows[0];
+async function createUser({ email, password_hash, firstname, lastname, role = "user", phone }) {
+	const { data, error } = await supabase
+		.from('user_')
+		.insert({
+			firstname: firstname || "",
+			lastname: lastname || "",
+			email: email.trim().toLowerCase(),
+			password: password_hash,
+			role: role,
+			phone: phone
+		})
+		.select()
+		.single();
+	
+	if (error) {
+		console.error("[createUser] error:", error);
+		throw error;
+	}
+	
+	return data;
 }
 
 // Create default admin
@@ -57,6 +74,7 @@ async function createDefaultAdmin() {
 			firstname: "Admin",
 			lastname: "User",
 			role: "admin",
+			phone: "0000000000"
 		});
 		console.log("👤 Admin créé:", admin.email, "Mot de passe: admin123");
 		return admin;
@@ -78,27 +96,35 @@ async function getAllUsers() {
 
 // Update user
 async function updateUser(id, updateData) {
-	const allowedFields = ["firstname", "lastname", "email", "role"];
-	const updates = [];
-	const values = [];
-	let paramCount = 1;
+	try {
+		const allowedFields = ["firstname", "lastname", "phone"];
+		const updateFields = {};
 
-	// Construire dynamiquement la requête UPDATE
-	Object.keys(updateData).forEach((key) => {
-		if (allowedFields.includes(key) && updateData[key] !== undefined) {
-			updates.push(`${key} = $${paramCount}`);
-			values.push(updateData[key]);
-			paramCount++;
+		Object.keys(updateData).forEach((key) => {
+			if (allowedFields.includes(key) && updateData[key] !== undefined) {
+				updateFields[key] = updateData[key];
+			}
+		});
+
+		if (Object.keys(updateFields).length === 0) return null;
+
+		const { data, error } = await supabase
+			.from('user_')
+			.update(updateFields)
+			.eq('id_user', id)
+			.select()
+			.single();
+
+		if (error) {
+			console.error("updateUser error:", error);
+			throw error;
 		}
-	});
 
-	if (updates.length === 0) return null;
-
-	values.push(id); // ID en dernier paramètre
-	const query = `UPDATE user_ SET ${updates.join(", ")} WHERE id_user = $${paramCount} RETURNING *`;
-
-	const result = await pool.query(query, values);
-	return result.rows[0] || null;
+		return data;
+	} catch (err) {
+		console.error("updateUser error:", err);
+		throw err;
+	}
 }
 
 // Delete user

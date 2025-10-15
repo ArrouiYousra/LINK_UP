@@ -15,7 +15,7 @@ function isValidEmail(email) {
  * Body: { email, password, name }
  */
 router.post("/signup", async (req, res) => {
-	const { email, password, firstname, lastname, role, birth_date, phone } = req.body || {};
+	const { email, password, firstname, lastname, role, phone } = req.body || {};
 
 	try {
 		// validations
@@ -39,7 +39,6 @@ router.post("/signup", async (req, res) => {
 			firstname,
 			lastname,
 			role: role || "user",
-			birth_date,
 			phone,
 		});
 
@@ -50,7 +49,6 @@ router.post("/signup", async (req, res) => {
 			firstname: user.firstname,
 			lastname: user.lastname,
 			role: user.role,
-			birth_date: user.birth_date,
 			phone: user.phone,
 		});
 	} catch (error) {
@@ -75,7 +73,7 @@ router.post("/login", async (req, res) => {
 			return res.status(401).json({ error: "Identifiants invalides" });
 		}
 
-		const ok = await bcrypt.compare(String(password), user.password_hash);
+		const ok = await bcrypt.compare(String(password), user.password);
 		if (!ok) {
 			return res.status(401).json({ error: "Identifiants invalides" });
 		}

@@ -1,25 +1,38 @@
-import pool from "../database/db.js";
+import supabase from "../database/db.js";
 /**
  * Crée une nouvelle candidature
  */
 export async function createApplication({ id_user, id_job_offer, status = "pending" }) {
 	try {
-		// Table dans le schéma fourni: Apply (on utilisera le nom lowercase 'apply')
-		const { rows: existing } = await pool.query(`SELECT * FROM apply WHERE id_user = $1 AND id_job_offer = $2`, [id_user, id_job_offer]);
+		// Vérifier si la candidature existe déjà
+		const { data: existing } = await supabase
+			.from('apply')
+			.select('*')
+			.eq('id_user', id_user)
+			.eq('id_job_offer', id_job_offer)
+			.single();
 
-		if (existing.length > 0) {
+		if (existing) {
 			return { error: "Vous avez déjà postulé à cette offre" };
 		}
 
 		// Insère la nouvelle candidature
-		const { rows } = await pool.query(
-			`INSERT INTO apply (id_user, id_job_offer, application_date, status)
-			VALUES ($1, $2, NOW(), $3)
-			RETURNING *`,
-			[id_user, id_job_offer, status.trim()]
-		);
+		const { data, error } = await supabase
+			.from('apply')
+			.insert({
+				id_user,
+				id_job_offer,
+				status: status.trim()
+			})
+			.select()
+			.single();
 
-		return rows[0];
+		if (error) {
+			console.error("createApplication error:", error);
+			throw error;
+		}
+
+		return data;
 	} catch (err) {
 		console.error("createApplication error:", err);
 		throw err;
@@ -27,12 +40,22 @@ export async function createApplication({ id_user, id_job_offer, status = "pendi
 }
 
 /**
- * Récupère toutes les candidatures d’un utilisateur
+ * Récupère toutes les candidatures d'un utilisateur
  */
 export async function getApplicationsByUser(id_user) {
 	try {
-		const { rows } = await pool.query(`SELECT * FROM apply WHERE id_user = $1 ORDER BY application_date DESC`, [id_user]);
-		return rows;
+		const { data, error } = await supabase
+			.from('apply')
+			.select('*')
+			.eq('id_user', id_user)
+			.order('application_date', { ascending: false });
+
+		if (error) {
+			console.error("getApplicationsByUser error:", error);
+			throw error;
+		}
+
+		return data || [];
 	} catch (err) {
 		console.error("getApplicationsByUser error:", err);
 		throw err;
@@ -44,8 +67,18 @@ export async function getApplicationsByUser(id_user) {
  */
 export async function getApplicationsByJob(id_job_offer) {
 	try {
-		const { rows } = await pool.query(`SELECT * FROM apply WHERE id_job_offer = $1 ORDER BY application_date DESC`, [id_job_offer]);
-		return rows;
+		const { data, error } = await supabase
+			.from('apply')
+			.select('*')
+			.eq('id_job_offer', id_job_offer)
+			.order('application_date', { ascending: false });
+
+		if (error) {
+			console.error("getApplicationsByJob error:", error);
+			throw error;
+		}
+
+		return data || [];
 	} catch (err) {
 		console.error("getApplicationsByJob error:", err);
 		throw err;
@@ -57,15 +90,20 @@ export async function getApplicationsByJob(id_job_offer) {
  */
 export async function updateApplicationStatus(id_user, id_job_offer, newStatus) {
 	try {
-		const { rows } = await pool.query(
-			`UPDATE apply
-			SET status = $3
-			WHERE id_user = $1 AND id_job_offer = $2
-			RETURNING *`,
-			[id_user, id_job_offer, newStatus.trim()]
-		);
+		const { data, error } = await supabase
+			.from('apply')
+			.update({ status: newStatus.trim() })
+			.eq('id_user', id_user)
+			.eq('id_job_offer', id_job_offer)
+			.select()
+			.single();
 
-		return rows[0] || null;
+		if (error) {
+			console.error("updateApplicationStatus error:", error);
+			throw error;
+		}
+
+		return data;
 	} catch (err) {
 		console.error("updateApplicationStatus error:", err);
 		throw err;
@@ -77,8 +115,18 @@ export async function updateApplicationStatus(id_user, id_job_offer, newStatus) 
  */
 export async function removeApplication(id_user, id_job_offer) {
 	try {
-		const { rowCount } = await pool.query(`DELETE FROM apply WHERE id_user = $1 AND id_job_offer = $2`, [id_user, id_job_offer]);
-		return rowCount > 0;
+		const { error } = await supabase
+			.from('apply')
+			.delete()
+			.eq('id_user', id_user)
+			.eq('id_job_offer', id_job_offer);
+
+		if (error) {
+			console.error("removeApplication error:", error);
+			throw error;
+		}
+
+		return true;
 	} catch (err) {
 		console.error("removeApplication error:", err);
 		throw err;
@@ -90,17 +138,34 @@ export async function removeApplication(id_user, id_job_offer) {
  */
 export async function getApplicationStats() {
 	try {
-		const { rows: totalRows } = await pool.query(`SELECT COUNT(*) AS total FROM apply`);
-		const total = parseInt(totalRows[0].total, 10);
+		// Compter le total
+		const { count: total, error: totalError } = await supabase
+			.from('apply')
+			.select('*', { count: 'exact', head: true });
 
-		const { rows: byStatusRows } = await pool.query(`SELECT status, COUNT(*) AS count FROM apply GROUP BY status`);
-
-		const byStatus = {};
-		for (const row of byStatusRows) {
-			byStatus[row.status] = parseInt(row.count, 10);
+		if (totalError) {
+			console.error("getApplicationStats total error:", totalError);
+			throw totalError;
 		}
 
-		return { total, byStatus };
+		// Compter par statut
+		const { data: byStatusData, error: statusError } = await supabase
+			.from('apply')
+			.select('status');
+
+		if (statusError) {
+			console.error("getApplicationStats status error:", statusError);
+			throw statusError;
+		}
+
+		const byStatus = {};
+		if (byStatusData) {
+			byStatusData.forEach(row => {
+				byStatus[row.status] = (byStatus[row.status] || 0) + 1;
+			});
+		}
+
+		return { total: total || 0, byStatus };
 	} catch (err) {
 		console.error("getApplicationStats error:", err);
 		throw err;
