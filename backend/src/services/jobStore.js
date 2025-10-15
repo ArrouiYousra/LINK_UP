@@ -1,4 +1,3 @@
-import { randomUUID } from "crypto";
 import supabase from "../database/db.js";
 
 // Convert to number or null
@@ -28,44 +27,8 @@ async function createJob({
 	const min = salary !== undefined ? numOrNull(salary) : numOrNull(salary_min);
 	const max = salary !== undefined ? numOrNull(salary) : numOrNull(salary_max);
 
-	const query = `
-        INSERT INTO job_offer (	title,
-		description,
-		location,
-		contract_type,
-		salary_min,
-		salary_max,
-		salary,
-		remote,
-		experience,
-		industry,
-		contract_duration,
-		working_time,
-		formation_required,
-		id_company)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
-        RETURNING *
-    `;
-
-	const values = [
-		title,
-		description,
-		location,
-		contract_type,
-		min,
-		max,
-		salary,
-		remote,
-		experience,
-		industry,
-		contract_duration,
-		working_time,
-		formation_required,
-		id_company,
-	];
-
 	const { data, error } = await supabase
-		.from('job_offer')
+		.from("job_offer")
 		.insert({
 			title,
 			description,
@@ -80,7 +43,7 @@ async function createJob({
 			contract_duration,
 			working_time,
 			formation_required,
-			id_company
+			id_company,
 		})
 		.select()
 		.single();
@@ -95,13 +58,9 @@ async function createJob({
 
 // Find job by id
 async function findById(id) {
-	const { data, error } = await supabase
-		.from('job_offer')
-		.select('*')
-		.eq('id_job_offer', id)
-		.single();
+	const { data, error } = await supabase.from("job_offer").select("*").eq("id_job_offer", id).single();
 
-	if (error && error.code !== 'PGRST116') {
+	if (error && error.code !== "PGRST116") {
 		console.error("[findById] error:", error);
 		return null;
 	}
@@ -122,25 +81,21 @@ async function searchJobs({ q, location, contractType, page = 1, limit = 20 }) {
 	limit = Number(limit) || 20;
 	const offset = (page - 1) * limit;
 
-	let query = supabase
-		.from('job_offer')
-		.select('*', { count: 'exact' });
+	let query = supabase.from("job_offer").select("*", { count: "exact" });
 
 	// Appliquer les filtres
 	if (q) {
 		query = query.or(`title.ilike.%${q}%,description.ilike.%${q}%`);
 	}
 	if (location) {
-		query = query.eq('location', location);
+		query = query.eq("location", location);
 	}
 	if (contractType) {
-		query = query.eq('contract_type', contractType);
+		query = query.eq("contract_type", contractType);
 	}
 
 	// Pagination et tri
-	query = query
-		.order('published_at', { ascending: false })
-		.range(offset, offset + limit - 1);
+	query = query.order("published_at", { ascending: false }).range(offset, offset + limit - 1);
 
 	const { data, error, count } = await query;
 
@@ -183,12 +138,7 @@ async function updateJob(id, changes = {}) {
 
 	if (Object.keys(updateData).length === 0) return null;
 
-	const { data, error } = await supabase
-		.from('job_offer')
-		.update(updateData)
-		.eq('id_job_offer', id)
-		.select()
-		.single();
+	const { data, error } = await supabase.from("job_offer").update(updateData).eq("id_job_offer", id).select().single();
 
 	if (error) {
 		console.error("[updateJob] error:", error);
@@ -209,10 +159,7 @@ async function updateJob(id, changes = {}) {
 
 // Remove job
 async function removeJob(id) {
-	const { error } = await supabase
-		.from('job_offer')
-		.delete()
-		.eq('id_job_offer', id);
+	const { error } = await supabase.from("job_offer").delete().eq("id_job_offer", id);
 
 	if (error) {
 		console.error("[removeJob] error:", error);
@@ -228,17 +175,13 @@ async function getAllJobs({ page = 1, limit = 20, search = null } = {}) {
 		limit = Number(limit) || 20;
 		const offset = (page - 1) * limit;
 
-		let query = supabase
-			.from('job_offer')
-			.select('*', { count: 'exact' });
+		let query = supabase.from("job_offer").select("*", { count: "exact" });
 
 		if (search) {
 			query = query.or(`title.ilike.%${search}%,description.ilike.%${search}%`);
 		}
 
-		query = query
-			.order('published_at', { ascending: false })
-			.range(offset, offset + limit - 1);
+		query = query.order("published_at", { ascending: false }).range(offset, offset + limit - 1);
 
 		const { data, error, count } = await query;
 

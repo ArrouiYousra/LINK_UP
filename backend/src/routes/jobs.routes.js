@@ -21,7 +21,6 @@ router.get("/", async (req, res) => {
 /**
  * POST /jobs  (protégée)
  * Body: { title, description, location?, contractType?, salaryMin?, salaryMax?, companyId? }
- * NOTE: pour démarrer, on accepte tout utilisateur connecté. Plus tard: auth(['recruiter','admin'])
  */
 router.post("/", auth(), async (req, res) => {
 	try {
@@ -30,8 +29,8 @@ router.post("/", auth(), async (req, res) => {
 			description,
 			location,
 			contract_type,
-			min,
-			max,
+			salary_min,
+			salary_max,
 			salary,
 			remote,
 			experience,
@@ -47,8 +46,8 @@ router.post("/", auth(), async (req, res) => {
 			description,
 			location,
 			contract_type,
-			min,
-			max,
+			salary_min,
+			salary_max,
 			salary,
 			remote,
 			experience,

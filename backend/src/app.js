@@ -11,6 +11,7 @@ import filtersRoutes from "./routes/filters.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 import authCompanyRoutes from "./routes/auth.companies.routes.js";
 import userFilesRoutes from "./routes/userFiles.routes.js";
+import jobSaveRoutes from "./routes/jobSave.routes.js";
 
 const app = express();
 
@@ -33,6 +34,7 @@ app.use("/auth/users", authUserRoutes);
 app.use("/auth/companies", authCompanyRoutes);
 
 // Entités principales
+app.use("/saved-jobs", jobSaveRoutes);
 app.use("/user-files", userFilesRoutes);
 app.use("/users", usersRoutes);
 app.use("/jobs", jobsRoutes);
