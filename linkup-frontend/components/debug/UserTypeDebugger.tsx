@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 
 export function UserTypeDebugger() {
   const { user, isAuthenticated } = useAuth();
-  const { userType, isCompany, isCandidate, isAdmin, isLoading } = useUserType();
+  const { userType, isCompany, isUser, isAdmin, isLoading } = useUserType();
 
   const clearStorage = () => {
     localStorage.removeItem('user');
@@ -24,31 +24,35 @@ export function UserTypeDebugger() {
 
   const createTestCandidate = () => {
     const testUser = {
-      id: `user-${Date.now()}-candidate`,
-      first_name: 'Jean',
-      last_name: 'Dupont',
+      id_user: `user-${Date.now()}-user`,
+      firstname: 'Jean',
+      lastname: 'Dupont',
       email: 'jean.dupont@test.com',
-      role: 'candidate',
-      profile_completed: false
+      role: 'user',
+      created_at: new Date().toISOString(),
+      birth_date: '1990-01-01',
+      phone: '+33123456789'
     };
     localStorage.setItem('user', JSON.stringify(testUser));
     
-    // Redirection directe vers le dashboard candidat
+    // Redirection directe vers le dashboard utilisateur
     window.location.href = '/dashboard';
   };
 
   const createTestCompany = () => {
     const testUser = {
-      id: `user-${Date.now()}${Math.random().toString(36).substr(2, 9)}-company`,
-      first_name: 'Marie',
-      last_name: 'Martin',
+      id_user: `user-${Date.now()}${Math.random().toString(36).substr(2, 9)}-company`,
+      firstname: 'Marie',
+      lastname: 'Martin',
       email: 'contact@techcorp.com',
       role: 'company',
-      profile_completed: true
+      created_at: new Date().toISOString(),
+      birth_date: '1985-05-15',
+      phone: '+33987654321'
     };
     
     console.log('🐛 DEBUG: Création entreprise:', testUser);
-    console.log('🐛 DEBUG: Longueur ID:', testUser.id.length);
+    console.log('🐛 DEBUG: Longueur ID:', testUser.id_user.length);
     localStorage.setItem('user', JSON.stringify(testUser));
     
     // Vérifier que c'est bien sauvegardé
@@ -73,7 +77,7 @@ export function UserTypeDebugger() {
           <div><strong>Authentifié:</strong> {isAuthenticated ? '✅' : '❌'}</div>
           <div><strong>Type d'utilisateur:</strong> {userType || 'null'}</div>
           <div><strong>Est une entreprise:</strong> {isCompany ? '✅' : '❌'}</div>
-          <div><strong>Est un candidat:</strong> {isCandidate ? '✅' : '❌'}</div>
+          <div><strong>Est un utilisateur:</strong> {isUser ? '✅' : '❌'}</div>
           <div><strong>Est admin:</strong> {isAdmin ? '✅' : '❌'}</div>
           <div><strong>Chargement:</strong> {isLoading ? '⏳' : '✅'}</div>
         </div>
@@ -87,7 +91,7 @@ export function UserTypeDebugger() {
 
         <div className="flex flex-col gap-2">
           <Button size="sm" onClick={createTestCandidate} className="text-xs">
-            Créer Candidat Test
+            Créer Utilisateur Test
           </Button>
           <Button size="sm" onClick={createTestCompany} className="text-xs">
             Créer Entreprise Test

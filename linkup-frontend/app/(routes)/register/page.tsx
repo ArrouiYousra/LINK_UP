@@ -24,8 +24,8 @@ export default function RegisterPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const { toast } = useToast();
   const [formData, setFormData] = useState({
-    first_name: "",
-    last_name: "",
+    firstname: "",
+    lastname: "",
     email: "",
     password: "",
     confirmPassword: "",
@@ -44,12 +44,14 @@ export default function RegisterPage() {
     
     // Créer l'utilisateur avec les données du formulaire
     const newUser = {
-      id: `user-${Date.now()}`,
-      first_name: formData.first_name,
-      last_name: formData.last_name,
+      id_user: `user-${Date.now()}`,
+      firstname: formData.firstname,
+      lastname: formData.lastname,
       email: formData.email,
-      role: 'candidate' as const,
-      profile_completed: false
+      role: 'user' as const,
+      created_at: new Date().toISOString(),
+      birth_date: undefined,
+      phone: undefined
     };
     
     // Sauvegarder l'utilisateur dans localStorage
@@ -57,13 +59,13 @@ export default function RegisterPage() {
     
     // Créer le profil de base avec les données d'inscription
     const baseProfile = {
-      firstName: formData.first_name,
-      lastName: formData.last_name,
+      firstName: formData.firstname,
+      lastName: formData.lastname,
       email: formData.email,
       // Les autres champs restent vides pour la complétion
     };
     
-    localStorage.setItem('userProfile', JSON.stringify(baseProfile));
+    localStorage.setItem('postulantProfile', JSON.stringify(baseProfile));
     
     toast({
       title: "Inscription réussie",
@@ -81,7 +83,7 @@ export default function RegisterPage() {
   const isPasswordMatch = formData.password === formData.confirmPassword && formData.confirmPassword.length > 0;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5 flex items-start justify-center pt-20 pb-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-background flex items-start justify-center pt-20 pb-12 px-4 sm:px-6 lg:px-8">
       <Container size="sm">
         <div className="max-w-md mx-auto">
           {/* Header */}
@@ -99,9 +101,9 @@ export default function RegisterPage() {
           </div>
 
           {/* Registration Form */}
-          <Card className="shadow-xl border-0 bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm">
+          <Card className="shadow-xl border border-border bg-card">
             <CardHeader className="text-center pb-6">
-              <CardTitle className="text-2xl font-bold text-slate-900 dark:text-white">
+              <CardTitle className="text-2xl font-bold text-foreground">
                 Inscription rapide
               </CardTitle>
               <CardDescription>
@@ -113,34 +115,34 @@ export default function RegisterPage() {
                 {/* Nom et Prénom */}
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label htmlFor="first_name" className="text-sm font-medium">
+                    <label htmlFor="firstname" className="text-sm font-medium text-foreground">
                       Prénom *
                     </label>
                     <div className="relative">
                       <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
                       <Input
-                        id="first_name"
+                        id="firstname"
                         type="text"
                         placeholder="Jean"
-                        value={formData.first_name}
-                        onChange={(e) => handleInputChange("first_name", e.target.value)}
+                        value={formData.firstname}
+                        onChange={(e) => handleInputChange("firstname", e.target.value)}
                         className="pl-10"
                         required
                       />
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <label htmlFor="last_name" className="text-sm font-medium">
+                    <label htmlFor="lastname" className="text-sm font-medium text-foreground">
                       Nom *
                     </label>
                     <div className="relative">
                       <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
                       <Input
-                        id="last_name"
+                        id="lastname"
                         type="text"
                         placeholder="Dupont"
-                        value={formData.last_name}
-                        onChange={(e) => handleInputChange("last_name", e.target.value)}
+                        value={formData.lastname}
+                        onChange={(e) => handleInputChange("lastname", e.target.value)}
                         className="pl-10"
                         required
                       />
@@ -150,7 +152,7 @@ export default function RegisterPage() {
 
                 {/* Email Field */}
                 <div className="space-y-2">
-                  <label htmlFor="email" className="text-sm font-medium">
+                  <label htmlFor="email" className="text-sm font-medium text-foreground">
                     Adresse e-mail *
                   </label>
                   <div className="relative">
@@ -170,7 +172,7 @@ export default function RegisterPage() {
                 {/* Password Fields */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label htmlFor="password" className="text-sm font-medium">
+                    <label htmlFor="password" className="text-sm font-medium text-foreground">
                       Mot de passe *
                     </label>
                     <div className="relative">
@@ -197,7 +199,7 @@ export default function RegisterPage() {
                     )}
                   </div>
                   <div className="space-y-2">
-                    <label htmlFor="confirmPassword" className="text-sm font-medium">
+                    <label htmlFor="confirmPassword" className="text-sm font-medium text-foreground">
                       Confirmer le mot de passe *
                     </label>
                     <div className="relative">
@@ -233,16 +235,16 @@ export default function RegisterPage() {
                       id="acceptTerms"
                       checked={formData.acceptTerms}
                       onChange={(e) => handleInputChange("acceptTerms", e.target.checked)}
-                      className="mt-1 h-4 w-4 text-cyan-600 focus:ring-cyan-500 border-gray-300 rounded"
+                      className="mt-1 h-4 w-4 text-primary focus:ring-primary border-border rounded"
                       required
                     />
-                    <label htmlFor="acceptTerms" className="text-sm text-slate-600 dark:text-slate-300">
+                    <label htmlFor="acceptTerms" className="text-sm text-muted-foreground">
                       J'accepte les{" "}
-                      <Link href="/terms" className="text-cyan-600 hover:underline">
+                      <Link href="/terms" className="text-primary hover:underline">
                         conditions d'utilisation
                       </Link>{" "}
                       et la{" "}
-                      <Link href="/privacy" className="text-cyan-600 hover:underline">
+                      <Link href="/privacy" className="text-primary hover:underline">
                         politique de confidentialité
                       </Link>
                     </label>
@@ -252,7 +254,7 @@ export default function RegisterPage() {
                 {/* Submit Button */}
                 <Button 
                   type="submit" 
-                  className="w-full bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700 text-white font-semibold py-3 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg"
+                  className="w-full bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-teal-800 text-white font-semibold py-3 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg"
                   disabled={!isPasswordValid || !isPasswordMatch || !formData.acceptTerms}
                 >
                   Créer mon compte
@@ -277,16 +279,16 @@ export default function RegisterPage() {
               <Link href="/register-company">
                 <Button 
                   variant="outline" 
-                  className="w-full max-w-sm h-auto p-6 flex flex-col items-center space-y-3 hover:bg-cyan-50 dark:hover:bg-cyan-900/20 border-cyan-200 dark:border-cyan-700 hover:border-cyan-300 dark:hover:border-cyan-600 transition-all duration-300"
+                  className="w-full max-w-sm h-auto p-6 flex flex-col items-center space-y-3 hover:bg-primary/5 border-border hover:border-primary/50 transition-all duration-300"
                 >
-                  <div className="w-12 h-12 bg-gradient-to-r from-cyan-500 to-teal-600 rounded-xl flex items-center justify-center">
+                  <div className="w-12 h-12 bg-gradient-to-r from-cyan-600 to-cyan-700 rounded-xl flex items-center justify-center">
                     <Building2 className="h-6 w-6 text-white" />
                   </div>
                   <div className="text-center">
-                    <div className="font-semibold text-slate-900 dark:text-white mb-1">
+                    <div className="font-semibold text-foreground mb-1">
                       Entreprise
                     </div>
-                    <div className="text-sm text-slate-600 dark:text-slate-300">
+                    <div className="text-sm text-muted-foreground">
                       Solutions de recrutement pour les entreprises
                     </div>
                   </div>

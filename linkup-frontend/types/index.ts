@@ -5,10 +5,11 @@
 
 // Types de base pour l'utilisateur
 export interface User {
-  id: string;
+  id_user: string;
   email: string;
-  firstName: string;
-  lastName: string;
+  firstname: string;
+  lastname: string;
+  role: 'user' | 'company' | 'admin';
   avatar?: string;
   title?: string;
   company?: string;
@@ -17,6 +18,9 @@ export interface User {
   skills?: string[];
   experience?: Experience[];
   education?: Education[];
+  created_at?: string;
+  birth_date?: string;
+  phone?: string;
 }
 
 // Types pour l'expérience professionnelle
@@ -44,22 +48,25 @@ export interface Education {
 
 // Types pour les offres d'emploi
 export interface Job {
-  id: string;
+  id_job_offer: string;
   title: string;
-  company: string;
+  id_company: string;
   location: string;
-  type: 'full-time' | 'part-time' | 'contract' | 'internship';
-  remote: boolean;
-  salary?: {
-    min: number;
-    max: number;
-    currency: string;
-  };
+  contract_type: string;
+  salary_min?: number;
+  salary_max?: number;
+  salary?: number;
+  remote?: boolean;
+  experience?: string;
+  industry?: string;
+  contract_duration?: string;
+  working_time?: string;
+  formation_required?: string;
   description: string;
-  requirements: string[];
-  benefits: string[];
-  postedAt: string;
-  companyLogo?: string;
+  published_at: string;
+  views?: number;
+  created_by?: string;
+  skills?: string[];
 }
 
 // Types pour les posts/réseau

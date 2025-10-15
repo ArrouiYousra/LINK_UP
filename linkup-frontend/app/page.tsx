@@ -586,7 +586,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
               transition={{ duration: 0.8, delay: 0.3, ease: "easeOut" }}
               className="text-base sm:text-lg md:text-xl text-muted-foreground mb-6 sm:mb-8 max-w-4xl mx-auto leading-relaxed font-light"
             >
-              LinkUp connecte candidats et entreprises avec des profils riches, des offres de qualité et une messagerie fluide - pour une expérience claire, accueillante et efficace.
+              LinkUp connecte postulants et entreprises avec des profils riches, des offres de qualité et une messagerie fluide - pour une expérience claire, accueillante et efficace.
             </motion.p>
 
             {/* Action Button */}
@@ -1268,7 +1268,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
                 delay: 0.1
               },
               {
-                quote: "La messagerie intégrée simplifie toute la collaboration avec les candidats. Un gain de temps énorme !",
+                quote: "La messagerie intégrée simplifie toute la collaboration avec les postulants. Un gain de temps énorme !",
                 author: "Clara M.",
                 role: "Talent Partner",
                 icon: MessageSquare,
@@ -1388,11 +1388,11 @@ export default function LinkUpHomePage() {
           const dashboardPath = user.role === 'company' ? '/company-dashboard' : '/dashboard';
           router.push(dashboardPath);
         } catch (error) {
-          // En cas d'erreur, rediriger vers le dashboard candidat par défaut
+          // En cas d'erreur, rediriger vers le dashboard postulant par défaut
       router.push('/dashboard');
         }
       } else {
-        // Si pas de données utilisateur, rediriger vers le dashboard candidat par défaut
+        // Si pas de données utilisateur, rediriger vers le dashboard postulant par défaut
         router.push('/dashboard');
       }
     }

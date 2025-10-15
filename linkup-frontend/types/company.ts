@@ -6,16 +6,20 @@
 import { ReactNode } from "react";
 
 export interface Company {
-  id: string;
+  id_company: string;
   name: string;
-  sector: string;
-  category: string;
-  locations: string;
-  employees: string;
-  offers: number;
-  logo: string;
-  logoColor: string;
-  image: string;
+  description: string;
+  website?: string;
+  created_at?: string;
+  // Champs optionnels pour l'UI (non fournis par le backend)
+  sector?: string;
+  category?: string;
+  locations?: string;
+  employees?: string;
+  offers?: number;
+  logo?: string;
+  logoColor?: string;
+  image?: string;
 }
 
 export interface CompanyFilter {
