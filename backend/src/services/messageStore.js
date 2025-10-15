@@ -21,9 +21,9 @@ async function getMessagesBetweenUsers(id_user1, id_user2) {
 	try {
 		const { rows } = await pool.query(
 			`SELECT * FROM message
-             WHERE (id_sender = $1 AND id_receiver = $2)
-             OR (id_sender = $2 AND id_receiver = $1)
-             ORDER BY send_at ASC`,
+			WHERE (id_sender = $1 AND id_receiver = $2)
+			OR (id_sender = $2 AND id_receiver = $1)
+			ORDER BY send_at ASC`,
 			[id_user1, id_user2]
 		);
 		return rows;

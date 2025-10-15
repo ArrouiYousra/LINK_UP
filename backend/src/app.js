@@ -10,6 +10,7 @@ import messagesRoutes from "./routes/messages.routes.js";
 import filtersRoutes from "./routes/filters.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 import authCompanyRoutes from "./routes/auth.companies.routes.js";
+import userFilesRoutes from "./routes/userFiles.routes.js";
 
 const app = express();
 
@@ -32,6 +33,7 @@ app.use("/auth/users", authUserRoutes);
 app.use("/auth/companies", authCompanyRoutes);
 
 // Entités principales
+app.use("/user-files", userFilesRoutes);
 app.use("/users", usersRoutes);
 app.use("/jobs", jobsRoutes);
 app.use("/companies", companiesRoutes);
