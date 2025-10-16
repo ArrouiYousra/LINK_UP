@@ -1,24 +1,82 @@
+/**
+ * ========================================
+ * COMPOSANT PROTECTED ROUTE - ORGANISM
+ * ========================================
+ * 
+ * 🎯 OBJECTIF :
+ * Protection des routes nécessitant une authentification
+ * Redirection automatique vers la page de connexion si non authentifié
+ * 
+ * 🏗️ ARCHITECTURE :
+ * - Single Responsibility : Gestion unique de la protection des routes
+ * - Open/Closed : Extensible via props fallback
+ * - Interface Segregation : Props spécifiques et optionnelles
+ * 
+ * 🔐 FONCTIONNALITÉS :
+ * - Vérification de l'état d'authentification
+ * - Redirection automatique vers /login
+ * - Écran de chargement pendant la vérification
+ * - Support du fallback personnalisé
+ * 
+ * 📱 UTILISATION :
+ * - Wrapper des pages protégées
+ * - Gestion automatique de la redirection
+ * - État de chargement avec spinner
+ */
+
 "use client";
 
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
+/**
+ * Props du composant ProtectedRoute
+ * @interface ProtectedRouteProps
+ */
 interface ProtectedRouteProps {
+  /** Composants enfants à protéger */
   children: React.ReactNode;
+  /** Composant de fallback à afficher si non authentifié (optionnel) */
   fallback?: React.ReactNode;
 }
 
+/**
+ * Composant de protection des routes
+ * 
+ * @param children - Composants enfants à protéger
+ * @param fallback - Composant de fallback personnalisé
+ * @returns JSX.Element
+ * 
+ * @example
+ * ```tsx
+ * <ProtectedRoute>
+ *   <DashboardContent />
+ * </ProtectedRoute>
+ * 
+ * <ProtectedRoute fallback={<CustomLoginPrompt />}>
+ *   <PrivatePage />
+ * </ProtectedRoute>
+ * ```
+ */
 export function ProtectedRoute({ children, fallback }: ProtectedRouteProps) {
   const { isAuthenticated, isLoading } = useAuth();
   const router = useRouter();
 
+  // ========================================
+  // REDIRECTION AUTOMATIQUE
+  // ========================================
+  
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
       router.push('/login');
     }
   }, [isAuthenticated, isLoading, router]);
 
+  // ========================================
+  // ÉTAT DE CHARGEMENT
+  // ========================================
+  
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -37,6 +95,10 @@ export function ProtectedRoute({ children, fallback }: ProtectedRouteProps) {
     );
   }
 
+  // ========================================
+  // GESTION DES ÉTATS
+  // ========================================
+  
   if (!isAuthenticated) {
     return fallback || null;
   }

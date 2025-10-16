@@ -127,19 +127,16 @@ const Footer: React.FC<FooterProps> = ({ className }) => {
               © {currentYear} LinkUp. Tous droits réservés.
             </Typography>
             
-            {/* Social Links */}
+            {/* Social Icons */}
             <div className="flex items-center space-x-4 mt-4 md:mt-0">
               {socialLinks.map((social) => (
-                <Link
-                  key={social.href}
-                  href={social.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-muted-foreground hover:text-primary transition-colors"
+                <div
+                  key={social.label}
+                  className="text-muted-foreground"
                   aria-label={social.label}
                 >
                   <social.icon className="h-5 w-5" />
-                </Link>
+                </div>
               ))}
             </div>
           </div>

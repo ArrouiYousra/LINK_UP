@@ -67,21 +67,21 @@ export default function StatusPage() {
     {
       title: "Maintenance programmée - API",
       status: "resolved",
-      date: "15 Janvier 2025",
+      date: "13 Octobre 2025",
       duration: "2h",
       description: "Mise à jour de sécurité et amélioration des performances de l'API principale."
     },
     {
       title: "Problème de connectivité - Base de données",
       status: "resolved",
-      date: "8 Janvier 2025",
+      date: "10 Octobre 2025",
       duration: "45min",
       description: "Interruption temporaire de la connectivité avec notre base de données principale."
     },
     {
       title: "Latence élevée - Service de matching",
       status: "monitoring",
-      date: "3 Janvier 2025",
+      date: "5 Octobre 2025",
       duration: "En cours",
       description: "Surveillance active des performances du service de matching IA."
     }
@@ -139,275 +139,292 @@ export default function StatusPage() {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <div className="border-b bg-background/95 backdrop-blur-md">
+      <div className="border-b border-border bg-background/95 backdrop-blur-sm sticky top-0 z-50">
         <Container>
-          <div className="py-6">
-            <Link href="/" className="inline-flex items-center text-muted-foreground hover:text-cyan-600 transition-colors mb-6">
-              <ArrowLeft className="h-4 w-4 mr-2" />
+          <div className="py-4">
+            <Link href="/" className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer">
+              <ArrowLeft className="w-4 h-4" />
               Retour à l'accueil
             </Link>
-            <div className="flex items-center justify-center space-x-2 mb-4">
-              <div className="h-48 w-48 flex items-center justify-center">
-                <img 
-                  src="/assets/reallogo.png" 
-                  alt="LinkUp Logo" 
-                  className="h-42 w-42 object-contain"
-                />
-              </div>
-            </div>
           </div>
         </Container>
       </div>
 
       {/* Hero Section */}
-      <section className="py-24 bg-gradient-to-br from-white via-slate-50/30 to-cyan-50/10 dark:from-slate-900 dark:via-slate-800/30 dark:to-cyan-900/10">
-        <Container>
-          <div className="text-center max-w-4xl mx-auto">
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
-              className="inline-flex items-center gap-3 bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border border-cyan-200/50 dark:border-cyan-700/50 text-cyan-700 dark:text-cyan-300 px-6 py-3 rounded-full text-sm font-semibold mb-8 shadow-lg"
-            >
-              <div className="w-2 h-2 bg-cyan-500 rounded-full animate-pulse"></div>
-              Statut des services
-            </motion.div>
+      <Container className="py-12">
+        <div className="max-w-4xl mx-auto">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            className="mb-12"
+          >
+            {/* Badge */}
+            <div className="inline-flex items-center gap-2 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 px-4 py-2 rounded-full text-sm font-medium mb-6">
+              <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+              <span>Statut des services</span>
+            </div>
 
-            <motion.h1
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.1 }}
-              className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-slate-900 via-cyan-800 to-slate-900 dark:from-white dark:via-cyan-300 dark:to-white bg-clip-text text-transparent mb-8 leading-tight"
-            >
+            {/* Titre */}
+            <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-6 leading-tight">
               Tous les systèmes opérationnels
-            </motion.h1>
+            </h1>
 
-            <motion.p
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="text-xl text-slate-600 dark:text-slate-300 mb-12 leading-relaxed"
-            >
+            {/* Meta informations */}
+            <div className="flex flex-wrap items-center gap-6 text-muted-foreground mb-8">
+              <div className="flex items-center gap-2">
+                <Activity className="w-4 h-4" />
+                <span>Surveillance en temps réel</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <CheckCircle className="w-4 h-4" />
+                <span>99.8% d'uptime</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span>Dernière mise à jour : 13 Octobre 2025</span>
+              </div>
+            </div>
+
+            {/* Description */}
+            <p className="text-xl text-muted-foreground leading-relaxed mb-8">
               Surveillez en temps réel l'état de tous nos services et infrastructures
-            </motion.p>
+            </p>
 
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.3 }}
-              className="flex items-center justify-center gap-8"
-            >
-              <div className="text-center">
-                <div className="text-3xl font-bold text-green-600 dark:text-green-400">99.8%</div>
-                <div className="text-sm text-slate-600 dark:text-slate-300">Uptime global</div>
+            {/* Statistiques */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="bg-muted/50 rounded-xl p-6 text-center">
+                <div className="text-3xl font-bold text-green-600 dark:text-green-400 mb-2">99.8%</div>
+                <div className="text-sm text-muted-foreground">Uptime global</div>
               </div>
-              <div className="text-center">
-                <div className="text-3xl font-bold text-cyan-600 dark:text-cyan-400">67ms</div>
-                <div className="text-sm text-slate-600 dark:text-slate-300">Temps de réponse moyen</div>
+              <div className="bg-muted/50 rounded-xl p-6 text-center">
+                <div className="text-3xl font-bold text-cyan-600 dark:text-cyan-400 mb-2">67ms</div>
+                <div className="text-sm text-muted-foreground">Temps de réponse moyen</div>
               </div>
-              <div className="text-center">
-                <div className="text-3xl font-bold text-teal-600 dark:text-teal-400">0</div>
-                <div className="text-sm text-slate-600 dark:text-slate-300">Incidents actifs</div>
+              <div className="bg-muted/50 rounded-xl p-6 text-center">
+                <div className="text-3xl font-bold text-teal-600 dark:text-teal-400 mb-2">0</div>
+                <div className="text-sm text-muted-foreground">Incidents actifs</div>
               </div>
-            </motion.div>
-          </div>
-        </Container>
-      </section>
+            </div>
+          </motion.div>
+        </div>
+      </Container>
 
       {/* Services Status Section */}
-      <section className="py-24">
+      <section className="py-20">
         <Container>
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-slate-900 dark:text-white mb-6">
-              État des services
-            </h2>
-            <p className="text-xl text-slate-600 dark:text-slate-300 max-w-3xl mx-auto">
-              Surveillance en temps réel de tous nos composants système
-            </p>
-          </div>
+          <div className="max-w-4xl mx-auto">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.2 }}
+              className="prose prose-lg max-w-none"
+            >
+              <div className="space-y-8 text-foreground">
+                <div>
+                  <h2 className="text-2xl font-bold mb-4 text-foreground flex items-center gap-2">
+                    <Activity className="w-6 h-6 text-primary" />
+                    État des services
+                  </h2>
+                  <p className="text-muted-foreground leading-relaxed mb-6">
+                    Surveillance en temps réel de tous nos composants système
+                  </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {services.map((service, index) => (
-              <motion.div
-                key={service.name}
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl transition-all duration-300"
-              >
-                <div className="flex items-start justify-between mb-4">
-                  <div className="flex items-center gap-3">
-                    {getStatusIcon(service.status)}
-                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                      {service.name}
-                    </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {services.map((service, index) => (
+                      <div key={service.name} className="bg-muted/50 rounded-xl p-6">
+                        <div className="flex items-start justify-between mb-4">
+                          <div className="flex items-center gap-3">
+                            {getStatusIcon(service.status)}
+                            <h3 className="text-lg font-bold text-foreground">
+                              {service.name}
+                            </h3>
+                          </div>
+                          <span className={`text-sm font-medium ${getStatusColor(service.status)}`}>
+                            {getStatusText(service.status)}
+                          </span>
+                        </div>
+
+                        <p className="text-muted-foreground mb-4 text-sm">
+                          {service.description}
+                        </p>
+
+                        <div className="space-y-2">
+                          <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">Uptime (30j)</span>
+                            <span className="font-medium text-foreground">{service.uptime}</span>
+                          </div>
+                          <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">Temps de réponse</span>
+                            <span className="font-medium text-foreground">{service.responseTime}</span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                  <span className={`text-sm font-medium ${getStatusColor(service.status)}`}>
-                    {getStatusText(service.status)}
-                  </span>
                 </div>
-
-                <p className="text-slate-600 dark:text-slate-300 mb-4 text-sm">
-                  {service.description}
-                </p>
-
-                <div className="space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-slate-500 dark:text-slate-400">Uptime (30j)</span>
-                    <span className="font-medium text-slate-900 dark:text-white">{service.uptime}</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-slate-500 dark:text-slate-400">Temps de réponse</span>
-                    <span className="font-medium text-slate-900 dark:text-white">{service.responseTime}</span>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
+              </div>
+            </motion.div>
           </div>
         </Container>
       </section>
 
       {/* Recent Incidents Section */}
-      <section className="py-24 bg-gradient-to-br from-slate-50 via-white to-cyan-50/30 dark:from-slate-900 dark:via-slate-800 dark:to-cyan-900/20">
+      <section className="py-20 bg-muted/30">
         <Container>
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-slate-900 dark:text-white mb-6">
-              Incidents récents
-            </h2>
-            <p className="text-xl text-slate-600 dark:text-slate-300 max-w-3xl mx-auto">
-              Historique des interruptions de service et maintenances
-            </p>
-          </div>
+          <div className="max-w-4xl mx-auto">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.2 }}
+              className="prose prose-lg max-w-none"
+            >
+              <div className="space-y-8 text-foreground">
+                <div>
+                  <h2 className="text-2xl font-bold mb-4 text-foreground flex items-center gap-2">
+                    <AlertCircle className="w-6 h-6 text-primary" />
+                    Incidents récents
+                  </h2>
+                  <p className="text-muted-foreground leading-relaxed mb-6">
+                    Historique des interruptions de service et maintenances
+                  </p>
 
-          <div className="space-y-6">
-            {incidents.map((incident, index) => (
-              <motion.div
-                key={incident.title}
-                initial={{ opacity: 0, x: -30 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg border border-slate-200/50 dark:border-slate-700/50"
-              >
-                <div className="flex items-start justify-between mb-4">
-                  <div className="flex items-center gap-3">
-                    {getStatusIcon(incident.status)}
-                    <h3 className="text-xl font-bold text-slate-900 dark:text-white">
-                      {incident.title}
-                    </h3>
+                  <div className="space-y-4">
+                    {incidents.map((incident, index) => (
+                      <div key={incident.title} className="bg-card rounded-xl p-6 border border-border">
+                        <div className="flex items-start justify-between mb-4">
+                          <div className="flex items-center gap-3">
+                            {getStatusIcon(incident.status)}
+                            <h3 className="text-lg font-bold text-foreground">
+                              {incident.title}
+                            </h3>
+                          </div>
+                          <span className={`text-sm font-medium ${getStatusColor(incident.status)}`}>
+                            {getStatusText(incident.status)}
+                          </span>
+                        </div>
+
+                        <p className="text-muted-foreground mb-4 leading-relaxed text-sm">
+                          {incident.description}
+                        </p>
+
+                        <div className="flex items-center gap-6 text-sm text-muted-foreground">
+                          <div className="flex items-center gap-2">
+                            <Clock className="h-4 w-4" />
+                            {incident.date}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Activity className="h-4 w-4" />
+                            Durée: {incident.duration}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                  <span className={`text-sm font-medium ${getStatusColor(incident.status)}`}>
-                    {getStatusText(incident.status)}
-                  </span>
                 </div>
-
-                <p className="text-slate-600 dark:text-slate-300 mb-4 leading-relaxed">
-                  {incident.description}
-                </p>
-
-                <div className="flex items-center gap-6 text-sm text-slate-500 dark:text-slate-400">
-                  <div className="flex items-center gap-2">
-                    <Clock className="h-4 w-4" />
-                    {incident.date}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Activity className="h-4 w-4" />
-                    Durée: {incident.duration}
-                  </div>
-                </div>
-              </motion.div>
-            ))}
+              </div>
+            </motion.div>
           </div>
         </Container>
       </section>
 
       {/* System Information Section */}
-      <section className="py-24">
+      <section className="py-20">
         <Container>
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-slate-900 dark:text-white mb-6">
-              Informations système
-            </h2>
-            <p className="text-xl text-slate-600 dark:text-slate-300 max-w-3xl mx-auto">
-              Détails techniques sur notre infrastructure
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="max-w-4xl mx-auto">
             <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
-              className="bg-white dark:bg-slate-800 rounded-2xl p-8 shadow-lg border border-slate-200/50 dark:border-slate-700/50 text-center"
-            >
-              <div className="w-16 h-16 bg-gradient-to-r from-cyan-500 to-teal-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
-                <Server className="h-8 w-8 text-white" />
-              </div>
-              <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-4">
-                Infrastructure
-              </h3>
-              <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                Serveurs haute disponibilité avec redondance géographique et sauvegarde automatique.
-              </p>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.1 }}
-              className="bg-white dark:bg-slate-800 rounded-2xl p-8 shadow-lg border border-slate-200/50 dark:border-slate-700/50 text-center"
-            >
-              <div className="w-16 h-16 bg-gradient-to-r from-cyan-500 to-teal-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
-                <Database className="h-8 w-8 text-white" />
-              </div>
-              <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-4">
-                Base de données
-              </h3>
-              <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                PostgreSQL avec réplication en temps réel et chiffrement des données sensibles.
-              </p>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
+              initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.2 }}
-              className="bg-white dark:bg-slate-800 rounded-2xl p-8 shadow-lg border border-slate-200/50 dark:border-slate-700/50 text-center"
+              className="prose prose-lg max-w-none"
             >
-              <div className="w-16 h-16 bg-gradient-to-r from-cyan-500 to-teal-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
-                <Globe className="h-8 w-8 text-white" />
+              <div className="space-y-8 text-foreground">
+                <div>
+                  <h2 className="text-2xl font-bold mb-4 text-foreground flex items-center gap-2">
+                    <Server className="w-6 h-6 text-primary" />
+                    Informations système
+                  </h2>
+                  <p className="text-muted-foreground leading-relaxed mb-6">
+                    Détails techniques sur notre infrastructure
+                  </p>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="bg-muted/50 rounded-xl p-6 text-center">
+                      <div className="w-12 h-12 bg-gradient-to-r from-cyan-600 to-cyan-700 rounded-xl flex items-center justify-center mx-auto mb-4">
+                        <Server className="h-6 w-6 text-white" />
+                      </div>
+                      <h3 className="text-lg font-bold text-foreground mb-3">
+                        Infrastructure
+                      </h3>
+                      <p className="text-muted-foreground leading-relaxed text-sm">
+                        Serveurs haute disponibilité avec redondance géographique et sauvegarde automatique.
+                      </p>
+                    </div>
+
+                    <div className="bg-muted/50 rounded-xl p-6 text-center">
+                      <div className="w-12 h-12 bg-gradient-to-r from-cyan-600 to-cyan-700 rounded-xl flex items-center justify-center mx-auto mb-4">
+                        <Database className="h-6 w-6 text-white" />
+                      </div>
+                      <h3 className="text-lg font-bold text-foreground mb-3">
+                        Base de données
+                      </h3>
+                      <p className="text-muted-foreground leading-relaxed text-sm">
+                        PostgreSQL avec réplication en temps réel et chiffrement des données sensibles.
+                      </p>
+                    </div>
+
+                    <div className="bg-muted/50 rounded-xl p-6 text-center">
+                      <div className="w-12 h-12 bg-gradient-to-r from-cyan-600 to-cyan-700 rounded-xl flex items-center justify-center mx-auto mb-4">
+                        <Globe className="h-6 w-6 text-white" />
+                      </div>
+                      <h3 className="text-lg font-bold text-foreground mb-3">
+                        CDN & Performance
+                      </h3>
+                      <p className="text-muted-foreground leading-relaxed text-sm">
+                        Réseau de distribution mondial pour une latence optimale et une disponibilité maximale.
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-4">
-                CDN & Performance
-              </h3>
-              <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                Réseau de distribution mondial pour une latence optimale et une disponibilité maximale.
-              </p>
             </motion.div>
           </div>
         </Container>
       </section>
 
       {/* Subscribe Section */}
-      <section className="py-24 bg-gradient-to-br from-cyan-600 via-teal-700 to-cyan-800 relative overflow-hidden">
-        <div className="absolute inset-0 bg-black/10"></div>
-        <Container className="relative z-10">
-          <div className="text-center">
-            <h2 className="text-4xl md:text-5xl font-bold text-white mb-6">
-              Restez informé
-            </h2>
-            <p className="text-xl text-cyan-100 mb-8 max-w-2xl mx-auto">
-              Recevez des notifications en cas d'incident ou de maintenance programmée
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center max-w-md mx-auto">
-              <input
-                type="email"
-                placeholder="Votre adresse email"
-                className="flex-1 px-6 py-4 rounded-full border-0 bg-white/10 backdrop-blur-sm text-white placeholder-cyan-200 focus:outline-none focus:ring-2 focus:ring-white/50"
-              />
-              <Button size="lg" className="bg-white hover:bg-slate-100 text-cyan-700 font-semibold py-4 px-8 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105">
-                S'abonner
-              </Button>
-            </div>
+      <section className="py-20">
+        <Container>
+          <div className="max-w-4xl mx-auto">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.2 }}
+              className="prose prose-lg max-w-none"
+            >
+              <div className="space-y-8 text-foreground">
+                <div className="bg-gradient-to-r from-cyan-600 to-cyan-700 rounded-2xl p-12 text-center text-white">
+                  <div className="w-16 h-16 bg-white/20 rounded-xl flex items-center justify-center mx-auto mb-6">
+                    <Activity className="h-8 w-8 text-white" />
+                  </div>
+                  <h2 className="text-2xl font-bold mb-4">
+                    Restez informé
+                  </h2>
+                  <p className="text-cyan-100 mb-8 leading-relaxed">
+                    Recevez des notifications en cas d'incident ou de maintenance programmée
+                  </p>
+                  <div className="flex flex-col sm:flex-row gap-4 justify-center max-w-md mx-auto">
+                    <input
+                      type="email"
+                      placeholder="Votre adresse email"
+                      className="flex-1 px-6 py-3 rounded-full border-0 bg-white/10 backdrop-blur-sm text-white placeholder-cyan-200 focus:outline-none focus:ring-2 focus:ring-white/50"
+                    />
+                    <Button className="bg-white hover:bg-cyan-50 text-cyan-700 font-semibold py-3 px-8 rounded-full cursor-pointer">
+                      S'abonner
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
           </div>
         </Container>
       </section>

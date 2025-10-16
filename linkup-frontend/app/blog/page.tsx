@@ -24,7 +24,7 @@ export default function BlogPage() {
       title: "5 tendances du recrutement tech en 2025",
       excerpt: "Les nouvelles tendances qui façonnent le recrutement dans le secteur technologique cette année.",
       author: "Thomas Martin",
-      date: "18 Janvier 2025",
+      date: "13 Octobre 2025",
       readTime: "6 min",
       category: "Tendances",
       image: "https://images.unsplash.com/photo-1551434678-e076c223a692?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
@@ -34,7 +34,7 @@ export default function BlogPage() {
       title: "Comment créer une marque employeur attractive",
       excerpt: "Les stratégies essentielles pour développer une marque employeur qui attire les meilleurs talents.",
       author: "Sophie Laurent",
-      date: "15 Janvier 2025",
+      date: "10 Octobre 2025",
       readTime: "7 min",
       category: "Marque employeur",
       image: "https://images.unsplash.com/photo-1521791136064-7986c2920216?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
@@ -44,7 +44,7 @@ export default function BlogPage() {
       title: "Le télétravail : impact sur le recrutement",
       excerpt: "Comment le télétravail transforme les attentes des candidats et les stratégies de recrutement.",
       author: "Alexandre Petit",
-      date: "12 Janvier 2025",
+      date: "8 Octobre 2025",
       readTime: "5 min",
       category: "Télétravail",
       image: "https://images.unsplash.com/photo-1521737711867-e3b97375f902?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
@@ -54,7 +54,7 @@ export default function BlogPage() {
       title: "Diversité et inclusion : un enjeu RH majeur",
       excerpt: "L'importance de la diversité dans les équipes et les bonnes pratiques pour l'encourager.",
       author: "Fatima Alami",
-      date: "10 Janvier 2025",
+      date: "5 Octobre 2025",
       readTime: "9 min",
       category: "Diversité",
       image: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
@@ -64,7 +64,7 @@ export default function BlogPage() {
       title: "Recrutement data-driven : les métriques qui comptent",
       excerpt: "Quelles données analyser pour optimiser votre processus de recrutement et améliorer vos résultats.",
       author: "Julien Moreau",
-      date: "8 Janvier 2025",
+      date: "3 Octobre 2025",
       readTime: "6 min",
       category: "Data",
       image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
@@ -74,7 +74,7 @@ export default function BlogPage() {
       title: "L'expérience candidat : clé du succès",
       excerpt: "Comment créer une expérience candidat exceptionnelle qui fait la différence dans la guerre des talents.",
       author: "Camille Rousseau",
-      date: "5 Janvier 2025",
+      date: "1 Octobre 2025",
       readTime: "8 min",
       category: "Expérience candidat",
       image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
@@ -95,169 +95,177 @@ export default function BlogPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="border-b bg-background/95 backdrop-blur-md">
+      {/* Header avec navigation */}
+      <div className="border-b border-border bg-background/95 backdrop-blur-sm sticky top-0 z-50">
         <Container>
-          <div className="py-6">
-            <Link href="/" className="inline-flex items-center text-muted-foreground hover:text-cyan-600 transition-colors mb-6">
-              <ArrowLeft className="h-4 w-4 mr-2" />
+          <div className="py-4">
+            <Link href="/" className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer">
+              <ArrowLeft className="w-4 h-4" />
               Retour à l'accueil
             </Link>
-            <div className="flex items-center justify-center space-x-2 mb-4">
-              <div className="h-48 w-48 flex items-center justify-center">
-                <img 
-                  src="/assets/reallogo.png" 
-                  alt="LinkUp Logo" 
-                  className="h-42 w-42 object-contain"
-                />
-              </div>
-            </div>
           </div>
         </Container>
       </div>
 
-      {/* Hero Section */}
-      <section className="py-24 bg-gradient-to-br from-white via-slate-50/30 to-cyan-50/10 dark:from-slate-900 dark:via-slate-800/30 dark:to-cyan-900/10">
-        <Container>
-          <div className="text-center max-w-4xl mx-auto">
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
-              className="inline-flex items-center gap-3 bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border border-cyan-200/50 dark:border-cyan-700/50 text-cyan-700 dark:text-cyan-300 px-6 py-3 rounded-full text-sm font-semibold mb-8 shadow-lg"
-            >
-              <div className="w-2 h-2 bg-cyan-500 rounded-full animate-pulse"></div>
-              Blog LinkUp
-            </motion.div>
+      {/* Article Content */}
+      <Container className="py-12">
+        <div className="max-w-4xl mx-auto">
+          {/* Article Header */}
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            className="mb-12"
+          >
+            {/* Badge */}
+            <div className="inline-flex items-center gap-2 bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300 px-4 py-2 rounded-full text-sm font-medium mb-6">
+              <Tag className="w-4 h-4" />
+              <span>Blog LinkUp</span>
+            </div>
 
-            <motion.h1
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.1 }}
-              className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-slate-900 via-cyan-800 to-slate-900 dark:from-white dark:via-cyan-300 dark:to-white bg-clip-text text-transparent mb-8 leading-tight"
-            >
+            {/* Titre */}
+            <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-6 leading-tight">
               Insights & Tendances
-            </motion.h1>
+            </h1>
 
-            <motion.p
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="text-xl text-slate-600 dark:text-slate-300 mb-12 leading-relaxed"
-            >
+            {/* Meta informations */}
+            <div className="flex flex-wrap items-center gap-6 text-muted-foreground mb-8">
+              <div className="flex items-center gap-2">
+                <Calendar className="w-4 h-4" />
+                <span>Articles récents</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <User className="w-4 h-4" />
+                <span>Experts RH</span>
+              </div>
+            </div>
+
+            {/* Description */}
+            <p className="text-xl text-muted-foreground leading-relaxed">
               Découvrez les dernières tendances du recrutement, les meilleures pratiques RH et les innovations qui transforment le monde du travail
-            </motion.p>
-          </div>
-        </Container>
-      </section>
+            </p>
+          </motion.div>
 
-      {/* Categories Filter */}
-      <section className="py-8 border-b">
-        <Container>
-          <div className="flex flex-wrap gap-3 justify-center">
-            {categories.map((category, index) => (
-              <motion.button
-                key={category.name}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: index * 0.05 }}
-                className={`px-6 py-3 rounded-full text-sm font-medium transition-all duration-300 ${
-                  category.active
-                    ? "bg-gradient-to-r from-cyan-500 to-teal-600 text-white shadow-lg"
-                    : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-cyan-300 dark:hover:border-cyan-600"
-                }`}
-              >
-                {category.name} ({category.count})
-              </motion.button>
-            ))}
-          </div>
-        </Container>
-      </section>
-
-
-      {/* Blog Posts Grid */}
-      <section className="py-16">
-        <Container>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {blogPosts.map((post, index) => (
-              <motion.article
-                key={post.slug}
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="bg-white dark:bg-slate-800 rounded-2xl overflow-hidden shadow-lg border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl transition-all duration-300 group"
-              >
-                <div className="relative h-48 overflow-hidden">
-                  <img
-                    src={post.image}
-                    alt={post.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                  <div className="absolute top-4 left-4">
-                    <span className="bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm text-slate-700 dark:text-slate-300 px-3 py-1 rounded-full text-sm font-medium">
-                      {post.category}
-                    </span>
-                  </div>
+          {/* Article Content */}
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.2 }}
+            className="prose prose-lg max-w-none"
+          >
+            <div className="space-y-8 text-foreground">
+              {/* Filtres par catégorie */}
+              <div>
+                <h2 className="text-2xl font-bold mb-4 text-foreground flex items-center gap-2">
+                  <Tag className="w-6 h-6 text-primary" />
+                  Filtres par catégorie
+                </h2>
+                <div className="flex flex-wrap gap-3">
+                  {categories.map((category, index) => (
+                    <button
+                      key={category.name}
+                      className={`px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 cursor-pointer ${
+                        category.active
+                          ? "bg-gradient-to-r from-cyan-600 to-cyan-700 text-white shadow-lg"
+                          : "bg-muted/50 border border-border text-foreground hover:bg-primary/10 hover:border-primary hover:text-primary"
+                      }`}
+                    >
+                      {category.name} ({category.count})
+                    </button>
+                  ))}
                 </div>
-                <div className="p-6">
-                  <div className="flex items-center gap-4 mb-4 text-sm text-slate-500 dark:text-slate-400">
-                    <div className="flex items-center gap-2">
-                      <Calendar className="h-4 w-4" />
-                      {post.date}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Clock className="h-4 w-4" />
-                      {post.readTime}
-                    </div>
-                  </div>
-                  <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-3 group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors">
-                    {post.title}
-                  </h3>
-                  <p className="text-slate-600 dark:text-slate-300 mb-6 leading-relaxed">
-                    {post.excerpt}
-                  </p>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 bg-gradient-to-r from-cyan-500 to-teal-600 rounded-full flex items-center justify-center">
-                        <User className="h-4 w-4 text-white" />
+              </div>
+
+
+              {/* Articles de blog */}
+              <div>
+                <h2 className="text-2xl font-bold mb-4 text-foreground flex items-center gap-2">
+                  <Calendar className="w-6 h-6 text-primary" />
+                  Articles récents
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {blogPosts.map((post, index) => (
+                    <article key={post.slug} className="bg-muted/50 rounded-xl overflow-hidden hover:bg-muted/70 transition-colors cursor-pointer">
+                      <div className="relative h-48 overflow-hidden">
+                        <img
+                          src={post.image}
+                          alt={post.title}
+                          className="w-full h-full object-cover"
+                        />
+                        <div className="absolute top-4 left-4">
+                          <span className="bg-background/90 backdrop-blur-sm text-foreground px-3 py-1 rounded-full text-sm font-medium">
+                            {post.category}
+                          </span>
+                        </div>
                       </div>
-                      <span className="text-sm font-medium text-slate-900 dark:text-white">
-                        {post.author}
-                      </span>
-                    </div>
-                    <Button variant="ghost" size="sm" className="text-cyan-600 dark:text-cyan-400 hover:text-cyan-700 dark:hover:text-cyan-300">
-                      Lire
-                      <ArrowRight className="h-4 w-4 ml-1" />
-                    </Button>
-                  </div>
+                      <div className="p-6">
+                        <div className="flex items-center gap-4 mb-4 text-sm text-muted-foreground">
+                          <div className="flex items-center gap-2">
+                            <Calendar className="h-4 w-4" />
+                            {post.date}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Clock className="h-4 w-4" />
+                            {post.readTime}
+                          </div>
+                        </div>
+                        <h3 className="text-xl font-bold text-foreground mb-3">
+                          {post.title}
+                        </h3>
+                        <p className="text-muted-foreground mb-6 leading-relaxed">
+                          {post.excerpt}
+                        </p>
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 bg-gradient-to-r from-cyan-600 to-cyan-700 rounded-full flex items-center justify-center">
+                              <User className="h-4 w-4 text-white" />
+                            </div>
+                            <span className="text-sm font-medium text-foreground">
+                              {post.author}
+                            </span>
+                          </div>
+                          <Button variant="ghost" size="sm" className="text-primary hover:text-primary/80 cursor-pointer">
+                            Lire
+                            <ArrowRight className="h-4 w-4 ml-1" />
+                          </Button>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
                 </div>
-              </motion.article>
-            ))}
-          </div>
-        </Container>
-      </section>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </Container>
 
       {/* Newsletter Section */}
-      <section className="py-24 bg-gradient-to-br from-cyan-600 via-teal-700 to-cyan-800 relative overflow-hidden">
-        <div className="absolute inset-0 bg-black/10"></div>
-        <Container className="relative z-10">
-          <div className="text-center max-w-3xl mx-auto">
-            <h2 className="text-4xl md:text-5xl font-bold text-white mb-6">
-              Restez informé
-            </h2>
-            <p className="text-xl text-cyan-100 mb-8">
-              Recevez nos derniers articles et insights directement dans votre boîte mail
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center max-w-md mx-auto">
-              <input
-                type="email"
-                placeholder="Votre adresse email"
-                className="flex-1 px-6 py-4 rounded-full border-0 bg-white/10 backdrop-blur-sm text-white placeholder-cyan-200 focus:outline-none focus:ring-2 focus:ring-white/50"
-              />
-              <Button size="lg" className="bg-white hover:bg-slate-100 text-cyan-700 font-semibold py-4 px-8 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105">
-                S'abonner
-              </Button>
-            </div>
+      <section className="py-20 bg-muted/30">
+        <Container>
+          <div className="max-w-4xl mx-auto text-center">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6 }}
+              className="bg-gradient-to-r from-cyan-600 to-cyan-700 rounded-2xl p-8 md:p-12"
+            >
+              <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
+                Restez informé
+              </h2>
+              <p className="text-xl text-cyan-100 mb-8">
+                Recevez nos derniers articles et insights directement dans votre boîte mail
+              </p>
+              <div className="flex flex-col sm:flex-row gap-4 justify-center max-w-md mx-auto">
+                <input
+                  type="email"
+                  placeholder="Votre adresse email"
+                  className="flex-1 px-6 py-4 rounded-full border-0 bg-white/10 backdrop-blur-sm text-white placeholder-cyan-200 focus:outline-none focus:ring-2 focus:ring-white/50"
+                />
+                <Button size="lg" className="bg-white hover:bg-slate-100 text-cyan-700 font-semibold cursor-pointer">
+                  S'abonner
+                </Button>
+              </div>
+            </motion.div>
           </div>
         </Container>
       </section>

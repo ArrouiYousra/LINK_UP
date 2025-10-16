@@ -49,9 +49,18 @@ function LoginContent() {
     try {
       const success = await login(formData.email, formData.password);
       if (success) {
-        // Rediriger vers la page demandée ou vers le dashboard par défaut
-        const redirectTo = searchParams.get('redirect') || '/dashboard';
-        router.push(redirectTo);
+        // Détecter le rôle de l'utilisateur et rediriger vers le bon dashboard
+        const userData = localStorage.getItem('user');
+        if (userData) {
+          const user = JSON.parse(userData);
+          const dashboardPath = user.role === 'company' ? '/company-dashboard' : '/dashboard';
+          const redirectTo = searchParams.get('redirect') || dashboardPath;
+          router.push(redirectTo);
+        } else {
+          // Fallback vers le dashboard utilisateur
+          const redirectTo = searchParams.get('redirect') || '/dashboard';
+          router.push(redirectTo);
+        }
       } else {
         setError("Email ou mot de passe incorrect");
       }

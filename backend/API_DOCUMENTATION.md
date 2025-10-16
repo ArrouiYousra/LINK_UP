@@ -1,145 +1,311 @@
 # API Documentation - Plateforme de Recrutement
 
-## 🚀 Endpoints disponibles
-
 ### Authentification
 
-- `POST /auth/signup` - Inscription d'un nouvel utilisateur
-- `POST /auth/login` - Connexion utilisateur
+- POST /auth/users/signup
+- POST /auth/users/login
+- POST /auth/companies/signup
+- POST /auth/companies/login
 
-### Utilisateurs
+## Users
 
-- `GET /users/me` - Profil de l'utilisateur connecté
+- GET /users/me
+- GET /users
 
-### Offres d'emploi
+## Companies
 
-- `GET /jobs` - Liste des offres (avec filtres)
-- `POST /jobs` - Créer une offre (authentifié)
-- `GET /jobs/:id` - Détail d'une offre
-- `PUT /jobs/:id` - Modifier une offre (propriétaire/admin)
-- `DELETE /jobs/:id` - Supprimer une offre (propriétaire/admin)
+- GET /companies
+- GET /companies/:id
+- POST /companies
+- PUT /companies/:id
+- DELETE /companies/:id
 
-### Entreprises
+## Jobs (Offres)
 
-- `GET /companies` - Liste des entreprises
-- `POST /companies` - Créer une entreprise (authentifié)
-- `GET /companies/:id` - Détail d'une entreprise
-- `PUT /companies/:id` - Modifier une entreprise
-- `DELETE /companies/:id` - Supprimer une entreprise (admin)
+- GET /jobs
+- POST /jobs
+- GET /jobs/:id
+- PUT /jobs/:id
+- DELETE /jobs/:id
 
-### Candidatures
+## Applications (Candidatures)
 
-- `POST /applications` - Postuler à une offre (authentifié)
-- `GET /applications/my` - Mes candidatures
-- `GET /applications/job/:jobId` - Candidatures pour une offre
-- `PUT /applications/:jobId/status` - Modifier le statut
-- `DELETE /applications/:jobId` - Annuler une candidature
-- `GET /applications/stats` - Statistiques (admin)
+- POST /applications
+- GET /applications/my
+- GET /applications/job/:jobId
+- PUT /applications/:jobId/status
+- DELETE /applications/:jobId
+- GET /applications/stats
 
-### Messagerie
+## Messages
 
-- `POST /messages` - Envoyer un message (authentifié)
-- `GET /messages/conversations` - Mes conversations
-- `GET /messages/:userId` - Messages avec un utilisateur
-- `PUT /messages/:messageId/read` - Marquer comme lu
-- `DELETE /messages/:messageId` - Supprimer un message
+- POST /messages
+- GET /messages/conversations
+- GET /messages/:userId
+- PUT /messages/:messageId/read
+- DELETE /messages/:messageId
 
-### Filtres
+## Saved Jobs
 
-- `GET /filters` - Liste des filtres disponibles
-- `POST /filters` - Créer un filtre (admin)
-- `PUT /filters/:id` - Modifier un filtre (admin)
-- `DELETE /filters/:id` - Supprimer un filtre (admin)
+- GET /saved-jobs
+- POST /saved-jobs
+- DELETE /saved-jobs/:id_job_offer
 
-### Administration
+## User Files (CV / Photo)
 
-- `GET /admin/dashboard` - Tableau de bord admin
-- `GET /admin/users` - Liste des utilisateurs
-- `GET /admin/companies` - Liste des entreprises
-- `GET /admin/jobs` - Liste des offres
-- `GET /admin/filters` - Liste des filtres
-- `POST /admin/users/:userId/ban` - Bannir un utilisateur
-- `POST /admin/companies/:companyId/ban` - Bannir une entreprise
+- POST /user-files/upload (form-data file + file_type)
+- GET /user-files/me
+- DELETE /user-files/:id
 
-## 🔐 Authentification
+## Admin
 
-Toutes les routes protégées nécessitent un header :
+- GET /admin/dashboard
+- GET /admin/users
+- GET /admin/companies
+- GET /admin/jobs
+- GET /admin/filters
+- POST /admin/users/:userId/ban
+- POST /admin/companies/:companyId/ban
+
+## Auth header
+
+Toutes les routes protégées attendent le header:
 
 ```
 Authorization: Bearer <jwt_token>
 ```
 
-## 📝 Exemples d'utilisation
+## Exemples d'utilisation (curl)
 
-### Inscription
+### Auth - Users
 
-```bash
-curl -X POST http://localhost:3000/auth/signup \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "user@example.com",
-    "password": "password123",
-    "firstname": "John",
-    "lastname": "Doe"
-  }'
-```
-
-### Connexion
+Inscription utilisateur :
 
 ```bash
-curl -X POST http://localhost:3000/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "user@example.com",
-    "password": "password123"
-  }'
+curl -X POST http://localhost:3000/auth/users/signup \
+	-H "Content-Type: application/json" \
+	-d '{"email":"user@example.com","password":"password123","phone":"0612345678","firstname":"John","lastname":"Doe"}'
 ```
 
-### Créer une offre d'emploi
+Login utilisateur :
+
+```bash
+curl -X POST http://localhost:3000/auth/users/login \
+	-H "Content-Type: application/json" \
+	-d '{"email":"user@example.com","password":"password123"}'
+```
+
+### Auth - Companies
+
+Inscription entreprise :
+
+```bash
+curl -X POST http://localhost:3000/auth/companies/signup \
+	-H "Content-Type: application/json" \
+	-d '{"name":"MaBoite","description":"Société","industry":"IT","password":"secret", "recruiter_mail":"recruiter@maboite.com"}'
+```
+
+Login entreprise :
+
+```bash
+curl -X POST http://localhost:3000/auth/companies/login \
+	-H "Content-Type: application/json" \
+	-d '{"recruiter_mail":"recruiter@maboite.com","password":"secret"}'
+```
+
+### Utilisateur
+
+Récupérer profil connecté :
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/users/me
+```
+
+### Offres (Jobs)
+
+Lister / rechercher offres :
+
+```bash
+curl "http://localhost:3000/jobs?q=dev&location=Paris&page=1&limit=10"
+```
+
+Créer une offre (auth) :
 
 ```bash
 curl -X POST http://localhost:3000/jobs \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer <token>" \
-  -d '{
-    "title": "Développeur Full Stack",
-    "description": "Recherche développeur expérimenté...",
-    "location": "Paris",
-    "contractType": "CDI",
-    "id_company": "company-uuid"
-  }'
+	-H "Content-Type: application/json" \
+	-H "Authorization: Bearer $TOKEN" \
+	-d '{"title":"Dev Fullstack","description":"Description...","location":"Paris","id_company":1}'
 ```
 
-### Postuler à une offre
+Voir détail :
+
+```bash
+curl http://localhost:3000/jobs/1
+```
+
+Mettre à jour (auth, owner/admin) :
+
+```bash
+curl -X PUT http://localhost:3000/jobs/1 \
+	-H "Content-Type: application/json" \
+	-H "Authorization: Bearer $TOKEN" \
+	-d '{"title":"Titre mis à jour"}'
+```
+
+Supprimer (auth, owner/admin) :
+
+```bash
+curl -X DELETE -H "Authorization: Bearer $TOKEN" http://localhost:3000/jobs/1
+```
+
+### Entreprises
+
+Lister :
+
+```bash
+curl http://localhost:3000/companies
+```
+
+Détail :
+
+```bash
+curl http://localhost:3000/companies/1
+```
+
+Créer (auth) :
+
+```bash
+curl -X POST http://localhost:3000/companies \
+	-H "Content-Type: application/json" \
+	-H "Authorization: Bearer $TOKEN" \
+	-d '{"name":"MaBoite","description":"Desc","industry":"IT"}'
+```
+
+### Candidatures
+
+Postuler (auth) :
 
 ```bash
 curl -X POST http://localhost:3000/applications \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer <token>" \
-  -d '{
-    "id_job_offer": "job-uuid"
-  }'
+	-H "Content-Type: application/json" \
+	-H "Authorization: Bearer $TOKEN" \
+	-d '{"id_job_offer":1}'
 ```
 
-## 🗄️ Schéma de base de données
-
-Le schéma est défini dans `src/bdd.sql` et inclut :
-
-- `user_` - Utilisateurs
-- `company` - Entreprises
-- `job_offer` - Offres d'emploi
-- `apply` - Candidatures
-- `message` - Messages
-- `filter_` - Filtres de recherche
-- `banishment` - Bannissements
-- `match_` - Association offres/filtres
-
-## 🚀 Démarrage
+Mes candidatures :
 
 ```bash
-cd api
-npm install
-npm run dev
+curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/applications/my
 ```
 
-L'API sera disponible sur `http://localhost:3000`
+Stats (admin) :
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/applications/stats
+```
+
+### Messagerie
+
+```bash
+curl -X POST http://localhost:3000/messages \
+	-H "Content-Type: application/json" \
+	-H "Authorization: Bearer $TOKEN" \
+	-d '{"id_receiver":2,"content":"Salut"}'
+```
+
+Conversations :
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/messages/conversations
+```
+
+Messages avec un user :
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/messages/2
+```
+
+Marquer comme lu :
+
+```bash
+curl -X PUT -H "Authorization: Bearer $TOKEN" http://localhost:3000/messages/123/read
+```
+
+### Saved Jobs
+
+Sauvegarder :
+
+```bash
+curl -X POST http://localhost:3000/saved-jobs \
+	-H "Content-Type: application/json" \
+	-H "Authorization: Bearer $TOKEN" \
+	-d '{"id_job_offer":1}'
+```
+
+Lister sauvegardés :
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/saved-jobs
+```
+
+Supprimer sauvegarde :
+
+```bash
+curl -X DELETE -H "Authorization: Bearer $TOKEN" http://localhost:3000/saved-jobs/1
+```
+
+### User Files (CV / Photo)
+
+Upload CV (multipart/form-data) :
+Form fields (upload) — champs requis :
+
+- file (fichier) — requis
+- file_type (string) — pdf ou photo
+
+```bash
+curl -X POST http://localhost:3000/user-files/upload \
+	-H "Authorization: Bearer $TOKEN" \
+	-F "file=@/chemin/vers/cv.pdf" \
+	-F "file_type=pdf"
+```
+
+Upload photo :
+
+```bash
+curl -X POST http://localhost:3000/user-files/upload \
+	-H "Authorization: Bearer $TOKEN" \
+	-F "file=@/chemin/vers/photo.jpg" \
+	-F "file_type=photo"
+```
+
+Lister mes fichiers :
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/user-files/me
+```
+
+Supprimer un fichier :
+
+```bash
+curl -X DELETE -H "Authorization: Bearer $TOKEN" http://localhost:3000/user-files/12
+```
+
+### Admin
+
+Dashboard admin :
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/admin/dashboard
+```
+
+Ban user :
+
+```bash
+curl -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" http://localhost:3000/admin/users/4/ban -d '{"reason":"spam","duration":"7d"}'
+```
+
+---
+
+Fichier schema: `backend/bdd.sql`
+Fichier Looping: `MCD-MLD.loo`

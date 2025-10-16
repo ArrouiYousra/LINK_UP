@@ -5,42 +5,34 @@ import bcrypt from "bcryptjs";
 async function findByEmail(email) {
 	const e = email.trim().toLowerCase();
 	console.log("[findByEmail] checking:", e);
-	
-	const { data, error } = await supabase
-		.from('user_')
-		.select('*')
-		.eq('email', e)
-		.single();
-	
-	if (error && error.code !== 'PGRST116') {
+
+	const { data, error } = await supabase.from("user_").select("*").eq("email", e).single();
+
+	if (error && error.code !== "PGRST116") {
 		console.error("[findByEmail] error:", error);
 		return null;
 	}
-	
+
 	console.log("[findByEmail] found:", data);
 	return data;
 }
 
 // Find user by id
 async function findById(id) {
-	const { data, error } = await supabase
-		.from('user_')
-		.select('*')
-		.eq('id_user', id)
-		.single();
-	
-	if (error && error.code !== 'PGRST116') {
+	const { data, error } = await supabase.from("user_").select("*").eq("id_user", id).single();
+
+	if (error && error.code !== "PGRST116") {
 		console.error("[findById] error:", error);
 		return null;
 	}
-	
+
 	return data;
 }
 
 // Create user
 async function createUser({ email, password_hash, firstname, lastname, role = "user", phone }) {
 	const { data, error } = await supabase
-		.from('user_')
+		.from("user_")
 		.insert({
 			firstname: firstname || "",
 			lastname: lastname || "",
@@ -51,12 +43,12 @@ async function createUser({ email, password_hash, firstname, lastname, role = "u
 		})
 		.select()
 		.single();
-	
+
 	if (error) {
 		console.error("[createUser] error:", error);
 		throw error;
 	}
-	
+
 	return data;
 }
 
@@ -133,12 +125,7 @@ async function updateUser(id, updateData) {
 
 		if (Object.keys(updateFields).length === 0) return null;
 
-		const { data, error } = await supabase
-			.from('user_')
-			.update(updateFields)
-			.eq('id_user', id)
-			.select()
-			.single();
+		const { data, error } = await supabase.from("user_").update(updateFields).eq("id_user", id).select().single();
 
 		if (error) {
 			console.error("updateUser error:", error);

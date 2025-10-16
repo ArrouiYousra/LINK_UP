@@ -1,24 +1,89 @@
+/**
+ * ========================================
+ * COMPOSANT GUEST ROUTE - ROUTES INVITÉS
+ * ========================================
+ * 
+ * 🎯 OBJECTIF :
+ * Protection des routes accessibles uniquement aux utilisateurs non authentifiés
+ * Redirection automatique vers le dashboard si déjà connecté
+ * 
+ * 🏗️ ARCHITECTURE :
+ * - Single Responsibility : Gestion unique des routes invités
+ * - Open/Closed : Extensible via props redirectTo
+ * - Interface Segregation : Props spécifiques et optionnelles
+ * 
+ * 🔐 FONCTIONNALITÉS :
+ * - Vérification de l'état d'authentification
+ * - Redirection automatique si connecté
+ * - Écran de chargement pendant la vérification
+ * - Support du chemin de redirection personnalisé
+ * 
+ * 🚀 INTÉGRATION BACKEND :
+ * - Redirection basée sur l'état d'authentification du backend
+ * - Gestion des tokens d'authentification
+ * - Synchronisation avec les données utilisateur
+ * - Cache local pour les performances
+ * 
+ * 📱 UTILISATION :
+ * - Wrapper des pages de connexion/inscription
+ * - Gestion automatique de la redirection
+ * - État de chargement avec spinner
+ * - Prévention de l'accès double aux pages publiques
+ */
+
 "use client";
 
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
+/**
+ * Props du composant GuestRoute
+ * @interface GuestRouteProps
+ */
 interface GuestRouteProps {
+  /** Composants enfants à afficher si non authentifié */
   children: React.ReactNode;
+  /** Chemin de redirection si déjà authentifié (optionnel) */
   redirectTo?: string;
 }
 
+/**
+ * Composant de protection des routes invités
+ * 
+ * @param children - Composants enfants à afficher si non authentifié
+ * @param redirectTo - Chemin de redirection si déjà authentifié
+ * @returns JSX.Element
+ * 
+ * @example
+ * ```tsx
+ * <GuestRoute>
+ *   <LoginForm />
+ * </GuestRoute>
+ * 
+ * <GuestRoute redirectTo="/company-dashboard">
+ *   <RegisterForm />
+ * </GuestRoute>
+ * ```
+ */
 export function GuestRoute({ children, redirectTo = "/dashboard" }: GuestRouteProps) {
   const { isAuthenticated, isLoading } = useAuth();
   const router = useRouter();
 
+  // ========================================
+  // REDIRECTION AUTOMATIQUE
+  // ========================================
+  
   useEffect(() => {
     if (!isLoading && isAuthenticated) {
       router.push(redirectTo);
     }
   }, [isAuthenticated, isLoading, router, redirectTo]);
 
+  // ========================================
+  // ÉTAT DE CHARGEMENT
+  // ========================================
+  
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -37,6 +102,10 @@ export function GuestRoute({ children, redirectTo = "/dashboard" }: GuestRoutePr
     );
   }
 
+  // ========================================
+  // GESTION DES ÉTATS
+  // ========================================
+  
   if (isAuthenticated) {
     return null; // L'utilisateur sera redirigé
   }
