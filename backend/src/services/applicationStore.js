@@ -172,4 +172,24 @@ export async function getApplicationStats() {
 	}
 }
 
-// export { createApplication, getApplicationsByUser, getApplicationsByJob, updateApplicationStatus, removeApplication, getApplicationStats };
+/**
+ * Récupère toutes les candidatures (admin seulement)
+ */
+export async function getAllApplications() {
+	try {
+		const { data, error } = await supabase
+			.from('apply')
+			.select('*')
+			.order('application_date', { ascending: false });
+
+		if (error) {
+			console.error("getAllApplications error:", error);
+			throw error;
+		}
+
+		return data || [];
+	} catch (err) {
+		console.error("getAllApplications error:", err);
+		throw err;
+	}
+}
