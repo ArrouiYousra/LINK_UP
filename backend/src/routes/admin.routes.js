@@ -2,8 +2,8 @@ import express from "express";
 import { auth } from "../middlewares/auth.js";
 import { findByEmail, findById } from "../services/userStore.js";
 import { getAllCompanies } from "../services/companyStore.js";
-import { searchJobs } from "../services/jobStore.js";
-import { getApplicationStats } from "../services/applicationStore.js";
+import { searchJobs, getAllJobs } from "../services/jobStore.js";
+import { getApplicationStats, getAllApplications } from "../services/applicationStore.js";
 import { getAllFilters } from "../services/filterStore.js";
 import { 
 	getAdminDashboardStats, 
@@ -114,7 +114,158 @@ router.get("/filters", async (req, res) => {
 	}
 });
 
-// Routes de stats détaillées supprimées - utilisez /admin/dashboard pour toutes les stats
+/**
+ * GET /admin/stats/users
+ * Statistiques détaillées des utilisateurs
+ */
+router.get("/stats/users", async (req, res) => {
+	try {
+		const users = await getAllUsers();
+		const stats = {
+			total: users.length,
+			byRole: users.reduce((acc, user) => {
+				acc[user.role] = (acc[user.role] || 0) + 1;
+				return acc;
+			}, {}),
+			recent: users.filter(user => {
+				const created = new Date(user.created_at);
+				const thirtyDaysAgo = new Date();
+				thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+				return created > thirtyDaysAgo;
+			}).length
+		};
+		res.json({ data: stats });
+	} catch (error) {
+		console.error("GET /admin/stats/users error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * GET /admin/stats/companies
+ * Statistiques détaillées des entreprises
+ */
+router.get("/stats/companies", async (req, res) => {
+	try {
+		const companiesResult = await getAllCompanies();
+		const companies = companiesResult.items || companiesResult || [];
+		const stats = {
+			total: companies.length,
+			byIndustry: companies.reduce((acc, company) => {
+				const industry = company.industry || 'Non spécifié';
+				acc[industry] = (acc[industry] || 0) + 1;
+				return acc;
+			}, {}),
+			recent: companies.filter(company => {
+				const created = new Date(company.created_at);
+				const thirtyDaysAgo = new Date();
+				thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+				return created > thirtyDaysAgo;
+			}).length
+		};
+		res.json({ data: stats });
+	} catch (error) {
+		console.error("GET /admin/stats/companies error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * GET /admin/stats/jobs
+ * Statistiques détaillées des offres d'emploi
+ */
+router.get("/stats/jobs", async (req, res) => {
+	try {
+		const jobsResult = await getAllJobs();
+		const jobs = jobsResult.items || jobsResult || [];
+		const stats = {
+			total: jobs.length,
+			byContractType: jobs.reduce((acc, job) => {
+				const contractType = job.contract_type || 'Non spécifié';
+				acc[contractType] = (acc[contractType] || 0) + 1;
+				return acc;
+			}, {}),
+			byLocation: jobs.reduce((acc, job) => {
+				const location = job.location || 'Non spécifié';
+				acc[location] = (acc[location] || 0) + 1;
+				return acc;
+			}, {}),
+			recent: jobs.filter(job => {
+				const created = new Date(job.published_at);
+				const sevenDaysAgo = new Date();
+				sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+				return created > sevenDaysAgo;
+			}).length
+		};
+		res.json({ data: stats });
+	} catch (error) {
+		console.error("GET /admin/stats/jobs error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * GET /admin/stats/applications
+ * Statistiques détaillées des candidatures
+ */
+router.get("/stats/applications", async (req, res) => {
+	try {
+		const applications = await getAllApplications();
+		const stats = {
+			total: applications.length,
+			byStatus: applications.reduce((acc, app) => {
+				const status = app.status || 'pending';
+				acc[status] = (acc[status] || 0) + 1;
+				return acc;
+			}, {}),
+			recent: applications.filter(app => {
+				const created = new Date(app.created_at);
+				const sevenDaysAgo = new Date();
+				sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+				return created > sevenDaysAgo;
+			}).length
+		};
+		res.json({ data: stats });
+	} catch (error) {
+		console.error("GET /admin/stats/applications error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * GET /admin/stats/activity
+ * Activité récente (24h)
+ */
+router.get("/stats/activity", async (req, res) => {
+	try {
+		const yesterday = new Date();
+		yesterday.setDate(yesterday.getDate() - 1);
+		
+		const [usersResult, companiesResult, jobsResult, applications] = await Promise.all([
+			getAllUsers(),
+			getAllCompanies(),
+			getAllJobs(),
+			getAllApplications()
+		]);
+		
+		const users = usersResult.items || usersResult || [];
+		const companies = companiesResult.items || companiesResult || [];
+		const jobs = jobsResult.items || jobsResult || [];
+		
+		const stats = {
+			newUsers: users.filter(user => new Date(user.created_at) > yesterday).length,
+			newCompanies: companies.filter(company => new Date(company.created_at) > yesterday).length,
+			newJobs: jobs.filter(job => new Date(job.published_at) > yesterday).length,
+			newApplications: applications.filter(app => new Date(app.created_at) > yesterday).length,
+			period: "24h"
+		};
+		
+		res.json({ data: stats });
+	} catch (error) {
+		console.error("GET /admin/stats/activity error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
 
 // ========================================
 // ROUTES CRUD UTILISATEURS
