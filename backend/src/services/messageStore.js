@@ -1,16 +1,24 @@
-import { randomUUID } from "crypto";
-import pool from "../database/db.js";
+import supabase from "../database/db.js";
 
 async function createMessage({ id_sender, id_receiver, content }) {
 	try {
-		// La table message utilise Id_message COUNTER, on laisse la DB générer l'ID
-		const { rows } = await pool.query(
-			`INSERT INTO message (content, send_at, id_sender, id_receiver)
-			VALUES ($1, NOW(), $2, $3)
-			RETURNING *`,
-			[String(content).trim(), id_sender, id_receiver]
-		);
-		return rows[0];
+		const { data, error } = await supabase
+			.from("message")
+			.insert({
+				content: String(content).trim(),
+				id_sender,
+				id_receiver,
+				send_at: new Date().toISOString(),
+			})
+			.select()
+			.single();
+
+		if (error) {
+			console.error("createMessage error:", error);
+			throw error;
+		}
+
+		return data;
 	} catch (err) {
 		console.error("createMessage error:", err);
 		throw err;
@@ -19,14 +27,18 @@ async function createMessage({ id_sender, id_receiver, content }) {
 
 async function getMessagesBetweenUsers(id_user1, id_user2) {
 	try {
-		const { rows } = await pool.query(
-			`SELECT * FROM message
-			WHERE (id_sender = $1 AND id_receiver = $2)
-			OR (id_sender = $2 AND id_receiver = $1)
-			ORDER BY send_at ASC`,
-			[id_user1, id_user2]
-		);
-		return rows;
+		const { data, error } = await supabase
+			.from("message")
+			.select("*")
+			.or(`and(id_sender.eq.${id_user1},id_receiver.eq.${id_user2}),and(id_sender.eq.${id_user2},id_receiver.eq.${id_user1})`)
+			.order("send_at", { ascending: true });
+
+		if (error) {
+			console.error("getMessagesBetweenUsers error:", error);
+			throw error;
+		}
+
+		return data || [];
 	} catch (err) {
 		console.error("getMessagesBetweenUsers error:", err);
 		throw err;
@@ -35,13 +47,18 @@ async function getMessagesBetweenUsers(id_user1, id_user2) {
 
 async function getMessagesByUser(id_user) {
 	try {
-		const { rows } = await pool.query(
-			`SELECT * FROM message 
-             WHERE id_sender = $1 OR id_receiver = $1
-             ORDER BY send_at DESC`,
-			[id_user]
-		);
-		return rows;
+		const { data, error } = await supabase
+			.from("message")
+			.select("*")
+			.or(`id_sender.eq.${id_user},id_receiver.eq.${id_user}`)
+			.order("send_at", { ascending: false });
+
+		if (error) {
+			console.error("getMessagesByUser error:", error);
+			throw error;
+		}
+
+		return data || [];
 	} catch (err) {
 		console.error("getMessagesByUser error:", err);
 		throw err;
@@ -50,25 +67,26 @@ async function getMessagesByUser(id_user) {
 
 async function getConversationsForUser(id_user) {
 	try {
-		const { rows: messages } = await pool.query(
-			`SELECT m.*,
-                    CASE WHEN m.id_sender = $1 THEN m.id_receiver ELSE m.id_sender END as other_user_id,
-                    COUNT(*) FILTER (WHERE m.id_receiver = $1 AND m.is_read = false) as unread_count
-            FROM message m
-            WHERE id_sender = $1 OR id_receiver = $1
-            GROUP BY other_user_id, m.id_message
-            ORDER BY m.send_at DESC`,
-			[id_user]
-		);
+		const { data: messages, error } = await supabase
+			.from("message")
+			.select("*")
+			.or(`id_sender.eq.${id_user},id_receiver.eq.${id_user}`)
+			.order("send_at", { ascending: false });
+
+		if (error) {
+			console.error("getConversationsForUser error:", error);
+			throw error;
+		}
 
 		// Grouper par correspondant
 		const conversations = {};
-		messages.forEach((msg) => {
-			if (!conversations[msg.other_user_id]) {
-				conversations[msg.other_user_id] = {
-					other_user_id: msg.other_user_id,
+		(messages || []).forEach((msg) => {
+			const other_user_id = msg.id_sender === id_user ? msg.id_receiver : msg.id_sender;
+			if (!conversations[other_user_id]) {
+				conversations[other_user_id] = {
+					other_user_id: other_user_id,
 					last_message: msg,
-					unread_count: parseInt(msg.unread_count, 10),
+					unread_count: 0, // TODO: Calculer les messages non lus
 				};
 			}
 		});
@@ -82,14 +100,23 @@ async function getConversationsForUser(id_user) {
 
 async function markAsRead(id_message, id_user) {
 	try {
-		const { rows } = await pool.query(
-			`UPDATE message 
-             SET is_read = true, read_at = NOW()
-             WHERE id_message = $1 AND id_receiver = $2
-             RETURNING *`,
-			[id_message, id_user]
-		);
-		return rows[0] || null;
+		const { data, error } = await supabase
+			.from("message")
+			.update({
+				is_read: true,
+				read_at: new Date().toISOString(),
+			})
+			.eq("id_message", id_message)
+			.eq("id_receiver", id_user)
+			.select()
+			.single();
+
+		if (error) {
+			console.error("markAsRead error:", error);
+			throw error;
+		}
+
+		return data;
 	} catch (err) {
 		console.error("markAsRead error:", err);
 		throw err;
@@ -98,13 +125,14 @@ async function markAsRead(id_message, id_user) {
 
 async function deleteMessage(id_message, id_user) {
 	try {
-		const { rowCount } = await pool.query(
-			`DELETE FROM message 
-             WHERE id_message = $1 
-             AND (id_sender = $2 OR id_receiver = $2)`,
-			[id_message, id_user]
-		);
-		return rowCount > 0;
+		const { error } = await supabase.from("message").delete().eq("id_message", id_message).or(`id_sender.eq.${id_user},id_receiver.eq.${id_user}`);
+
+		if (error) {
+			console.error("deleteMessage error:", error);
+			throw error;
+		}
+
+		return true;
 	} catch (err) {
 		console.error("deleteMessage error:", err);
 		throw err;

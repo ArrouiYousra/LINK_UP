@@ -39,7 +39,7 @@ async function createUser({ email, password_hash, firstname, lastname, role = "u
 			email: email.trim().toLowerCase(),
 			password: password_hash,
 			role: role,
-			phone: phone,
+			phone: phone || "",
 		})
 		.select()
 		.single();
@@ -54,24 +54,32 @@ async function createUser({ email, password_hash, firstname, lastname, role = "u
 
 // Create default admin
 async function createDefaultAdmin() {
-	const query = "SELECT * FROM user_ WHERE role = $1";
-	const result = await pool.query(query, ["admin"]);
-	const adminExists = result.rows[0];
+	try {
+		const { data: adminExists, error } = await supabase.from("user_").select("*").eq("role", "admin").single();
 
-	if (!adminExists) {
-		const hashed = await bcrypt.hash("admin123", 10);
-		const admin = await createUser({
-			email: "admin@example.com",
-			password_hash: hashed,
-			firstname: "Admin",
-			lastname: "User",
-			role: "admin",
-			phone: "0000000000",
-		});
-		console.log("👤 Admin créé:", admin.email, "Mot de passe: admin123");
-		return admin;
+		if (error && error.code !== "PGRST116") {
+			console.error("createDefaultAdmin error:", error);
+			return null;
+		}
+
+		if (!adminExists) {
+			const hashed = await bcrypt.hash("admin123", 10);
+			const admin = await createUser({
+				email: "admin@example.com",
+				password_hash: hashed,
+				firstname: "Admin",
+				lastname: "User",
+				role: "admin",
+				phone: "0000000000",
+			});
+			console.log("👤 Admin créé:", admin.email, "Mot de passe: admin123");
+			return admin;
+		}
+		return adminExists;
+	} catch (err) {
+		console.error("createDefaultAdmin error:", err);
+		return null;
 	}
-	return adminExists;
 }
 
 // NOTE: we do NOT call createDefaultAdmin() at module load anymore because
@@ -81,9 +89,19 @@ async function createDefaultAdmin() {
 
 // Get all users
 async function getAllUsers() {
-	const query = "SELECT * FROM user_ ORDER BY created_at DESC";
-	const result = await pool.query(query);
-	return result.rows;
+	try {
+		const { data, error } = await supabase.from("user_").select("*").order("created_at", { ascending: false });
+
+		if (error) {
+			console.error("getAllUsers error:", error);
+			throw error;
+		}
+
+		return data || [];
+	} catch (err) {
+		console.error("getAllUsers error:", err);
+		throw err;
+	}
 }
 
 // Update user
@@ -116,9 +134,19 @@ async function updateUser(id, updateData) {
 
 // Delete user
 async function deleteUser(id) {
-	const query = "DELETE FROM user_ WHERE id_user = $1";
-	const result = await pool.query(query, [id]);
-	return result.rowCount > 0;
+	try {
+		const { error } = await supabase.from("user_").delete().eq("id_user", id);
+
+		if (error) {
+			console.error("deleteUser error:", error);
+			throw error;
+		}
+
+		return true;
+	} catch (err) {
+		console.error("deleteUser error:", err);
+		throw err;
+	}
 }
 
 // Export
