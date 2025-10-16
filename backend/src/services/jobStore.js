@@ -6,6 +6,46 @@ function numOrNull(v) {
 	return Number.isFinite(n) ? n : null;
 }
 
+// Calcule le temps écoulé depuis publication
+function getTimeAgo(publishedAt) {
+	if (!publishedAt) return "Date inconnue";
+	
+	const now = new Date();
+	const publishDate = new Date(publishedAt);
+	const diffInMs = now - publishDate;
+	
+	if (diffInMs < 0) return "Dans le futur";
+	
+	const diffInSeconds = Math.floor(diffInMs / 1000);
+	const diffInMinutes = Math.floor(diffInSeconds / 60);
+	const diffInHours = Math.floor(diffInMinutes / 60);
+	const diffInDays = Math.floor(diffInHours / 24);
+	const diffInWeeks = Math.floor(diffInDays / 7);
+	const diffInMonths = Math.floor(diffInDays / 30);
+	
+	if (diffInSeconds < 60) {
+		return diffInSeconds <= 1 ? "À l'instant" : `${diffInSeconds}s`;
+	}
+	if (diffInMinutes < 60) {
+		return diffInMinutes === 1 ? "1min" : `${diffInMinutes}min`;
+	}
+	if (diffInHours < 24) {
+		return diffInHours === 1 ? "1h" : `${diffInHours}h`;
+	}
+	if (diffInDays < 7) {
+		return diffInDays === 1 ? "1j" : `${diffInDays}j`;
+	}
+	if (diffInDays < 30) {
+		return diffInWeeks === 1 ? "1 semaine" : `${diffInWeeks} semaines`;
+	}
+	if (diffInDays < 365) {
+		return diffInMonths === 1 ? "1 mois" : `${diffInMonths} mois`;
+	}
+	
+	const diffInYears = Math.floor(diffInDays / 365);
+	return diffInYears === 1 ? "1 an" : `${diffInYears} ans`;
+}
+
 // Create job
 async function createJob({
 	title,
@@ -70,6 +110,8 @@ async function findById(id) {
 		data.views = 0;
 		data.created_by = null;
 		data.skills = [];
+		// Ajouter le temps écoulé depuis publication
+		data.timeAgo = getTimeAgo(data.published_at);
 	}
 
 	return data || null;
@@ -112,6 +154,7 @@ async function searchJobs({ q, location, contractType, page = 1, limit = 20 }) {
 		skills: [],
 		salary_min: null,
 		salary_max: null,
+		timeAgo: getTimeAgo(job.published_at),
 	}));
 
 	return { items, page, limit, total: count || 0 };
@@ -190,7 +233,13 @@ async function getAllJobs({ page = 1, limit = 20, search = null } = {}) {
 			throw error;
 		}
 
-		return { items: data || [], page, limit, total: count || 0 };
+		// Ajouter timeAgo à toutes les offres
+		const items = (data || []).map((job) => ({
+			...job,
+			timeAgo: getTimeAgo(job.published_at),
+		}));
+
+		return { items, page, limit, total: count || 0 };
 	} catch (err) {
 		console.error("getAllJobs error:", err);
 		throw err;
