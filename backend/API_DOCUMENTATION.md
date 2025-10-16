@@ -4,15 +4,21 @@
 
 - POST /auth/users/signup
 - POST /auth/users/login
+
 - POST /auth/companies/signup
 - POST /auth/companies/login
 
-## Users
+### Déconnexion
+
+- POST /auth/users/logout
+- POST /auth/companies/logout
+
+### Users
 
 - GET /users/me
 - GET /users
 
-## Companies
+### Companies
 
 - GET /companies
 - GET /companies/:id
@@ -20,7 +26,7 @@
 - PUT /companies/:id
 - DELETE /companies/:id
 
-## Jobs (Offres)
+### Jobs (Offres)
 
 - GET /jobs
 - POST /jobs
@@ -28,7 +34,7 @@
 - PUT /jobs/:id
 - DELETE /jobs/:id
 
-## Applications (Candidatures)
+### Applications (Candidatures)
 
 - POST /applications
 - GET /applications/my
@@ -37,7 +43,7 @@
 - DELETE /applications/:jobId
 - GET /applications/stats
 
-## Messages
+### Messages
 
 - POST /messages
 - GET /messages/conversations
@@ -45,19 +51,19 @@
 - PUT /messages/:messageId/read
 - DELETE /messages/:messageId
 
-## Saved Jobs
+### Saved Jobs
 
 - GET /saved-jobs
 - POST /saved-jobs
 - DELETE /saved-jobs/:id_job_offer
 
-## User Files (CV / Photo)
+### User Files (CV / Photo)
 
 - POST /user-files/upload (form-data file + file_type)
 - GET /user-files/me
 - DELETE /user-files/:id
 
-## Admin
+### Admin
 
 - GET /admin/dashboard
 - GET /admin/users
@@ -67,7 +73,7 @@
 - POST /admin/users/:userId/ban
 - POST /admin/companies/:companyId/ban
 
-## Auth header
+### Auth header
 
 Toutes les routes protégées attendent le header:
 
@@ -79,7 +85,7 @@ Authorization: Bearer <jwt_token>
 
 ### Auth - Users
 
-Inscription utilisateur :
+#### Inscription utilisateur :
 
 ```bash
 curl -X POST http://localhost:3000/auth/users/signup \
@@ -87,7 +93,7 @@ curl -X POST http://localhost:3000/auth/users/signup \
 	-d '{"email":"user@example.com","password":"password123","phone":"0612345678","firstname":"John","lastname":"Doe"}'
 ```
 
-Login utilisateur :
+#### Login utilisateur :
 
 ```bash
 curl -X POST http://localhost:3000/auth/users/login \
@@ -95,9 +101,16 @@ curl -X POST http://localhost:3000/auth/users/login \
 	-d '{"email":"user@example.com","password":"password123"}'
 ```
 
+#### Déconnexion utilisateur :
+
+```bash
+curl -X POST http://localhost:3000/auth/users/logout \
+  	-H "Authorization: Bearer $TOKEN"
+```
+
 ### Auth - Companies
 
-Inscription entreprise :
+#### Inscription entreprise :
 
 ```bash
 curl -X POST http://localhost:3000/auth/companies/signup \
@@ -105,7 +118,7 @@ curl -X POST http://localhost:3000/auth/companies/signup \
 	-d '{"name":"MaBoite","description":"Société","industry":"IT","password":"secret", "recruiter_mail":"recruiter@maboite.com"}'
 ```
 
-Login entreprise :
+#### Login entreprise :
 
 ```bash
 curl -X POST http://localhost:3000/auth/companies/login \
@@ -113,9 +126,16 @@ curl -X POST http://localhost:3000/auth/companies/login \
 	-d '{"recruiter_mail":"recruiter@maboite.com","password":"secret"}'
 ```
 
+#### Déconnexion entreprise :
+
+```bash
+curl -X POST http://localhost:3000/auth/companies/logout \
+	-H "Authorization: Bearer $TOKEN"
+```
+
 ### Utilisateur
 
-Récupérer profil connecté :
+#### Récupérer profil connecté :
 
 ```bash
 curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/users/me
@@ -123,13 +143,13 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/users/me
 
 ### Offres (Jobs)
 
-Lister / rechercher offres :
+#### Lister / rechercher offres :
 
 ```bash
 curl "http://localhost:3000/jobs?q=dev&location=Paris&page=1&limit=10"
 ```
 
-Créer une offre (auth) :
+#### Créer une offre (auth) :
 
 ```bash
 curl -X POST http://localhost:3000/jobs \
@@ -138,13 +158,13 @@ curl -X POST http://localhost:3000/jobs \
 	-d '{"title":"Dev Fullstack","description":"Description...","location":"Paris","id_company":1}'
 ```
 
-Voir détail :
+#### Voir détail :
 
 ```bash
 curl http://localhost:3000/jobs/1
 ```
 
-Mettre à jour (auth, owner/admin) :
+#### Mettre à jour (auth, owner/admin) :
 
 ```bash
 curl -X PUT http://localhost:3000/jobs/1 \
@@ -153,7 +173,7 @@ curl -X PUT http://localhost:3000/jobs/1 \
 	-d '{"title":"Titre mis à jour"}'
 ```
 
-Supprimer (auth, owner/admin) :
+#### Supprimer (auth, owner/admin) :
 
 ```bash
 curl -X DELETE -H "Authorization: Bearer $TOKEN" http://localhost:3000/jobs/1
@@ -161,19 +181,19 @@ curl -X DELETE -H "Authorization: Bearer $TOKEN" http://localhost:3000/jobs/1
 
 ### Entreprises
 
-Lister :
+#### Lister :
 
 ```bash
 curl http://localhost:3000/companies
 ```
 
-Détail :
+#### Détail :
 
 ```bash
 curl http://localhost:3000/companies/1
 ```
 
-Créer (auth) :
+#### Créer (auth) :
 
 ```bash
 curl -X POST http://localhost:3000/companies \
@@ -184,7 +204,7 @@ curl -X POST http://localhost:3000/companies \
 
 ### Candidatures
 
-Postuler (auth) :
+#### Postuler (auth) :
 
 ```bash
 curl -X POST http://localhost:3000/applications \
@@ -193,13 +213,13 @@ curl -X POST http://localhost:3000/applications \
 	-d '{"id_job_offer":1}'
 ```
 
-Mes candidatures :
+#### Mes candidatures :
 
 ```bash
 curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/applications/my
 ```
 
-Stats (admin) :
+#### Stats (admin) :
 
 ```bash
 curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/applications/stats
@@ -214,19 +234,19 @@ curl -X POST http://localhost:3000/messages \
 	-d '{"id_receiver":2,"content":"Salut"}'
 ```
 
-Conversations :
+#### Conversations :
 
 ```bash
 curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/messages/conversations
 ```
 
-Messages avec un user :
+#### Messages avec un user :
 
 ```bash
 curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/messages/2
 ```
 
-Marquer comme lu :
+#### Marquer comme lu :
 
 ```bash
 curl -X PUT -H "Authorization: Bearer $TOKEN" http://localhost:3000/messages/123/read
@@ -234,7 +254,7 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" http://localhost:3000/messages/123
 
 ### Saved Jobs
 
-Sauvegarder :
+#### Sauvegarder :
 
 ```bash
 curl -X POST http://localhost:3000/saved-jobs \
@@ -243,13 +263,13 @@ curl -X POST http://localhost:3000/saved-jobs \
 	-d '{"id_job_offer":1}'
 ```
 
-Lister sauvegardés :
+#### Lister sauvegardés :
 
 ```bash
 curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/saved-jobs
 ```
 
-Supprimer sauvegarde :
+#### Supprimer sauvegarde :
 
 ```bash
 curl -X DELETE -H "Authorization: Bearer $TOKEN" http://localhost:3000/saved-jobs/1
@@ -257,11 +277,12 @@ curl -X DELETE -H "Authorization: Bearer $TOKEN" http://localhost:3000/saved-job
 
 ### User Files (CV / Photo)
 
-Upload CV (multipart/form-data) :
 Form fields (upload) — champs requis :
 
 - file (fichier) — requis
 - file_type (string) — pdf ou photo
+
+#### Upload CV (multipart/form-data) :
 
 ```bash
 curl -X POST http://localhost:3000/user-files/upload \
@@ -270,7 +291,7 @@ curl -X POST http://localhost:3000/user-files/upload \
 	-F "file_type=pdf"
 ```
 
-Upload photo :
+#### Upload photo :
 
 ```bash
 curl -X POST http://localhost:3000/user-files/upload \
@@ -279,13 +300,13 @@ curl -X POST http://localhost:3000/user-files/upload \
 	-F "file_type=photo"
 ```
 
-Lister mes fichiers :
+#### Lister mes fichiers :
 
 ```bash
 curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/user-files/me
 ```
 
-Supprimer un fichier :
+#### Supprimer un fichier :
 
 ```bash
 curl -X DELETE -H "Authorization: Bearer $TOKEN" http://localhost:3000/user-files/12
@@ -293,13 +314,13 @@ curl -X DELETE -H "Authorization: Bearer $TOKEN" http://localhost:3000/user-file
 
 ### Admin
 
-Dashboard admin :
+#### Dashboard admin :
 
 ```bash
 curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/admin/dashboard
 ```
 
-Ban user :
+#### Ban user :
 
 ```bash
 curl -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" http://localhost:3000/admin/users/4/ban -d '{"reason":"spam","duration":"7d"}'

@@ -29,7 +29,7 @@ router.post("/signup", async (req, res) => {
 			return res.status(409).json({ error: "Email déjà utilisé" });
 		}
 
-		// hash du mot de passe
+		// hash du mot de passe (bcrypt async)
 		const password_hash = await bcrypt.hash(String(password), 10);
 
 		// création utilisateur avec tous les champs
@@ -42,7 +42,7 @@ router.post("/signup", async (req, res) => {
 			phone,
 		});
 
-		// retour sans le mot de passe
+		// Retour: ne jamais renvoyer le hash du mot de passe
 		return res.status(201).json({
 			id_user: user.id_user,
 			email: user.email,
@@ -62,6 +62,13 @@ router.post("/signup", async (req, res) => {
  * Body: { email, password }
  */
 router.post("/login", async (req, res) => {
+	// Debug incoming body
+	try {
+		console.debug("POST /auth/users/login body:", JSON.stringify(req.body));
+	} catch (e) {
+		console.debug("POST /auth/users/login body (non-serializable)");
+	}
+
 	const { email, password } = req.body || {};
 	try {
 		if (!email || !password) {
@@ -69,15 +76,22 @@ router.post("/login", async (req, res) => {
 		}
 
 		const user = await findByEmail(email);
+		console.debug(
+			"/auth/users/login -> findByEmail result:",
+			user && typeof user === "object" ? { id_user: user.id_user, email: user.email, password_present: !!user.password } : user
+		);
 		if (!user) {
 			return res.status(401).json({ error: "Identifiants invalides" });
 		}
 
+		// Compare provided password with stored hash
 		const ok = await bcrypt.compare(String(password), user.password);
+		console.debug("/auth/users/login -> bcrypt.compare result:", !!ok);
 		if (!ok) {
 			return res.status(401).json({ error: "Identifiants invalides" });
 		}
 
+		// Sign JWT containing minimal claims
 		const token = jwt.sign(
 			{
 				sub: user.id_user,
@@ -91,6 +105,38 @@ router.post("/login", async (req, res) => {
 		return res.json({ token });
 	} catch (error) {
 		console.error("Login error:", error);
+		return res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * POST /auth/users/logout
+ * Header: Authorization: Bearer <token>
+ */
+router.post("/logout", (req, res) => {
+	const header = req.headers.authorization || "";
+	const [type, token] = header.split(" ");
+	if (type !== "Bearer" || !token) {
+		return res.status(400).json({ error: "Token manquant" });
+	}
+	try {
+		const decoded = jwt.decode(token);
+		const exp = decoded && decoded.exp ? decoded.exp : null;
+		// revoke token server-side (non-blocking)
+		import("../services/tokenRevokeStore.js")
+			.then(({ revokeToken }) => {
+				revokeToken(token, exp);
+			})
+			.catch((e) => console.warn("revoke import err", e));
+
+		// clear cookie if present
+		if (res.clearCookie) {
+			res.clearCookie("token", { httpOnly: true, secure: process.env.NODE_ENV === "production" });
+		}
+
+		return res.json({ ok: true });
+	} catch (err) {
+		console.error("Logout error:", err);
 		return res.status(500).json({ error: "Erreur serveur" });
 	}
 });

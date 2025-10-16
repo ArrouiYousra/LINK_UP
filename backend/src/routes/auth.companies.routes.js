@@ -54,12 +54,25 @@ router.post("/signup", async (req, res) => {
  * Body: { recruiter_mail, password }
  */
 router.post("/login", async (req, res) => {
-	const { recruiter_mail, password } = req.body;
+	// Debug incoming body
+	try {
+		console.debug("POST /auth/companies/login body:", JSON.stringify(req.body));
+	} catch (e) {
+		console.debug("POST /auth/companies/login body (non-serializable)");
+	}
+
+	const { recruiter_mail, password } = req.body || {};
+
+	// Basic validation
+	if (!recruiter_mail || !password) {
+		return res.status(400).json({ error: "recruiter_mail et password sont requis" });
+	}
 
 	try {
 		const company = await verifyCompanyCredentials(recruiter_mail, password);
 		if (!company) return res.status(401).json({ error: "Identifiants invalides" });
 
+		// Sign a token for the company account
 		const token = jwt.sign(
 			{
 				sub: company.id_company,
@@ -75,6 +88,35 @@ router.post("/login", async (req, res) => {
 	} catch (error) {
 		console.error("Login company error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * POST /auth/companies/logout
+ */
+router.post("/logout", (req, res) => {
+	const header = req.headers.authorization || "";
+	const [type, token] = header.split(" ");
+	if (type !== "Bearer" || !token) {
+		return res.status(400).json({ error: "Token manquant" });
+	}
+	try {
+		const decoded = jwt.decode(token);
+		const exp = decoded && decoded.exp ? decoded.exp : null;
+		import("../services/tokenRevokeStore.js")
+			.then(({ revokeToken }) => {
+				revokeToken(token, exp);
+			})
+			.catch((e) => console.warn("revoke import err", e));
+
+		if (res.clearCookie) {
+			res.clearCookie("token", { httpOnly: true, secure: process.env.NODE_ENV === "production" });
+		}
+
+		return res.json({ ok: true });
+	} catch (err) {
+		console.error("Logout company error:", err);
+		return res.status(500).json({ error: "Erreur serveur" });
 	}
 });
 

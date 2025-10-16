@@ -44,14 +44,17 @@ async function uploadFileToSupabase(id_user, file_type, file) {
 	return { record: insertData, publicUrl };
 }
 
+/**
+ * List files metadata for a user.
+ */
 async function listFilesForUser(id_user) {
-	const { data, error } = await supabase.from("user_files").select("*").eq("Id_user", id_user);
+	const { data, error } = await supabase.from("user_files").select("*").eq("id_user", id_user);
 	if (error) throw error;
 	return data || [];
 }
 
 async function findFileById(id_user_files) {
-	const { data, error } = await supabase.from("user_files").select("*").eq("Id_user_files", id_user_files).maybeSingle();
+	const { data, error } = await supabase.from("user_files").select("*").eq("id_user_files", id_user_files).maybeSingle();
 	if (error) throw error;
 	return data || null;
 }
@@ -60,14 +63,14 @@ async function deleteFile(id_user_files, requestingUserId) {
 	// verify ownership
 	const file = await findFileById(id_user_files);
 	if (!file) return { deleted: false, reason: "not_found" };
-	if (file.Id_user !== requestingUserId) return { deleted: false, reason: "forbidden" };
+	if (file.id_user !== requestingUserId) return { deleted: false, reason: "forbidden" };
 
-	// remove from storage
+	// remove from storage (file.file_url stores the path/filename)
 	const { data: removeData, error: removeError } = await supabase.storage.from(BUCKET).remove([file.file_url]);
 	if (removeError) console.warn("Supabase remove warning:", removeError);
 
 	// remove DB record
-	const { data, error } = await supabase.from("user_files").delete().eq("Id_user_files", id_user_files);
+	const { data, error } = await supabase.from("user_files").delete().eq("id_user_files", id_user_files);
 	if (error) throw error;
 	return { deleted: true };
 }
