@@ -6,8 +6,26 @@ const TABLE = "save";
  */
 export async function saveJob(id_user, id_job_offer) {
 	try {
+		// normalize ids
+		const uid = Number(id_user);
+		const jid = Number(id_job_offer);
+		if (!Number.isFinite(jid) || jid <= 0) {
+			return { error: "id_job_offer invalide" };
+		}
+
+		// ensure job exists to satisfy FK
+		const { data: job, error: jobErr } = await supabase.from("job_offer").select("id_job_offer").eq("id_job_offer", jid).maybeSingle();
+		if (jobErr) throw jobErr;
+		if (!job) {
+			return { error: "Offre introuvable" };
+		}
+
 		// Ask Supabase to return the inserted row
-		const { data, error } = await supabase.from(TABLE).insert([{ id_user, id_job_offer }]).select().single();
+		const { data, error } = await supabase
+			.from(TABLE)
+			.insert([{ id_user: uid, id_job_offer: jid }])
+			.select()
+			.single();
 
 		if (error) {
 			// Supabase wraps Postgres errors differently; check message/code
@@ -29,24 +47,26 @@ export async function saveJob(id_user, id_job_offer) {
  */
 export async function getSavedJobs(id_user) {
 	try {
+		const uid = Number(id_user);
 		const { data, error } = await supabase
 			.from(TABLE)
 			.select(
 				`
-				id,
-				saved_at,
-				job_offer (
-					Id_job_offer,
-					title,
-					description,
-					location,
-					contract_type,
-					salary_min,
-					salary_max
-				)
-			`
+					id_user,
+					id_job_offer,
+					saved_at,
+					job_offer (
+						id_job_offer,
+						title,
+						description,
+						location,
+						contract_type,
+						salary_min,
+						salary_max
+					)
+				`
 			)
-			.eq("id_user", id_user);
+			.eq("id_user", uid);
 
 		if (error) throw error;
 

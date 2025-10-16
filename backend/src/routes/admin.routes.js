@@ -5,8 +5,8 @@ import { getAllCompanies } from "../services/companyStore.js";
 import { searchJobs, getAllJobs } from "../services/jobStore.js";
 import { getApplicationStats, getAllApplications } from "../services/applicationStore.js";
 import { getAllFilters } from "../services/filterStore.js";
-import { 
-	getAdminDashboardStats, 
+import {
+	getAdminDashboardStats,
 	getAllUsers,
 	// CRUD Utilisateurs
 	createUser,
@@ -31,7 +31,7 @@ import {
 	// CRUD Filtres
 	createFilter,
 	updateFilter,
-	removeFilter
+	removeFilter,
 } from "../services/adminStore.js";
 
 const router = express.Router();
@@ -60,9 +60,9 @@ router.get("/dashboard", async (req, res) => {
 router.get("/users", async (req, res) => {
 	try {
 		const { page = 1, limit = 20, search = null, role = null } = req.query;
-		
+
 		const result = await getAllUsers();
-		
+
 		res.json({ data: result });
 	} catch (error) {
 		console.error("GET /admin/users error:", error);
@@ -127,12 +127,12 @@ router.get("/stats/users", async (req, res) => {
 				acc[user.role] = (acc[user.role] || 0) + 1;
 				return acc;
 			}, {}),
-			recent: users.filter(user => {
+			recent: users.filter((user) => {
 				const created = new Date(user.created_at);
 				const thirtyDaysAgo = new Date();
 				thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 				return created > thirtyDaysAgo;
-			}).length
+			}).length,
 		};
 		res.json({ data: stats });
 	} catch (error) {
@@ -152,16 +152,16 @@ router.get("/stats/companies", async (req, res) => {
 		const stats = {
 			total: companies.length,
 			byIndustry: companies.reduce((acc, company) => {
-				const industry = company.industry || 'Non spécifié';
+				const industry = company.industry || "Non spécifié";
 				acc[industry] = (acc[industry] || 0) + 1;
 				return acc;
 			}, {}),
-			recent: companies.filter(company => {
+			recent: companies.filter((company) => {
 				const created = new Date(company.created_at);
 				const thirtyDaysAgo = new Date();
 				thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 				return created > thirtyDaysAgo;
-			}).length
+			}).length,
 		};
 		res.json({ data: stats });
 	} catch (error) {
@@ -181,21 +181,21 @@ router.get("/stats/jobs", async (req, res) => {
 		const stats = {
 			total: jobs.length,
 			byContractType: jobs.reduce((acc, job) => {
-				const contractType = job.contract_type || 'Non spécifié';
+				const contractType = job.contract_type || "Non spécifié";
 				acc[contractType] = (acc[contractType] || 0) + 1;
 				return acc;
 			}, {}),
 			byLocation: jobs.reduce((acc, job) => {
-				const location = job.location || 'Non spécifié';
+				const location = job.location || "Non spécifié";
 				acc[location] = (acc[location] || 0) + 1;
 				return acc;
 			}, {}),
-			recent: jobs.filter(job => {
+			recent: jobs.filter((job) => {
 				const created = new Date(job.published_at);
 				const sevenDaysAgo = new Date();
 				sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 				return created > sevenDaysAgo;
-			}).length
+			}).length,
 		};
 		res.json({ data: stats });
 	} catch (error) {
@@ -214,16 +214,16 @@ router.get("/stats/applications", async (req, res) => {
 		const stats = {
 			total: applications.length,
 			byStatus: applications.reduce((acc, app) => {
-				const status = app.status || 'pending';
+				const status = app.status || "pending";
 				acc[status] = (acc[status] || 0) + 1;
 				return acc;
 			}, {}),
-			recent: applications.filter(app => {
+			recent: applications.filter((app) => {
 				const created = new Date(app.created_at);
 				const sevenDaysAgo = new Date();
 				sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 				return created > sevenDaysAgo;
-			}).length
+			}).length,
 		};
 		res.json({ data: stats });
 	} catch (error) {
@@ -240,26 +240,26 @@ router.get("/stats/activity", async (req, res) => {
 	try {
 		const yesterday = new Date();
 		yesterday.setDate(yesterday.getDate() - 1);
-		
+
 		const [usersResult, companiesResult, jobsResult, applications] = await Promise.all([
 			getAllUsers(),
 			getAllCompanies(),
 			getAllJobs(),
-			getAllApplications()
+			getAllApplications(),
 		]);
-		
+
 		const users = usersResult.items || usersResult || [];
 		const companies = companiesResult.items || companiesResult || [];
 		const jobs = jobsResult.items || jobsResult || [];
-		
+
 		const stats = {
-			newUsers: users.filter(user => new Date(user.created_at) > yesterday).length,
-			newCompanies: companies.filter(company => new Date(company.created_at) > yesterday).length,
-			newJobs: jobs.filter(job => new Date(job.published_at) > yesterday).length,
-			newApplications: applications.filter(app => new Date(app.created_at) > yesterday).length,
-			period: "24h"
+			newUsers: users.filter((user) => new Date(user.created_at) > yesterday).length,
+			newCompanies: companies.filter((company) => new Date(company.created_at) > yesterday).length,
+			newJobs: jobs.filter((job) => new Date(job.published_at) > yesterday).length,
+			newApplications: applications.filter((app) => new Date(app.created_at) > yesterday).length,
+			period: "24h",
 		};
-		
+
 		res.json({ data: stats });
 	} catch (error) {
 		console.error("GET /admin/stats/activity error:", error);
@@ -286,7 +286,7 @@ router.post("/users", async (req, res) => {
 		// Hasher le mot de passe avant de l'envoyer
 		const bcrypt = await import("bcryptjs");
 		const password_hash = await bcrypt.hash(password, 10);
-		
+
 		const user = await createUser({ email, password_hash, firstname, lastname, role, phone });
 		res.status(201).json({ data: user });
 	} catch (error) {
@@ -359,13 +359,26 @@ router.delete("/users/:userId", async (req, res) => {
  */
 router.post("/companies", async (req, res) => {
 	try {
-		const { name, description, industry, website, size, location, logo_url } = req.body;
+		// DEBUG: log incoming body to help trace missing fields
+		try {
+			console.debug("POST /admin/companies body:", JSON.stringify(req.body));
+		} catch (e) {
+			console.debug("POST /admin/companies body (non-serializable)");
+		}
+		const { name, description, industry, website, size, location, logo_url, recruiter_mail, password } = req.body;
 
+		// Validate required fields expected by createCompany
 		if (!name) {
 			return res.status(400).json({ error: "Nom de l'entreprise requis" });
 		}
+		if (!description) {
+			return res.status(400).json({ error: "Description de l'entreprise requise" });
+		}
+		if (!recruiter_mail || !password) {
+			return res.status(400).json({ error: "recruiter_mail et password sont requis pour créer une entreprise" });
+		}
 
-		const company = await createCompany({ name, description, industry, website, size, location, logo_url });
+		const company = await createCompany({ name, description, industry, website, size, location, logo_url, recruiter_mail, password });
 		res.status(201).json({ data: company });
 	} catch (error) {
 		console.error("POST /admin/companies error:", error);
