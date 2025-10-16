@@ -29,10 +29,10 @@ async function createMessage({ id_sender, id_receiver, content }) {
 async function getMessagesBetweenUsers(id_user1, id_user2) {
 	try {
 		const { data, error } = await supabase
-			.from('message')
-			.select('*')
+			.from("message")
+			.select("*")
 			.or(`and(id_sender.eq.${id_user1},id_receiver.eq.${id_user2}),and(id_sender.eq.${id_user2},id_receiver.eq.${id_user1})`)
-			.order('send_at', { ascending: true });
+			.order("send_at", { ascending: true });
 
 		if (error) {
 			console.error("getMessagesBetweenUsers error:", error);
@@ -49,10 +49,10 @@ async function getMessagesBetweenUsers(id_user1, id_user2) {
 async function getMessagesByUser(id_user) {
 	try {
 		const { data, error } = await supabase
-			.from('message')
-			.select('*')
+			.from("message")
+			.select("*")
 			.or(`id_sender.eq.${id_user},id_receiver.eq.${id_user}`)
-			.order('send_at', { ascending: false });
+			.order("send_at", { ascending: false });
 
 		if (error) {
 			console.error("getMessagesByUser error:", error);
@@ -69,10 +69,10 @@ async function getMessagesByUser(id_user) {
 async function getConversationsForUser(id_user) {
 	try {
 		const { data: messages, error } = await supabase
-			.from('message')
-			.select('*')
+			.from("message")
+			.select("*")
 			.or(`id_sender.eq.${id_user},id_receiver.eq.${id_user}`)
-			.order('send_at', { ascending: false });
+			.order("send_at", { ascending: false });
 
 		if (error) {
 			console.error("getConversationsForUser error:", error);
@@ -102,13 +102,13 @@ async function getConversationsForUser(id_user) {
 async function markAsRead(id_message, id_user) {
 	try {
 		const { data, error } = await supabase
-			.from('message')
+			.from("message")
 			.update({
 				is_read: true,
-				read_at: new Date().toISOString()
+				read_at: new Date().toISOString(),
 			})
-			.eq('id_message', id_message)
-			.eq('id_receiver', id_user)
+			.eq("id_message", id_message)
+			.eq("id_receiver", id_user)
 			.select()
 			.single();
 
@@ -126,11 +126,7 @@ async function markAsRead(id_message, id_user) {
 
 async function deleteMessage(id_message, id_user) {
 	try {
-		const { error } = await supabase
-			.from('message')
-			.delete()
-			.eq('id_message', id_message)
-			.or(`id_sender.eq.${id_user},id_receiver.eq.${id_user}`);
+		const { error } = await supabase.from("message").delete().eq("id_message", id_message).or(`id_sender.eq.${id_user},id_receiver.eq.${id_user}`);
 
 		if (error) {
 			console.error("deleteMessage error:", error);

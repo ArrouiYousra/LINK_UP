@@ -6,13 +6,9 @@ import bcrypt from "bcryptjs";
  */
 async function findById(id_company) {
 	try {
-		const { data, error } = await supabase
-			.from('company')
-			.select('*')
-			.eq('id_company', id_company)
-			.single();
+		const { data, error } = await supabase.from("company").select("*").eq("id_company", id_company).single();
 
-		if (error && error.code !== 'PGRST116') {
+		if (error && error.code !== "PGRST116") {
 			console.error("findById error:", error);
 			return null;
 		}
@@ -30,13 +26,9 @@ async function findById(id_company) {
 async function findByName(name) {
 	try {
 		const searchName = String(name).trim().toLowerCase();
-		const { data, error } = await supabase
-			.from('company')
-			.select('*')
-			.ilike('name', searchName)
-			.single();
+		const { data, error } = await supabase.from("company").select("*").ilike("name", searchName).single();
 
-		if (error && error.code !== 'PGRST116') {
+		if (error && error.code !== "PGRST116") {
 			console.error("findByName error:", error);
 			return null;
 		}
@@ -51,23 +43,64 @@ async function findByName(name) {
 /**
  * Crée une nouvelle entreprise
  */
-async function createCompany({ name, description, website = null, industry = "Technology" }) {
+async function createCompany({
+	name,
+	description,
+	password,
+	recruiter_mail,
+	recruiter_firstname = null,
+	recruiter_lastname = null,
+	recruiter_phone = null,
+	website = null,
+	industry = "Technology",
+	employees_number = null,
+	city = null,
+	zip_code = null,
+	country = null,
+}) {
 	try {
+		// Vérifie les champs obligatoires
+		if (!name || !description || !password || !recruiter_mail) {
+			throw new Error("Champs obligatoires manquants");
+		}
+
+		const normalizedMail = String(recruiter_mail).trim().toLowerCase();
+
+		// ✅ Vérifie si un compte avec ce mail existe déjà
+		const { data: existing, error: selectError } = await supabase
+			.from("company")
+			.select("id_company")
+			.eq("recruiter_mail", normalizedMail)
+			.maybeSingle();
+
+		if (selectError) throw selectError;
+		if (existing) throw new Error("Un compte avec cet email existe déjà.");
+
+		// Hash du mot de passe
+		const hashedPassword = await bcrypt.hash(String(password), 10);
+
+		// Insertion dans Supabase
 		const { data, error } = await supabase
-			.from('company')
+			.from("company")
 			.insert({
 				name: String(name).trim(),
 				description: String(description).trim(),
+				password: hashedPassword,
+				recruiter_mail: normalizedMail,
+				recruiter_firstname: recruiter_firstname ? String(recruiter_firstname).trim() : null,
+				recruiter_lastname: recruiter_lastname ? String(recruiter_lastname).trim() : null,
+				recruiter_phone: recruiter_phone ? String(recruiter_phone).trim() : null,
 				website: website ? String(website).trim() : null,
-				industry: String(industry).trim()
+				industry: industry ? String(industry).trim() : null,
+				employees_number: employees_number ? String(employees_number).trim() : null,
+				city: city ? String(city).trim() : null,
+				zip_code: zip_code ? String(zip_code).trim() : null,
+				country: country ? String(country).trim() : null,
 			})
-			.select('id_company, name, description, website, industry, created_at')
+			.select("id_company, name, recruiter_mail, created_at")
 			.single();
 
-		if (error) {
-			console.error("createCompany error:", error);
-			throw error;
-		}
+		if (error) throw error;
 
 		return data;
 	} catch (err) {
@@ -77,17 +110,38 @@ async function createCompany({ name, description, website = null, industry = "Te
 }
 
 /**
- * Vérifie les identifiants d'une entreprise (login)
+ * Vérifie les identifiants d'une entreprise (login via recruiter_mail)
  */
-async function verifyCompanyCredentials(name, password) {
+async function verifyCompanyCredentials(recruiter_mail, password) {
 	try {
-		const company = await findByName(name);
+		const company = await findByMail(recruiter_mail);
 		if (!company) return null;
 
 		const ok = await bcrypt.compare(String(password), company.password);
 		return ok ? company : null;
 	} catch (err) {
 		console.error("verifyCompanyCredentials error:", err);
+		throw err;
+	}
+}
+
+/**
+ * Trouve une entreprise par l'email du recruteur
+ */
+async function findByMail(recruiter_mail) {
+	try {
+		const searchMail = String(recruiter_mail).trim().toLowerCase();
+
+		const { data, error } = await supabase.from("company").select("*").ilike("recruiter_mail", searchMail).single();
+
+		if (error && error.code !== "PGRST116") {
+			console.error("findByRecruiterMail error:", error);
+			return null;
+		}
+
+		return data || null;
+	} catch (err) {
+		console.error("findByRecruiterMail error:", err);
 		throw err;
 	}
 }
@@ -112,12 +166,7 @@ async function updateCompany(id_company, changes = {}) {
 
 		if (Object.keys(updateData).length === 0) return null;
 
-		const { data, error } = await supabase
-			.from('company')
-			.update(updateData)
-			.eq('id_company', id_company)
-			.select()
-			.single();
+		const { data, error } = await supabase.from("company").update(updateData).eq("id_company", id_company).select().single();
 
 		if (error) {
 			console.error("updateCompany error:", error);
@@ -136,10 +185,7 @@ async function updateCompany(id_company, changes = {}) {
  */
 async function removeCompany(id_company) {
 	try {
-		const { error } = await supabase
-			.from('company')
-			.delete()
-			.eq('id_company', id_company);
+		const { error } = await supabase.from("company").delete().eq("id_company", id_company);
 
 		if (error) {
 			console.error("removeCompany error:", error);
@@ -165,17 +211,13 @@ async function getAllCompanies({ page = 1, limit = 20, search = null } = {}) {
 		limit = Number(limit) || 20;
 		const offset = (page - 1) * limit;
 
-		let query = supabase
-			.from('company')
-			.select('*', { count: 'exact' });
+		let query = supabase.from("company").select("*", { count: "exact" });
 
 		if (search) {
 			query = query.or(`name.ilike.%${search}%,description.ilike.%${search}%`);
 		}
 
-		query = query
-			.order('created_at', { ascending: false })
-			.range(offset, offset + limit - 1);
+		query = query.order("created_at", { ascending: false }).range(offset, offset + limit - 1);
 
 		const { data, error, count } = await query;
 
@@ -191,4 +233,4 @@ async function getAllCompanies({ page = 1, limit = 20, search = null } = {}) {
 	}
 }
 
-export { findById, findByName, createCompany, verifyCompanyCredentials, updateCompany, removeCompany, getAllCompanies };
+export { findById, findByName, createCompany, verifyCompanyCredentials, updateCompany, removeCompany, getAllCompanies, findByMail };
