@@ -177,7 +177,12 @@ async function test() {
                 website: 'https://techcorp.com',
                 size: '50-100',
                 location: 'Paris',
-                logo_url: 'https://example.com/logo1.png'
+                logo_url: 'https://example.com/logo1.png',
+                password: 'password123',
+                recruiter_mail: 'recruiter1@techcorp.com',
+                recruiter_firstname: 'Marie',
+                recruiter_lastname: 'Martin',
+                recruiter_phone: '0123456789'
             })
         });
         
@@ -204,7 +209,12 @@ async function test() {
                 website: 'https://digitalsolutions.com',
                 size: '20-50',
                 location: 'Lyon',
-                logo_url: 'https://example.com/logo2.png'
+                logo_url: 'https://example.com/logo2.png',
+                password: 'password123',
+                recruiter_mail: 'recruiter2@digitalsolutions.com',
+                recruiter_firstname: 'Pierre',
+                recruiter_lastname: 'Dupont',
+                recruiter_phone: '0987654321'
             })
         });
         
@@ -605,6 +615,58 @@ async function test() {
             console.log('✅ Stats globales finales:', statsGlobalData.data);
         } else {
             console.log('❌ Erreur stats globales');
+        }
+        
+        // 23. Test de l'heure de publication des offres
+        console.log('\n23. Test de l\'heure de publication des offres...');
+        
+        // Récupérer toutes les offres pour vérifier les dates
+        const allJobs = await fetch(`${BASE_URL}/jobs`);
+        if (allJobs.ok) {
+            const jobsData = await allJobs.json();
+            console.log('✅ Récupération des offres réussie');
+            console.log('📊 Structure de la réponse:', Object.keys(jobsData));
+            
+            // L'endpoint /jobs retourne directement { items, page, limit, total }
+            const jobs = jobsData.items || jobsData.data || jobsData;
+            
+            if (jobs && jobs.length > 0) {
+                console.log('📅 Analyse des dates de publication:');
+                jobs.forEach((job, index) => {
+                    console.log(`\nOffre ${index + 1}:`);
+                    console.log(`  - Titre: ${job.title}`);
+                    console.log(`  - ID: ${job.id_job_offer}`);
+                    console.log(`  - Date de publication: ${job.published_at}`);
+                    console.log(`  - Temps écoulé: ${job.timeAgo || 'Non calculé'}`);
+                    
+                    // Vérifier si published_at est présent
+                    if (!job.published_at) {
+                        console.log('  - ⚠️  Aucune date de publication trouvée');
+                    }
+                });
+            } else {
+                console.log('❌ Aucune offre trouvée dans la réponse');
+                console.log('📊 Contenu de la réponse:', JSON.stringify(jobsData, null, 2));
+            }
+        } else {
+            console.log('❌ Erreur récupération des offres');
+        }
+        
+        // 24. Test spécifique d'une offre avec timeAgo
+        if (jobId1) {
+            console.log('\n24. Test détaillé de l\'offre 1...');
+            const jobDetail = await fetch(`${BASE_URL}/jobs/${jobId1}`);
+            if (jobDetail.ok) {
+                const jobData = await jobDetail.json();
+                console.log('✅ Détails de l\'offre récupérés');
+                console.log('📊 Données de l\'offre:');
+                console.log(`  - Titre: ${jobData.data.title}`);
+                console.log(`  - Date de publication: ${jobData.data.published_at}`);
+                console.log(`  - TimeAgo: ${jobData.data.timeAgo}`);
+                console.log(`  - Tous les champs:`, Object.keys(jobData.data));
+            } else {
+                console.log('❌ Erreur récupération détails offre');
+            }
         }
         
         console.log('\n🎉 Test complet terminé !');
