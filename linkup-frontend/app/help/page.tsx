@@ -133,271 +133,235 @@ export default function HelpPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="border-b bg-background/95 backdrop-blur-md">
+      {/* Header avec navigation */}
+      <div className="border-b border-border bg-background/95 backdrop-blur-sm sticky top-0 z-50">
         <Container>
-          <div className="py-6">
-            <Link href="/" className="inline-flex items-center text-muted-foreground hover:text-cyan-600 transition-colors mb-6">
-              <ArrowLeft className="h-4 w-4 mr-2" />
+          <div className="py-4">
+            <Link href="/" className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer">
+              <ArrowLeft className="w-4 h-4" />
               Retour à l'accueil
             </Link>
-            <div className="flex items-center justify-center space-x-2 mb-4">
-              <div className="h-48 w-48 flex items-center justify-center">
-                <img 
-                  src="/assets/reallogo.png" 
-                  alt="LinkUp Logo" 
-                  className="h-42 w-42 object-contain"
-                />
-              </div>
-            </div>
           </div>
         </Container>
       </div>
 
-      {/* Hero Section */}
-      <section className="py-24 bg-gradient-to-br from-white via-slate-50/30 to-cyan-50/10 dark:from-slate-900 dark:via-slate-800/30 dark:to-cyan-900/10">
-        <Container>
-          <div className="text-center max-w-4xl mx-auto">
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
-              className="inline-flex items-center gap-3 bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border border-cyan-200/50 dark:border-cyan-700/50 text-cyan-700 dark:text-cyan-300 px-6 py-3 rounded-full text-sm font-semibold mb-8 shadow-lg"
-            >
-              <div className="w-2 h-2 bg-cyan-500 rounded-full animate-pulse"></div>
-              Centre d'aide
-            </motion.div>
+      {/* Article Content */}
+      <Container className="py-12">
+        <div className="max-w-4xl mx-auto">
+          {/* Article Header */}
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            className="mb-12"
+          >
+            {/* Badge */}
+            <div className="inline-flex items-center gap-2 bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300 px-4 py-2 rounded-full text-sm font-medium mb-6">
+              <HelpCircle className="w-4 h-4" />
+              <span>Centre d'aide</span>
+            </div>
 
-            <motion.h1
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.1 }}
-              className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-slate-900 via-cyan-800 to-slate-900 dark:from-white dark:via-cyan-300 dark:to-white bg-clip-text text-transparent mb-8 leading-tight"
-            >
+            {/* Titre */}
+            <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-6 leading-tight">
               Comment pouvons-nous vous aider ?
-            </motion.h1>
+            </h1>
 
-            <motion.p
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="text-xl text-slate-600 dark:text-slate-300 mb-12 leading-relaxed"
-            >
+            {/* Meta informations */}
+            <div className="flex flex-wrap items-center gap-6 text-muted-foreground mb-8">
+              <div className="flex items-center gap-2">
+                <BookOpen className="w-4 h-4" />
+                <span>Guides complets</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Video className="w-4 h-4" />
+                <span>Tutoriels vidéo</span>
+              </div>
+            </div>
+
+            {/* Description */}
+            <p className="text-xl text-muted-foreground leading-relaxed mb-8">
               Trouvez rapidement les réponses à vos questions grâce à notre centre d'aide complet et nos ressources d'apprentissage.
-            </motion.p>
+            </p>
 
             {/* Search Bar */}
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.3 }}
-              className="max-w-2xl mx-auto"
-            >
-              <div className="relative">
-                <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-slate-400" />
-                <Input
-                  type="text"
-                  placeholder="Rechercher dans l'aide..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-12 pr-4 py-4 text-lg border-2 border-slate-200 dark:border-slate-700 focus:border-cyan-500 dark:focus:border-cyan-400 rounded-full bg-white dark:bg-slate-800"
-                />
-                <Button className="absolute right-2 top-1/2 transform -translate-y-1/2 bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700 text-white px-6 py-2 rounded-full">
-                  Rechercher
-                </Button>
-              </div>
-            </motion.div>
-          </div>
-        </Container>
-      </section>
+            <div className="relative max-w-2xl">
+              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-muted-foreground h-5 w-5" />
+              <Input
+                type="text"
+                placeholder="Rechercher dans l'aide..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-12 pr-4 py-4 text-lg border-2 border-border rounded-2xl bg-background focus:border-primary focus:ring-0"
+              />
+              <Button className="absolute right-2 top-1/2 transform -translate-y-1/2 bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-cyan-800 text-white px-6 py-2 rounded-full cursor-pointer">
+                Rechercher
+              </Button>
+            </div>
+          </motion.div>
 
-      {/* Categories Section */}
-      <section className="py-24">
-        <Container>
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-slate-900 dark:text-white mb-6">
-              Parcourir par catégorie
-            </h2>
-            <p className="text-xl text-slate-600 dark:text-slate-300 max-w-3xl mx-auto">
-              Explorez nos guides organisés par thème pour trouver rapidement l'information dont vous avez besoin
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {categories.map((category, index) => (
-              <motion.div
-                key={category.title}
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="bg-white dark:bg-slate-800 rounded-2xl p-8 shadow-lg border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl transition-all duration-300 group cursor-pointer"
-              >
-                <div className="flex items-start gap-4">
-                  <div className={`w-16 h-16 bg-gradient-to-r ${category.color} rounded-2xl flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform duration-300`}>
-                    <category.icon className="h-8 w-8 text-white" />
-                  </div>
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between mb-2">
-                      <h3 className="text-2xl font-bold text-slate-900 dark:text-white group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors">
-                        {category.title}
-                      </h3>
-                      <ChevronRight className="h-5 w-5 text-slate-400 group-hover:text-cyan-500 group-hover:translate-x-1 transition-all duration-300" />
-                    </div>
-                    <p className="text-slate-600 dark:text-slate-300 mb-4 leading-relaxed">
-                      {category.description}
-                    </p>
-                    <div className="flex items-center gap-4 text-sm text-slate-500 dark:text-slate-400">
-                      <span>{category.articles} articles</span>
-                      <span>•</span>
-                      <span>Mis à jour récemment</span>
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </Container>
-      </section>
-
-      {/* Popular Articles Section */}
-      <section className="py-24 bg-gradient-to-br from-slate-50 via-white to-cyan-50/30 dark:from-slate-900 dark:via-slate-800 dark:to-cyan-900/20">
-        <Container>
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-slate-900 dark:text-white mb-6">
-              Articles populaires
-            </h2>
-            <p className="text-xl text-slate-600 dark:text-slate-300 max-w-3xl mx-auto">
-              Les articles les plus consultés par notre communauté
-            </p>
-          </div>
-
-          <div className="space-y-4">
-            {popularArticles.map((article, index) => (
-              <motion.div
-                key={article.title}
-                initial={{ opacity: 0, x: -30 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl transition-all duration-300 group cursor-pointer"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-2">
-                      <span className="bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300 px-3 py-1 rounded-full text-sm font-medium">
-                        {article.category}
-                      </span>
-                    </div>
-                    <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2 group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors">
-                      {article.title}
-                    </h3>
-                    <div className="flex items-center gap-4 text-sm text-slate-500 dark:text-slate-400">
-                      <span>{article.views} vues</span>
-                      <span>•</span>
-                      <span>{article.helpful}% ont trouvé utile</span>
-                    </div>
-                  </div>
-                  <ChevronRight className="h-5 w-5 text-slate-400 group-hover:text-cyan-500 group-hover:translate-x-1 transition-all duration-300" />
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </Container>
-      </section>
-
-      {/* Video Tutorials Section */}
-      <section className="py-24">
-        <Container>
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-slate-900 dark:text-white mb-6">
-              Tutoriels vidéo
-            </h2>
-            <p className="text-xl text-slate-600 dark:text-slate-300 max-w-3xl mx-auto">
-              Apprenez en regardant nos tutoriels vidéo étape par étape
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {videoTutorials.map((video, index) => (
-              <motion.div
-                key={video.title}
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="bg-white dark:bg-slate-800 rounded-2xl overflow-hidden shadow-lg border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl transition-all duration-300 group cursor-pointer"
-              >
-                <div className="relative h-48 overflow-hidden">
-                  <img
-                    src={video.thumbnail}
-                    alt={video.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                    <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center group-hover:bg-white/30 transition-all duration-300">
-                      <Video className="h-8 w-8 text-white ml-1" />
-                    </div>
-                  </div>
-                  <div className="absolute bottom-4 right-4">
-                    <span className="bg-black/70 text-white px-2 py-1 rounded text-sm">
-                      {video.duration}
-                    </span>
-                  </div>
-                </div>
-                <div className="p-6">
-                  <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2 group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors">
-                    {video.title}
-                  </h3>
-                  <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-                    <span>{video.views} vues</span>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </Container>
-      </section>
-
-      {/* Contact Support Section */}
-      <section className="py-24 bg-gradient-to-br from-slate-50 via-white to-cyan-50/30 dark:from-slate-900 dark:via-slate-800 dark:to-cyan-900/20">
-        <Container>
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-slate-900 dark:text-white mb-6">
-              Besoin d'aide personnalisée ?
-            </h2>
-            <p className="text-xl text-slate-600 dark:text-slate-300 max-w-3xl mx-auto">
-              Notre équipe support est là pour vous accompagner
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {contactOptions.map((option, index) => (
-              <motion.div
-                key={option.title}
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="bg-white dark:bg-slate-800 rounded-2xl p-8 shadow-lg border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl transition-all duration-300 text-center"
-              >
-                <div className="w-16 h-16 bg-gradient-to-r from-cyan-500 to-teal-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
-                  <option.icon className="h-8 w-8 text-white" />
-                </div>
-                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-4">
-                  {option.title}
-                </h3>
-                <p className="text-slate-600 dark:text-slate-300 mb-6 leading-relaxed">
-                  {option.description}
+          {/* Article Content */}
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.2 }}
+            className="prose prose-lg max-w-none"
+          >
+            <div className="space-y-8 text-foreground">
+              {/* Parcourir par catégorie */}
+              <div>
+                <h2 className="text-2xl font-bold mb-4 text-foreground flex items-center gap-2">
+                  <BookOpen className="w-6 h-6 text-primary" />
+                  Parcourir par catégorie
+                </h2>
+                <p className="text-muted-foreground leading-relaxed mb-6">
+                  Explorez nos guides organisés par thème pour trouver rapidement l'information dont vous avez besoin
                 </p>
-                <div className="space-y-2 text-sm text-slate-500 dark:text-slate-400 mb-6">
-                  <div>{option.availability}</div>
-                  <div>{option.responseTime}</div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {categories.map((category, index) => (
+                    <div key={category.title} className="bg-muted/50 rounded-xl p-6 hover:bg-muted/70 transition-colors cursor-pointer">
+                      <div className="flex items-start gap-4">
+                        <div className={`w-12 h-12 bg-gradient-to-r ${category.color} rounded-xl flex items-center justify-center flex-shrink-0`}>
+                          <category.icon className="h-6 w-6 text-white" />
+                        </div>
+                        <div className="flex-1">
+                          <div className="flex items-center justify-between mb-2">
+                            <h3 className="text-xl font-bold text-foreground">
+                              {category.title}
+                            </h3>
+                            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                          </div>
+                          <p className="text-muted-foreground mb-4 leading-relaxed">
+                            {category.description}
+                          </p>
+                          <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                            <span>{category.articles} articles</span>
+                            <span>•</span>
+                            <span>Mis à jour récemment</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                <Button className="w-full bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700 text-white">
-                  Contacter
-                </Button>
-              </motion.div>
-            ))}
-          </div>
-        </Container>
-      </section>
+              </div>
+
+              {/* Articles populaires */}
+              <div>
+                <h2 className="text-2xl font-bold mb-4 text-foreground flex items-center gap-2">
+                  <FileText className="w-6 h-6 text-primary" />
+                  Articles populaires
+                </h2>
+                <p className="text-muted-foreground leading-relaxed mb-6">
+                  Les articles les plus consultés par notre communauté
+                </p>
+
+                <div className="space-y-4">
+                  {popularArticles.map((article, index) => (
+                    <div key={article.title} className="bg-muted/50 rounded-xl p-6 hover:bg-muted/70 transition-colors cursor-pointer">
+                      <div className="flex items-center justify-between">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-3 mb-2">
+                            <span className="bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300 px-3 py-1 rounded-full text-sm font-medium">
+                              {article.category}
+                            </span>
+                          </div>
+                          <h3 className="text-xl font-bold text-foreground mb-2">
+                            {article.title}
+                          </h3>
+                          <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                            <span>{article.views} vues</span>
+                            <span>•</span>
+                            <span>{article.helpful}% ont trouvé utile</span>
+                          </div>
+                        </div>
+                        <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Tutoriels vidéo */}
+              <div>
+                <h2 className="text-2xl font-bold mb-4 text-foreground flex items-center gap-2">
+                  <Video className="w-6 h-6 text-primary" />
+                  Tutoriels vidéo
+                </h2>
+                <p className="text-muted-foreground leading-relaxed mb-6">
+                  Apprenez en regardant nos tutoriels vidéo étape par étape
+                </p>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {videoTutorials.map((video, index) => (
+                    <div key={video.title} className="bg-muted/50 rounded-xl overflow-hidden hover:bg-muted/70 transition-colors cursor-pointer">
+                      <div className="relative h-48 overflow-hidden">
+                        <img
+                          src={video.thumbnail}
+                          alt={video.title}
+                          className="w-full h-full object-cover"
+                        />
+                        <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                          <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center">
+                            <Video className="h-6 w-6 text-white ml-1" />
+                          </div>
+                        </div>
+                        <div className="absolute bottom-4 right-4">
+                          <span className="bg-black/70 text-white px-2 py-1 rounded text-sm">
+                            {video.duration}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="p-6">
+                        <h3 className="text-xl font-bold text-foreground mb-2">
+                          {video.title}
+                        </h3>
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                          <span>{video.views} vues</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Besoin d'aide personnalisée */}
+              <div>
+                <h2 className="text-2xl font-bold mb-4 text-foreground flex items-center gap-2">
+                  <MessageCircle className="w-6 h-6 text-primary" />
+                  Besoin d'aide personnalisée ?
+                </h2>
+                <p className="text-muted-foreground leading-relaxed mb-6">
+                  Notre équipe support est là pour vous accompagner
+                </p>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {contactOptions.map((option, index) => (
+                    <div key={option.title} className="bg-muted/50 rounded-xl p-6 text-center">
+                      <div className="w-12 h-12 bg-gradient-to-r from-cyan-600 to-cyan-700 rounded-xl flex items-center justify-center mx-auto mb-4">
+                        <option.icon className="h-6 w-6 text-white" />
+                      </div>
+                      <h3 className="text-xl font-bold text-foreground mb-3">
+                        {option.title}
+                      </h3>
+                      <p className="text-muted-foreground mb-4 leading-relaxed">
+                        {option.description}
+                      </p>
+                      <div className="space-y-2 text-sm text-muted-foreground mb-4">
+                        <div>{option.availability}</div>
+                        <div>{option.responseTime}</div>
+                      </div>
+                      <Button className="w-full bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-cyan-800 text-white cursor-pointer">
+                        Contacter
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </Container>
     </div>
   );
 }

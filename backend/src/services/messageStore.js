@@ -1,14 +1,15 @@
+import { randomUUID } from "crypto";
 import supabase from "../database/db.js";
 
 async function createMessage({ id_sender, id_receiver, content }) {
 	try {
 		const { data, error } = await supabase
-			.from("message")
+			.from('message')
 			.insert({
 				content: String(content).trim(),
 				id_sender,
 				id_receiver,
-				send_at: new Date().toISOString(),
+				send_at: new Date().toISOString()
 			})
 			.select()
 			.single();

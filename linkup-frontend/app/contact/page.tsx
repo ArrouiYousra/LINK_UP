@@ -75,305 +75,275 @@ export default function ContactPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="border-b bg-background/95 backdrop-blur-md">
+      {/* Header avec navigation */}
+      <div className="border-b border-border bg-background/95 backdrop-blur-sm sticky top-0 z-50">
         <Container>
-          <div className="py-6">
-            <Link href="/" className="inline-flex items-center text-muted-foreground hover:text-cyan-600 transition-colors mb-6">
-              <ArrowLeft className="h-4 w-4 mr-2" />
+          <div className="py-4">
+            <Link href="/" className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer">
+              <ArrowLeft className="w-4 h-4" />
               Retour à l'accueil
             </Link>
-            <div className="flex items-center justify-center space-x-2 mb-4">
-              <div className="h-48 w-48 flex items-center justify-center">
-                <img 
-                  src="/assets/reallogo.png" 
-                  alt="LinkUp Logo" 
-                  className="h-42 w-42 object-contain"
-                />
-              </div>
-            </div>
           </div>
         </Container>
       </div>
 
-      {/* Hero Section */}
-      <section className="py-24 bg-gradient-to-br from-white via-slate-50/30 to-cyan-50/10 dark:from-slate-900 dark:via-slate-800/30 dark:to-cyan-900/10">
-        <Container>
-          <div className="text-center max-w-4xl mx-auto">
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
-              className="inline-flex items-center gap-3 bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border border-cyan-200/50 dark:border-cyan-700/50 text-cyan-700 dark:text-cyan-300 px-6 py-3 rounded-full text-sm font-semibold mb-8 shadow-lg"
-            >
-              <div className="w-2 h-2 bg-cyan-500 rounded-full animate-pulse"></div>
-              Contactez-nous
-            </motion.div>
+      {/* Article Content */}
+      <Container className="py-12">
+        <div className="max-w-4xl mx-auto">
+          {/* Article Header */}
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            className="mb-12"
+          >
+            {/* Badge */}
+            <div className="inline-flex items-center gap-2 bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300 px-4 py-2 rounded-full text-sm font-medium mb-6">
+              <MessageCircle className="w-4 h-4" />
+              <span>Contactez-nous</span>
+            </div>
 
-            <motion.h1
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.1 }}
-              className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-slate-900 via-cyan-800 to-slate-900 dark:from-white dark:via-cyan-300 dark:to-white bg-clip-text text-transparent mb-8 leading-tight"
-            >
+            {/* Titre */}
+            <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-6 leading-tight">
               Nous sommes là pour vous aider
-            </motion.h1>
+            </h1>
 
-            <motion.p
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="text-xl text-slate-600 dark:text-slate-300 mb-12 leading-relaxed"
-            >
+            {/* Meta informations */}
+            <div className="flex flex-wrap items-center gap-6 text-muted-foreground mb-8">
+              <div className="flex items-center gap-2">
+                <Clock className="w-4 h-4" />
+                <span>Réponse sous 2h</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Users className="w-4 h-4" />
+                <span>Équipe dédiée</span>
+              </div>
+            </div>
+
+            {/* Description */}
+            <p className="text-xl text-muted-foreground leading-relaxed">
               Une question ? Un projet ? Notre équipe est à votre écoute pour vous accompagner dans votre transformation RH.
-            </motion.p>
-          </div>
-        </Container>
-      </section>
+            </p>
+          </motion.div>
 
-      {/* Contact Form Section */}
-      <section className="py-24">
-        <Container>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
-            {/* Contact Form */}
-            <motion.div
-              initial={{ opacity: 0, x: -30 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.6 }}
-              className="bg-white dark:bg-slate-800 rounded-2xl p-8 shadow-lg border border-slate-200/50 dark:border-slate-700/50"
-            >
-              <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-6">
-                Envoyez-nous un message
-              </h2>
-              <p className="text-slate-600 dark:text-slate-300 mb-8">
-                Remplissez le formulaire ci-dessous et nous vous répondrons dans les plus brefs délais.
-              </p>
-
-              <form className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-                      Prénom *
-                    </label>
-                    <Input
-                      type="text"
-                      placeholder="Votre prénom"
-                      className="w-full"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-                      Nom *
-                    </label>
-                    <Input
-                      type="text"
-                      placeholder="Votre nom"
-                      className="w-full"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-                    Email *
-                  </label>
-                  <Input
-                    type="email"
-                    placeholder="votre@email.com"
-                    className="w-full"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-                    Entreprise
-                  </label>
-                  <Input
-                    type="text"
-                    placeholder="Nom de votre entreprise"
-                    className="w-full"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-                    Sujet *
-                  </label>
-                  <select className="w-full px-4 py-3 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-cyan-500 dark:focus:ring-cyan-400">
-                    <option value="">Sélectionnez un sujet</option>
-                    <option value="support">Support technique</option>
-                    <option value="sales">Ventes & Partenariats</option>
-                    <option value="press">Presse & Communication</option>
-                    <option value="careers">Carrières</option>
-                    <option value="other">Autre</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-                    Message *
-                  </label>
-                  <textarea
-                    rows={6}
-                    placeholder="Décrivez votre demande..."
-                    className="w-full px-4 py-3 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-cyan-500 dark:focus:ring-cyan-400 resize-none"
-                    required
-                  ></textarea>
-                </div>
-
-                <Button className="w-full bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700 text-white py-4 text-lg font-semibold">
-                  <Send className="h-5 w-5 mr-2" />
-                  Envoyer le message
-                </Button>
-              </form>
-            </motion.div>
-
-            {/* Contact Information */}
-            <motion.div
-              initial={{ opacity: 0, x: 30 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="space-y-8"
-            >
+          {/* Article Content */}
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.2 }}
+            className="prose prose-lg max-w-none"
+          >
+            <div className="space-y-8 text-foreground">
+              {/* Formulaire de contact */}
               <div>
-                <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-6">
+                <h2 className="text-2xl font-bold mb-4 text-foreground flex items-center gap-2">
+                  <Send className="w-6 h-6 text-primary" />
+                  Envoyez-nous un message
+                </h2>
+                <p className="text-muted-foreground leading-relaxed mb-6">
+                  Remplissez le formulaire ci-dessous et nous vous répondrons dans les plus brefs délais.
+                </p>
+
+                <div className="bg-muted/50 rounded-xl p-6">
+                  <form className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div>
+                        <label className="block text-sm font-medium text-foreground mb-2">
+                          Prénom *
+                        </label>
+                        <Input
+                          type="text"
+                          placeholder="Votre prénom"
+                          className="w-full"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-foreground mb-2">
+                          Nom *
+                        </label>
+                        <Input
+                          type="text"
+                          placeholder="Votre nom"
+                          className="w-full"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-foreground mb-2">
+                        Email *
+                      </label>
+                      <Input
+                        type="email"
+                        placeholder="votre@email.com"
+                        className="w-full"
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-foreground mb-2">
+                        Entreprise
+                      </label>
+                      <Input
+                        type="text"
+                        placeholder="Nom de votre entreprise"
+                        className="w-full"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-foreground mb-2">
+                        Sujet *
+                      </label>
+                      <select className="w-full px-4 py-3 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary">
+                        <option value="">Sélectionnez un sujet</option>
+                        <option value="support">Support technique</option>
+                        <option value="sales">Ventes & Partenariats</option>
+                        <option value="press">Presse & Communication</option>
+                        <option value="careers">Carrières</option>
+                        <option value="other">Autre</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-foreground mb-2">
+                        Message *
+                      </label>
+                      <textarea
+                        rows={6}
+                        placeholder="Décrivez votre demande..."
+                        className="w-full px-4 py-3 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary resize-none"
+                        required
+                      ></textarea>
+                    </div>
+
+                    <Button className="w-full bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-cyan-800 text-white py-4 text-lg font-semibold cursor-pointer">
+                      <Send className="h-5 w-5 mr-2" />
+                      Envoyer le message
+                    </Button>
+                  </form>
+                </div>
+              </div>
+
+              {/* Nos coordonnées */}
+              <div>
+                <h2 className="text-2xl font-bold mb-4 text-foreground flex items-center gap-2">
+                  <Mail className="w-6 h-6 text-primary" />
                   Nos coordonnées
                 </h2>
-                <p className="text-slate-600 dark:text-slate-300 mb-8">
+                <p className="text-muted-foreground leading-relaxed mb-6">
                   Plusieurs façons de nous contacter selon vos besoins
                 </p>
-              </div>
 
-              <div className="space-y-6">
-                {contactInfo.map((info, index) => (
-                  <motion.div
-                    key={info.title}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6, delay: 0.3 + index * 0.1 }}
-                    className="flex items-start gap-4 p-6 bg-white dark:bg-slate-800 rounded-2xl shadow-lg border border-slate-200/50 dark:border-slate-700/50"
-                  >
-                    <div className="w-12 h-12 bg-gradient-to-r from-cyan-500 to-teal-600 rounded-xl flex items-center justify-center flex-shrink-0">
-                      <info.icon className="h-6 w-6 text-white" />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {contactInfo.map((info, index) => (
+                    <div key={info.title} className="bg-muted/50 rounded-xl p-6">
+                      <div className="flex items-start gap-4">
+                        <div className="w-12 h-12 bg-gradient-to-r from-cyan-600 to-cyan-700 rounded-xl flex items-center justify-center flex-shrink-0">
+                          <info.icon className="h-6 w-6 text-white" />
+                        </div>
+                        <div>
+                          <h3 className="text-lg font-bold text-foreground mb-1">
+                            {info.title}
+                          </h3>
+                          <p className="text-foreground font-medium mb-1">
+                            {info.details}
+                          </p>
+                          <p className="text-muted-foreground text-sm">
+                            {info.description}
+                          </p>
+                        </div>
+                      </div>
                     </div>
-                    <div>
-                      <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-1">
-                        {info.title}
-                      </h3>
-                      <p className="text-slate-900 dark:text-white font-medium mb-1">
-                        {info.details}
-                      </p>
-                      <p className="text-slate-600 dark:text-slate-300 text-sm">
-                        {info.description}
-                      </p>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-            </motion.div>
-          </div>
-        </Container>
-      </section>
-
-      {/* Departments Section */}
-      <section className="py-24 bg-gradient-to-br from-slate-50 via-white to-cyan-50/30 dark:from-slate-900 dark:via-slate-800 dark:to-cyan-900/20">
-        <Container>
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-slate-900 dark:text-white mb-6">
-              Contactez le bon service
-            </h2>
-            <p className="text-xl text-slate-600 dark:text-slate-300 max-w-3xl mx-auto">
-              Chaque équipe est spécialisée pour vous offrir la meilleure réponse
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {departments.map((dept, index) => (
-              <motion.div
-                key={dept.title}
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="bg-white dark:bg-slate-800 rounded-2xl p-8 shadow-lg border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl transition-all duration-300"
-              >
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 bg-gradient-to-r from-cyan-500 to-teal-600 rounded-xl flex items-center justify-center flex-shrink-0">
-                    <MessageCircle className="h-6 w-6 text-white" />
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
-                      {dept.title}
-                    </h3>
-                    <p className="text-cyan-600 dark:text-cyan-400 font-medium mb-3">
-                      {dept.email}
-                    </p>
-                    <p className="text-slate-600 dark:text-slate-300 mb-4 leading-relaxed">
-                      {dept.description}
-                    </p>
-                    <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-                      <Clock className="h-4 w-4" />
-                      {dept.responseTime}
-                    </div>
-                  </div>
+                  ))}
                 </div>
-              </motion.div>
-            ))}
-          </div>
-        </Container>
-      </section>
+              </div>
 
-      {/* FAQ Section */}
-      <section className="py-24">
-        <Container>
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-slate-900 dark:text-white mb-6">
-              Questions fréquentes
-            </h2>
-            <p className="text-xl text-slate-600 dark:text-slate-300 max-w-3xl mx-auto">
-              Trouvez rapidement les réponses aux questions les plus courantes
-            </p>
-          </div>
-
-          <div className="max-w-4xl mx-auto space-y-6">
-            {[
-              {
-                question: "Quels sont vos tarifs ?",
-                answer: "Nos tarifs varient selon vos besoins. Contactez notre équipe commerciale pour un devis personnalisé adapté à votre entreprise."
-              },
-              {
-                question: "Proposez-vous un essai gratuit ?",
-                answer: "Oui, nous offrons un essai gratuit de 14 jours sans engagement pour découvrir toutes nos fonctionnalités."
-              },
-              {
-                question: "Quel est le délai de mise en place ?",
-                answer: "La mise en place de votre compte LinkUp prend généralement 24-48h. Pour les intégrations complexes, comptez 1-2 semaines."
-              },
-              {
-                question: "Offrez-vous de la formation ?",
-                answer: "Absolument ! Nous proposons des formations personnalisées pour vos équipes ainsi que des ressources d'apprentissage en ligne."
-              }
-            ].map((faq, index) => (
-              <motion.div
-                key={faq.question}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg border border-slate-200/50 dark:border-slate-700/50"
-              >
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-3">
-                  {faq.question}
-                </h3>
-                <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                  {faq.answer}
+              {/* Contactez le bon service */}
+              <div>
+                <h2 className="text-2xl font-bold mb-4 text-foreground flex items-center gap-2">
+                  <MessageCircle className="w-6 h-6 text-primary" />
+                  Contactez le bon service
+                </h2>
+                <p className="text-muted-foreground leading-relaxed mb-6">
+                  Chaque équipe est spécialisée pour vous offrir la meilleure réponse
                 </p>
-              </motion.div>
-            ))}
-          </div>
-        </Container>
-      </section>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {departments.map((dept, index) => (
+                    <div key={dept.title} className="bg-muted/50 rounded-xl p-6">
+                      <div className="flex items-start gap-4">
+                        <div className="w-12 h-12 bg-gradient-to-r from-cyan-600 to-cyan-700 rounded-xl flex items-center justify-center flex-shrink-0">
+                          <MessageCircle className="h-6 w-6 text-white" />
+                        </div>
+                        <div className="flex-1">
+                          <h3 className="text-xl font-bold text-foreground mb-2">
+                            {dept.title}
+                          </h3>
+                          <p className="text-primary font-medium mb-3">
+                            {dept.email}
+                          </p>
+                          <p className="text-muted-foreground mb-4 leading-relaxed">
+                            {dept.description}
+                          </p>
+                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <Clock className="h-4 w-4" />
+                            {dept.responseTime}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Questions fréquentes */}
+              <div>
+                <h2 className="text-2xl font-bold mb-4 text-foreground flex items-center gap-2">
+                  <MessageCircle className="w-6 h-6 text-primary" />
+                  Questions fréquentes
+                </h2>
+                <p className="text-muted-foreground leading-relaxed mb-6">
+                  Trouvez rapidement les réponses aux questions les plus courantes
+                </p>
+
+                <div className="space-y-4">
+                  {[
+                    {
+                      question: "Quels sont vos tarifs ?",
+                      answer: "Nos tarifs varient selon vos besoins. Contactez notre équipe commerciale pour un devis personnalisé adapté à votre entreprise."
+                    },
+                    {
+                      question: "Proposez-vous un essai gratuit ?",
+                      answer: "Oui, nous offrons un essai gratuit de 14 jours sans engagement pour découvrir toutes nos fonctionnalités."
+                    },
+                    {
+                      question: "Quel est le délai de mise en place ?",
+                      answer: "La mise en place de votre compte LinkUp prend généralement 24-48h. Pour les intégrations complexes, comptez 1-2 semaines."
+                    },
+                    {
+                      question: "Offrez-vous de la formation ?",
+                      answer: "Absolument ! Nous proposons des formations personnalisées pour vos équipes ainsi que des ressources d'apprentissage en ligne."
+                    }
+                  ].map((faq, index) => (
+                    <div key={faq.question} className="bg-muted/50 rounded-xl p-6">
+                      <h3 className="text-lg font-bold text-foreground mb-3">
+                        {faq.question}
+                      </h3>
+                      <p className="text-muted-foreground leading-relaxed">
+                        {faq.answer}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </Container>
     </div>
   );
 }

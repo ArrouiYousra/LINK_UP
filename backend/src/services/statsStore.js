@@ -1,0 +1,181 @@
+import supabase from "../database/db.js";
+
+/**
+ * Statistiques globales de la plateforme
+ */
+async function getGlobalStats() {
+	try {
+		// Compter les entreprises
+		const { count: totalCompanies, error: companiesError } = await supabase
+			.from('company')
+			.select('*', { count: 'exact', head: true });
+
+		if (companiesError) {
+			console.error("getGlobalStats companies error:", companiesError);
+			throw companiesError;
+		}
+
+		// Compter les offres d'emploi
+		const { count: totalJobs, error: jobsError } = await supabase
+			.from('job_offer')
+			.select('*', { count: 'exact', head: true });
+
+		if (jobsError) {
+			console.error("getGlobalStats jobs error:", jobsError);
+			throw jobsError;
+		}
+
+		// Compter les candidatures
+		const { count: totalApplications, error: applicationsError } = await supabase
+			.from('apply')
+			.select('*', { count: 'exact', head: true });
+
+		if (applicationsError) {
+			console.error("getGlobalStats applications error:", applicationsError);
+			throw applicationsError;
+		}
+
+		// Compter les utilisateurs
+		const { count: totalUsers, error: usersError } = await supabase
+			.from('user_')
+			.select('*', { count: 'exact', head: true });
+
+		if (usersError) {
+			console.error("getGlobalStats users error:", usersError);
+			throw usersError;
+		}
+
+		return {
+			totalCompanies: totalCompanies || 0,
+			totalJobs: totalJobs || 0,
+			totalApplications: totalApplications || 0,
+			totalUsers: totalUsers || 0
+		};
+	} catch (err) {
+		console.error("getGlobalStats error:", err);
+		throw err;
+	}
+}
+
+/**
+ * Statistiques par entreprise
+ */
+async function getCompanyStats() {
+	try {
+		// Récupérer toutes les entreprises avec leurs offres
+		const { data: companies, error: companiesError } = await supabase
+			.from('company')
+			.select(`
+				id_company,
+				name,
+				industry,
+				created_at,
+				job_offer (
+					id_job_offer,
+					title,
+					published_at
+				)
+			`);
+
+		if (companiesError) {
+			console.error("getCompanyStats companies error:", companiesError);
+			throw companiesError;
+		}
+
+		// Récupérer les candidatures par entreprise
+		const { data: applications, error: applicationsError } = await supabase
+			.from('apply')
+			.select(`
+				id_job_offer,
+				job_offer!inner (
+					id_company
+				)
+			`);
+
+		if (applicationsError) {
+			console.error("getCompanyStats applications error:", applicationsError);
+			throw applicationsError;
+		}
+
+		// Traiter les données
+		const companyStats = companies.map(company => {
+			const jobCount = company.job_offer ? company.job_offer.length : 0;
+			const applicationCount = applications.filter(app => 
+				app.job_offer && app.job_offer.id_company === company.id_company
+			).length;
+
+			return {
+				id_company: company.id_company,
+				name: company.name,
+				industry: company.industry,
+				created_at: company.created_at,
+				totalJobs: jobCount,
+				totalApplications: applicationCount,
+				jobs: company.job_offer || []
+			};
+		});
+
+		return companyStats;
+	} catch (err) {
+		console.error("getCompanyStats error:", err);
+		throw err;
+	}
+}
+
+/**
+ * Statistiques des offres par industrie
+ */
+async function getIndustryStats() {
+	try {
+		const { data: jobs, error } = await supabase
+			.from('job_offer')
+			.select('industry');
+
+		if (error) {
+			console.error("getIndustryStats error:", error);
+			throw error;
+		}
+
+		// Compter par industrie
+		const industryStats = {};
+		jobs.forEach(job => {
+			const industry = job.industry || 'Non spécifié';
+			industryStats[industry] = (industryStats[industry] || 0) + 1;
+		});
+
+		return industryStats;
+	} catch (err) {
+		console.error("getIndustryStats error:", err);
+		throw err;
+	}
+}
+
+/**
+ * Statistiques des candidatures par statut
+ */
+async function getApplicationStatusStats() {
+	try {
+		const { data: applications, error } = await supabase
+			.from('apply')
+			.select('status');
+
+		if (error) {
+			console.error("getApplicationStatusStats error:", error);
+			throw error;
+		}
+
+		// Compter par statut
+		const statusStats = {};
+		applications.forEach(app => {
+			const status = app.status || 'pending';
+			statusStats[status] = (statusStats[status] || 0) + 1;
+		});
+
+		return statusStats;
+	} catch (err) {
+		console.error("getApplicationStatusStats error:", err);
+		throw err;
+	}
+}
+
+export { getGlobalStats, getCompanyStats, getIndustryStats, getApplicationStatusStats };

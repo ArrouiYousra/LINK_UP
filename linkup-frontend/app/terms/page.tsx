@@ -12,7 +12,7 @@
 
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { ArrowLeft, FileText, Scale, Users, Shield, AlertTriangle, CheckCircle, XCircle } from "lucide-react";
+import { ArrowLeft, FileText, Scale, Users, Shield, AlertTriangle, CheckCircle, XCircle, Clock } from "lucide-react";
 import { Container } from "@/components/layout/container";
 import { Button } from "@/components/ui/button";
 import { Typography } from "@/components/ui/typography";
@@ -100,290 +100,227 @@ export default function TermsPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="border-b bg-background/95 backdrop-blur-md">
+      {/* Header avec navigation */}
+      <div className="border-b border-border bg-background/95 backdrop-blur-sm sticky top-0 z-50">
         <Container>
-          <div className="py-6">
-            <Link href="/" className="inline-flex items-center text-muted-foreground hover:text-cyan-600 transition-colors mb-6">
-              <ArrowLeft className="h-4 w-4 mr-2" />
+          <div className="py-4">
+            <Link href="/" className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer">
+              <ArrowLeft className="w-4 h-4" />
               Retour à l'accueil
             </Link>
-            <div className="flex items-center justify-center space-x-2 mb-4">
-              <div className="h-48 w-48 flex items-center justify-center">
-                <img 
-                  src="/assets/reallogo.png" 
-                  alt="LinkUp Logo" 
-                  className="h-42 w-42 object-contain"
-                />
-              </div>
-            </div>
           </div>
         </Container>
       </div>
 
-      {/* Hero Section */}
-      <section className="py-24 bg-gradient-to-br from-white via-slate-50/30 to-cyan-50/10 dark:from-slate-900 dark:via-slate-800/30 dark:to-cyan-900/10">
-        <Container>
-          <div className="text-center max-w-4xl mx-auto">
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
-              className="inline-flex items-center gap-3 bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border border-cyan-200/50 dark:border-cyan-700/50 text-cyan-700 dark:text-cyan-300 px-6 py-3 rounded-full text-sm font-semibold mb-8 shadow-lg"
-            >
-              <div className="w-2 h-2 bg-cyan-500 rounded-full animate-pulse"></div>
-              Conditions d'utilisation
-            </motion.div>
+      {/* Article Content */}
+      <Container className="py-12">
+        <div className="max-w-4xl mx-auto">
+          {/* Article Header */}
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            className="mb-12"
+          >
+            {/* Badge */}
+            <div className="inline-flex items-center gap-2 bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300 px-4 py-2 rounded-full text-sm font-medium mb-6">
+              <FileText className="w-4 h-4" />
+              <span>Conditions d'utilisation</span>
+            </div>
 
-            <motion.h1
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.1 }}
-              className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-slate-900 via-cyan-800 to-slate-900 dark:from-white dark:via-cyan-300 dark:to-white bg-clip-text text-transparent mb-8 leading-tight"
-            >
-              Conditions d'utilisation
-            </motion.h1>
+            {/* Titre */}
+            <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-6 leading-tight">
+              Conditions d'utilisation de LinkUp
+            </h1>
 
-            <motion.p
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="text-xl text-slate-600 dark:text-slate-300 mb-12 leading-relaxed"
-            >
-              Ces conditions régissent votre utilisation de LinkUp et définissent les droits et obligations de toutes les parties.
-            </motion.p>
-
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.3 }}
-              className="text-sm text-slate-500 dark:text-slate-400"
-            >
-              Dernière mise à jour : 20 Janvier 2025
-            </motion.div>
-          </div>
-        </Container>
-      </section>
-
-      {/* Overview Section */}
-      <section className="py-24">
-        <Container>
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-slate-900 dark:text-white mb-6">
-              Aperçu des conditions
-            </h2>
-            <p className="text-xl text-slate-600 dark:text-slate-300 max-w-3xl mx-auto">
-              Les points essentiels de nos conditions d'utilisation
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {sections.map((section, index) => (
-              <motion.div
-                key={section.title}
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="bg-white dark:bg-slate-800 rounded-2xl p-8 shadow-lg border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl transition-all duration-300 text-center"
-              >
-                <div className="w-16 h-16 bg-gradient-to-r from-cyan-500 to-teal-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
-                  <section.icon className="h-8 w-8 text-white" />
-                </div>
-                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-4">
-                  {section.title}
-                </h3>
-                <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                  {section.content}
-                </p>
-              </motion.div>
-            ))}
-          </div>
-        </Container>
-      </section>
-
-      {/* User Obligations Section */}
-      <section className="py-24 bg-gradient-to-br from-slate-50 via-white to-cyan-50/30 dark:from-slate-900 dark:via-slate-800 dark:to-cyan-900/20">
-        <Container>
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-slate-900 dark:text-white mb-6">
-              Vos obligations
-            </h2>
-            <p className="text-xl text-slate-600 dark:text-slate-300 max-w-3xl mx-auto">
-              En utilisant LinkUp, vous vous engagez à respecter ces obligations
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {userObligations.map((obligation, index) => (
-              <motion.div
-                key={obligation.title}
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="bg-white dark:bg-slate-800 rounded-2xl p-8 shadow-lg border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl transition-all duration-300"
-              >
-                <div className="w-12 h-12 bg-gradient-to-r from-cyan-500 to-teal-600 rounded-xl flex items-center justify-center mb-6">
-                  <CheckCircle className="h-6 w-6 text-white" />
-                </div>
-                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-4">
-                  {obligation.title}
-                </h3>
-                <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                  {obligation.description}
-                </p>
-              </motion.div>
-            ))}
-          </div>
-        </Container>
-      </section>
-
-      {/* Prohibited Uses Section */}
-      <section className="py-24">
-        <Container>
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-slate-900 dark:text-white mb-6">
-              Utilisations interdites
-            </h2>
-            <p className="text-xl text-slate-600 dark:text-slate-300 max-w-3xl mx-auto">
-              Ces activités sont strictement interdites sur LinkUp
-            </p>
-          </div>
-
-          <div className="max-w-4xl mx-auto">
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
-              className="bg-white dark:bg-slate-800 rounded-2xl p-8 shadow-lg border border-slate-200/50 dark:border-slate-700/50"
-            >
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {prohibitedUses.map((use, index) => (
-                  <div key={index} className="flex items-start gap-3">
-                    <XCircle className="h-5 w-5 text-red-500 flex-shrink-0 mt-0.5" />
-                    <span className="text-slate-600 dark:text-slate-300">{use}</span>
-                  </div>
-                ))}
+            {/* Meta informations */}
+            <div className="flex flex-wrap items-center gap-6 text-muted-foreground mb-8">
+              <div className="flex items-center gap-2">
+                <Scale className="w-4 h-4" />
+                <span>Document légal</span>
               </div>
-            </motion.div>
-          </div>
-        </Container>
-      </section>
+              <div className="flex items-center gap-2">
+                <Clock className="w-4 h-4" />
+                <span>Dernière mise à jour : 13 Octobre 2025</span>
+              </div>
+            </div>
 
-      {/* Termination Section */}
-      <section className="py-24 bg-gradient-to-br from-slate-50 via-white to-cyan-50/30 dark:from-slate-900 dark:via-slate-800 dark:to-cyan-900/20">
-        <Container>
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-slate-900 dark:text-white mb-6">
-              Suspension et résiliation
-            </h2>
-            <p className="text-xl text-slate-600 dark:text-slate-300 max-w-3xl mx-auto">
-              Les conditions dans lesquelles votre compte peut être suspendu ou fermé
+            {/* Description */}
+            <p className="text-xl text-muted-foreground leading-relaxed">
+              Ces conditions régissent votre utilisation de LinkUp et définissent les droits et obligations de toutes les parties.
             </p>
-          </div>
+          </motion.div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {terminationReasons.map((reason, index) => (
-              <motion.div
-                key={reason.reason}
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="bg-white dark:bg-slate-800 rounded-2xl p-8 shadow-lg border border-slate-200/50 dark:border-slate-700/50"
-              >
-                <div className="w-12 h-12 bg-gradient-to-r from-cyan-500 to-teal-600 rounded-xl flex items-center justify-center mb-6">
-                  <AlertTriangle className="h-6 w-6 text-white" />
-                </div>
-                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-4">
-                  {reason.reason}
-                </h3>
-                <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                  {reason.description}
+          {/* Article Content */}
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.2 }}
+            className="prose prose-lg max-w-none"
+          >
+            <div className="space-y-8 text-foreground">
+              {/* Aperçu des conditions */}
+              <div>
+                <h2 className="text-2xl font-bold mb-4 text-foreground">Aperçu des conditions</h2>
+                <p className="text-muted-foreground leading-relaxed mb-6">
+                  Les points essentiels de nos conditions d'utilisation
                 </p>
-              </motion.div>
-            ))}
-          </div>
-        </Container>
-      </section>
-
-      {/* Legal Information Section */}
-      <section className="py-24">
-        <Container>
-          <div className="max-w-4xl mx-auto">
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
-              className="bg-white dark:bg-slate-800 rounded-2xl p-12 shadow-lg border border-slate-200/50 dark:border-slate-700/50"
-            >
-              <div className="text-center mb-8">
-                <div className="w-16 h-16 bg-gradient-to-r from-cyan-500 to-teal-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
-                  <Scale className="h-8 w-8 text-white" />
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {sections.map((section, index) => (
+                    <div key={section.title} className="bg-muted/50 rounded-xl p-6">
+                      <div className="flex items-start gap-4">
+                        <div className="w-12 h-12 bg-gradient-to-r from-cyan-500 to-teal-600 rounded-xl flex items-center justify-center flex-shrink-0">
+                          <section.icon className="h-6 w-6 text-white" />
+                        </div>
+                        <div>
+                          <h3 className="text-lg font-bold text-foreground mb-2">
+                            {section.title}
+                          </h3>
+                          <p className="text-muted-foreground leading-relaxed">
+                            {section.content}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-4">
+              </div>
+
+              {/* Vos obligations */}
+              <div>
+                <h2 className="text-2xl font-bold mb-4 text-foreground flex items-center gap-2">
+                  <Users className="w-6 h-6 text-primary" />
+                  Vos obligations
+                </h2>
+                <p className="text-muted-foreground leading-relaxed mb-6">
+                  En utilisant LinkUp, vous vous engagez à respecter ces obligations
+                </p>
+                
+                <div className="space-y-4">
+                  {userObligations.map((obligation, index) => (
+                    <div key={obligation.title} className="border-l-4 border-primary pl-4">
+                      <p className="font-medium text-foreground">{obligation.title}</p>
+                      <p className="text-muted-foreground text-sm mt-1">
+                        {obligation.description}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Utilisations interdites */}
+              <div>
+                <h2 className="text-2xl font-bold mb-4 text-foreground flex items-center gap-2">
+                  <AlertTriangle className="w-6 h-6 text-primary" />
+                  Utilisations interdites
+                </h2>
+                <p className="text-muted-foreground leading-relaxed mb-6">
+                  Ces activités sont strictement interdites sur LinkUp
+                </p>
+                
+                <div className="bg-muted/50 rounded-xl p-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {prohibitedUses.map((use, index) => (
+                      <div key={index} className="flex items-start gap-3">
+                        <XCircle className="h-5 w-5 text-red-500 flex-shrink-0 mt-0.5" />
+                        <span className="text-muted-foreground">{use}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Suspension et résiliation */}
+              <div>
+                <h2 className="text-2xl font-bold mb-4 text-foreground flex items-center gap-2">
+                  <AlertTriangle className="w-6 h-6 text-primary" />
+                  Suspension et résiliation
+                </h2>
+                <p className="text-muted-foreground leading-relaxed mb-6">
+                  Les conditions dans lesquelles votre compte peut être suspendu ou fermé
+                </p>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {terminationReasons.map((reason, index) => (
+                    <div key={reason.reason} className="bg-background border border-border rounded-xl p-6">
+                      <h3 className="font-semibold text-foreground mb-3">{reason.reason}</h3>
+                      <p className="text-muted-foreground text-sm">
+                        {reason.description}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Informations légales */}
+              <div>
+                <h2 className="text-2xl font-bold mb-4 text-foreground flex items-center gap-2">
+                  <Scale className="w-6 h-6 text-primary" />
                   Informations légales
                 </h2>
+                
+                <div className="space-y-6">
+                  <div>
+                    <h3 className="text-lg font-bold text-foreground mb-2">
+                      Droit applicable
+                    </h3>
+                    <p className="text-muted-foreground">
+                      Ces conditions sont régies par le droit français. Tout litige sera soumis à la compétence exclusive des tribunaux français.
+                    </p>
+                  </div>
+
+                  <div>
+                    <h3 className="text-lg font-bold text-foreground mb-2">
+                      Modification des conditions
+                    </h3>
+                    <p className="text-muted-foreground">
+                      LinkUp se réserve le droit de modifier ces conditions à tout moment. Les modifications prendront effet dès leur publication sur la plateforme.
+                    </p>
+                  </div>
+
+                  <div>
+                    <h3 className="text-lg font-bold text-foreground mb-2">
+                      Contact
+                    </h3>
+                    <p className="text-muted-foreground">
+                      Pour toute question concernant ces conditions d'utilisation, vous pouvez nous contacter à l'adresse : legal@linkup.com
+                    </p>
+                  </div>
+
+                  <div>
+                    <h3 className="text-lg font-bold text-foreground mb-2">
+                      Divisibilité
+                    </h3>
+                    <p className="text-muted-foreground">
+                      Si une disposition de ces conditions est jugée invalide, les autres dispositions resteront en vigueur.
+                    </p>
+                  </div>
+                </div>
               </div>
+            </div>
+          </motion.div>
 
-              <div className="space-y-6 text-slate-600 dark:text-slate-300">
-                <div>
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
-                    Droit applicable
-                  </h3>
-                  <p>
-                    Ces conditions sont régies par le droit français. Tout litige sera soumis à la compétence exclusive des tribunaux français.
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
-                    Modification des conditions
-                  </h3>
-                  <p>
-                    LinkUp se réserve le droit de modifier ces conditions à tout moment. Les modifications prendront effet dès leur publication sur la plateforme.
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
-                    Contact
-                  </h3>
-                  <p>
-                    Pour toute question concernant ces conditions d'utilisation, vous pouvez nous contacter à l'adresse : legal@linkup.com
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
-                    Divisibilité
-                  </h3>
-                  <p>
-                    Si une disposition de ces conditions est jugée invalide, les autres dispositions resteront en vigueur.
-                  </p>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        </Container>
-      </section>
-
-      {/* Contact Section */}
-      <section className="py-24 bg-gradient-to-br from-cyan-600 via-teal-700 to-cyan-800 relative overflow-hidden">
-        <div className="absolute inset-0 bg-black/10"></div>
-        <Container className="relative z-10">
-          <div className="text-center">
-            <h2 className="text-4xl md:text-5xl font-bold text-white mb-6">
-              Questions sur nos conditions ?
-            </h2>
-            <p className="text-xl text-cyan-100 mb-8 max-w-2xl mx-auto">
-              Notre équipe juridique est à votre disposition pour toute clarification
-            </p>
-            <Button size="lg" className="bg-white hover:bg-slate-100 text-cyan-700 font-semibold py-4 px-8 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105">
-              <FileText className="h-5 w-5 mr-2" />
-              Contacter l'équipe juridique
-            </Button>
-          </div>
-        </Container>
-      </section>
+          {/* CTA */}
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.4 }}
+            className="mt-16 text-center"
+          >
+            <div className="bg-gradient-to-r from-cyan-600 to-cyan-700 rounded-2xl p-8 text-white">
+              <h3 className="text-2xl font-bold mb-4">Questions sur nos conditions ?</h3>
+              <p className="text-cyan-100 mb-6">
+                Notre équipe juridique est à votre disposition pour toute clarification
+              </p>
+              <Button size="lg" className="bg-white hover:bg-slate-100 text-cyan-700 font-semibold cursor-pointer">
+                <FileText className="h-5 w-5 mr-2" />
+                Contacter l'équipe juridique
+              </Button>
+            </div>
+          </motion.div>
+        </div>
+      </Container>
     </div>
   );
 }

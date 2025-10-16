@@ -57,7 +57,7 @@ function LoginContent() {
           const redirectTo = searchParams.get('redirect') || dashboardPath;
           router.push(redirectTo);
         } else {
-          // Fallback vers le dashboard candidat
+          // Fallback vers le dashboard utilisateur
           const redirectTo = searchParams.get('redirect') || '/dashboard';
           router.push(redirectTo);
         }

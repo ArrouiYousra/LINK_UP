@@ -30,10 +30,10 @@ import {
   DollarSign,
   X,
   Plus,
-  Bell,
   Check,
   ExternalLink,
-  Briefcase
+  Briefcase,
+  Settings
 } from "lucide-react";
 
 export default function JobsPage() {
@@ -364,7 +364,7 @@ export default function JobsPage() {
     // Types de travail
     "Remote", "Télétravail", "Hybride", "Bureau", "Nomade"
   ];
-  const jobTypes = ["Tous les types", "CDI", "CDD", "Freelance", "Stage"];
+  const jobTypes = ["Tous les types", "CDI", "CDD", "Freelance", "Stage", "Contrat pro", "Alternance", "Intérim", "Consultant", "Mission"];
 
   // Recherche intelligente avec priorité
   const smartSearchLocations = (query: string) => {
@@ -564,8 +564,8 @@ export default function JobsPage() {
           {/* Search and Filters */}
           <div className="max-w-4xl mx-auto">
             <Card className="backdrop-blur-sm border-0 shadow-lg">
-              <CardContent className="p-6">
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <CardContent className="p-4">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                   {/* Search */}
                   <div className="md:col-span-2">
                     <div className="relative">
@@ -584,170 +584,127 @@ export default function JobsPage() {
                     <div className="relative">
                       <MapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
                       <Input
-                        placeholder="Rechercher une localisation..."
+                        placeholder={selectedLocation || "Où ? (ex: Paris, Remote)"}
                         value={locationSearch}
                         onChange={(e) => handleLocationSearch(e.target.value)}
                         onFocus={() => setShowLocationDropdown(true)}
-                        className="pl-10"
+                        className="pl-10 pr-10"
                       />
-                      {locationSearch && (
+                      {selectedLocation && (
                         <button 
                           onClick={() => {
                             setLocationSearch("");
                             setSelectedLocation("");
                             setShowLocationDropdown(false);
                           }}
-                          className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                          className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                          title="Effacer la localisation"
                         >
                           <X className="w-4 h-4" />
                         </button>
                       )}
                     </div>
                     
-                    {/* Dropdown des localisations */}
+                    {/* Dropdown simplifié */}
                     {showLocationDropdown && (
-                      <div className="absolute top-full left-0 right-0 mt-1 bg-background/95 backdrop-blur-sm border border-input rounded-md shadow-lg z-10 max-h-80 overflow-y-auto">
-                        {/* Section Favoris */}
-                        {favoriteLocations.length > 0 && (
-                          <>
-                            <div className="px-4 py-2 text-xs font-medium text-muted-foreground bg-muted/50 border-b">
-                              <Heart className="w-3 h-3 inline mr-1" />
-                              Favoris
-                            </div>
-                            {favoriteLocations
-                              .filter(location => 
-                                location.toLowerCase().includes(locationSearch.toLowerCase())
-                              )
-                              .map((location) => (
-                                <div key={location} className="flex items-center">
-                                  <button
-                                    onClick={() => handleLocationSelect(location)}
-                                    className={`flex-1 px-4 py-2 text-left text-sm hover:bg-muted transition-colors ${
-                                      selectedLocation === location ? "bg-primary/10 text-primary" : ""
-                                    }`}
-                                  >
-                          {location}
-                                  </button>
-                                  <button
-                                    onClick={() => toggleLocationFavorite(location)}
-                                    className="px-2 py-2 text-destructive hover:text-destructive/80 hover:bg-destructive/10"
-                                  >
-                                    <Heart className="w-4 h-4 fill-current" />
-                                  </button>
-                                </div>
-                              ))}
-                          </>
-                        )}
-
-                        {/* Section Position actuelle */}
-                        {currentLocation && (
-                          <>
-                            <div className="px-4 py-2 text-xs font-medium text-muted-foreground bg-muted/50 border-b">
-                              <MapPin className="w-3 h-3 inline mr-1" />
-                              Ma position
-                            </div>
-                            <div className="flex items-center">
-                              <button
-                                onClick={() => handleLocationSelect(currentLocation)}
-                                className={`flex-1 px-4 py-2 text-left text-sm hover:bg-muted transition-colors ${
-                                  selectedLocation === currentLocation ? "bg-primary/10 text-primary" : ""
-                                }`}
-                              >
-                                <MapPin className="w-4 h-4 inline mr-2 text-primary" />
-                                {currentLocation}
-                              </button>
-                              <button
-                                onClick={() => toggleLocationFavorite(currentLocation)}
-                                className="px-2 py-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                              >
-                                <Heart className={`w-4 h-4 ${favoriteLocations.includes(currentLocation) ? "fill-current text-destructive" : ""}`} />
-                              </button>
-                            </div>
-                          </>
-                        )}
-
-                        {/* Section Suggestions */}
-                        {filteredLocations.length > 0 && (
-                          <>
-                            <div className="px-4 py-2 text-xs font-medium text-muted-foreground bg-muted/50 border-b">
-                              Suggestions
-                            </div>
-                            {filteredLocations
-                              .filter(location => 
-                                !favoriteLocations.includes(location) && 
-                                location !== currentLocation &&
-                                location !== "Toutes les localisations"
-                              )
-                              .slice(0, 10) // Limiter à 10 suggestions
-                              .map((location) => (
-                                <div key={location} className="flex items-center">
-                                  <button
-                                    onClick={() => handleLocationSelect(location)}
-                                    className={`flex-1 px-4 py-2 text-left text-sm hover:bg-muted transition-colors ${
-                                      selectedLocation === location ? "bg-primary/10 text-primary" : ""
-                                    }`}
-                                  >
-                                    {location}
-                                  </button>
-                                  <button
-                                    onClick={() => toggleLocationFavorite(location)}
-                                    className="px-2 py-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                                  >
-                                    <Heart className={`w-4 h-4 ${favoriteLocations.includes(location) ? "fill-current text-destructive" : ""}`} />
-                                  </button>
-                                </div>
-                              ))}
-                          </>
-                        )}
-
-                        {/* Message si aucune localisation trouvée */}
-                        {filteredLocations.length === 0 && favoriteLocations.length === 0 && !currentLocation && locationSearch && (
-                          <div className="px-4 py-2 text-sm text-muted-foreground text-center">
-                            <Search className="h-4 w-4 inline mr-2" />
-                            Aucune localisation trouvée pour "{locationSearch}"
-                          </div>
-                        )}
-                        
-                        {/* Option pour ajouter une localisation personnalisée */}
-                        {locationSearch && !filteredLocations.includes(locationSearch) && (
-                          <button
-                            onClick={() => handleLocationSelect(locationSearch)}
-                            className="w-full px-4 py-2 text-left text-sm text-primary hover:bg-primary/10 border-t border-input"
-                          >
-                            <Plus className="w-4 h-4 inline mr-2" />
-                            Ajouter "{locationSearch}"
-                          </button>
-                        )}
-
-                        {/* Bouton géolocalisation */}
-                        <div className="px-4 py-2 border-t">
+                      <div className="absolute top-full left-0 right-0 mt-2 bg-background border border-border rounded-lg shadow-xl z-20 max-h-72 overflow-hidden">
+                        {/* Header avec géolocalisation */}
+                        <div className="p-3 border-b bg-muted/30">
                           <Button 
                             onClick={getCurrentLocation}
                             variant="ghost"
                             size="sm"
-                            className="w-full justify-start text-muted-foreground hover:text-foreground"
+                            className="w-full justify-start text-sm"
                           >
-                            <MapPin className="h-4 w-4 mr-2" />
+                            <MapPin className="h-4 w-4 mr-2 text-primary" />
                             Détecter ma position
                           </Button>
+                        </div>
+
+                        {/* Suggestions principales */}
+                        <div className="max-h-60 overflow-y-auto">
+                          {/* Villes populaires */}
+                          <div className="p-2">
+                            <div className="text-xs font-medium text-muted-foreground px-2 py-1 mb-1">
+                              Villes populaires
+                            </div>
+                            <div className="grid grid-cols-2 gap-1">
+                              {["Paris", "Lyon", "Marseille", "Toulouse", "Remote", "Télétravail"].map((city) => (
+                                <button
+                                  key={city}
+                                  onClick={() => handleLocationSelect(city)}
+                                  className={`px-3 py-2 text-sm rounded-md text-left transition-colors ${
+                                    selectedLocation === city 
+                                      ? "bg-primary text-primary-foreground" 
+                                      : "hover:bg-muted"
+                                  }`}
+                                >
+                                  {city}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* Recherche personnalisée */}
+                          {locationSearch && (
+                            <div className="p-2 border-t">
+                              <div className="text-xs font-medium text-muted-foreground px-2 py-1 mb-1">
+                                Résultats pour "{locationSearch}"
+                              </div>
+                              {filteredLocations
+                                .filter(location => 
+                                  location.toLowerCase().includes(locationSearch.toLowerCase()) &&
+                                  !["Toutes les localisations", "Paris", "Lyon", "Marseille", "Toulouse", "Remote", "Télétravail"].includes(location)
+                                )
+                                .slice(0, 8)
+                                .map((location) => (
+                                  <button
+                                    key={location}
+                                    onClick={() => handleLocationSelect(location)}
+                                    className={`w-full px-3 py-2 text-sm rounded-md text-left transition-colors ${
+                                      selectedLocation === location 
+                                        ? "bg-primary text-primary-foreground" 
+                                        : "hover:bg-muted"
+                                    }`}
+                                  >
+                                    {location}
+                                  </button>
+                                ))}
+                              
+                              {/* Option pour ajouter une localisation personnalisée */}
+                              {locationSearch && !filteredLocations.includes(locationSearch) && (
+                                <button
+                                  onClick={() => handleLocationSelect(locationSearch)}
+                                  className="w-full px-3 py-2 text-sm text-primary hover:bg-primary/10 rounded-md text-left border border-primary/20 mt-1"
+                                >
+                                  <Plus className="w-3 h-3 inline mr-2" />
+                                  Utiliser "{locationSearch}"
+                                </button>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Message si aucune recherche */}
+                          {!locationSearch && (
+                            <div className="p-4 text-center text-muted-foreground text-sm">
+                              Tapez pour rechercher une ville ou région
+                            </div>
+                          )}
                         </div>
                       </div>
                     )}
                   </div>
 
-                  {/* Type Filter */}
+                  {/* Type Filter Button */}
                   <div>
-                    <select
-                      value={selectedType}
-                      onChange={(e) => setSelectedType(e.target.value)}
-                      className="w-full h-10 px-3 py-2 border border-input bg-background rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                    <Button
+                      variant="outline"
+                      onClick={() => setShowAdvancedFilters(true)}
+                      className="w-full justify-between"
                     >
-                      {jobTypes.map((type) => (
-                        <option key={type} value={type}>
-                          {type}
-                        </option>
-                      ))}
-                    </select>
+                      <span>{selectedType || "Type de contrat"}</span>
+                      <Filter className="h-4 w-4" />
+                    </Button>
                   </div>
                 </div>
               </CardContent>
@@ -793,14 +750,14 @@ export default function JobsPage() {
               variant="outline"
               onClick={() => setShowAdvancedFilters(true)}
             >
-              <Filter className="h-4 w-4 mr-2" />
-              Plus de filtres
+              <Settings className="h-4 w-4 mr-2" />
+              Filtres avancés
             </Button>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Jobs List */}
-            <div className="lg:col-span-2 space-y-6">
+            <div className="lg:col-span-2 space-y-6 order-2 lg:order-1">
               {filteredJobs.length === 0 ? (
                 <Card className="backdrop-blur-sm border-0 shadow-lg">
                   <CardContent className="p-12 text-center">
@@ -980,7 +937,7 @@ export default function JobsPage() {
             </div>
 
             {/* Sidebar */}
-            <div className="space-y-6">
+            <div className="space-y-6 order-1 lg:order-2">
               {/* Entreprises populaires */}
               <Card className="backdrop-blur-sm border-0 shadow-lg">
                 <CardHeader>
@@ -1039,7 +996,7 @@ export default function JobsPage() {
                     className="w-full bg-cyan-600 hover:bg-cyan-700 text-white"
                     onClick={() => setShowAlertModal(true)}
                   >
-                    <Bell className="h-4 w-4 mr-2" />
+                    <Plus className="h-4 w-4 mr-2" />
                     Créer une alerte
                   </Button>
                 </CardContent>
@@ -1049,23 +1006,60 @@ export default function JobsPage() {
         </Container>
       </section>
 
-      {/* Modal Filtres Avancés */}
+      {/* Sidebar Filtres */}
       {showAdvancedFilters && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-background/95 backdrop-blur-sm rounded-lg shadow-lg max-w-md w-full max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between p-6 border-b">
-              <Typography variant="h3">Filtres avancés</Typography>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setShowAdvancedFilters(false)}
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-            <div className="p-6 space-y-4">
-              <div>
-                <label className="text-sm font-medium mb-2 block">Localisation avancée</label>
+        <div className="fixed inset-0 z-50">
+          {/* Overlay */}
+          <div 
+            className="absolute inset-0 bg-black/50" 
+            onClick={() => setShowAdvancedFilters(false)}
+          />
+          
+          {/* Sidebar */}
+          <div className="absolute right-0 top-0 h-full w-80 bg-background/95 backdrop-blur-sm border-l border-border shadow-lg overflow-y-auto">
+            <div className="p-6">
+              {/* Header */}
+              <div className="flex items-center justify-between mb-6">
+                <Typography variant="h3">Filtres</Typography>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setShowAdvancedFilters(false)}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+
+              {/* Types de contrats */}
+              <div className="mb-6">
+                <Typography variant="h4" className="text-lg font-semibold mb-3">
+                  Type de contrat
+                </Typography>
+                <div className="space-y-2">
+                  {jobTypes.map((type) => (
+                    <button
+                      key={type}
+                      onClick={() => {
+                        setSelectedType(type === "Tous les types" ? "" : type);
+                        setShowAdvancedFilters(false);
+                      }}
+                      className={`w-full text-left px-3 py-2 rounded-md text-sm transition-colors ${
+                        (selectedType === type) || (selectedType === "" && type === "Tous les types")
+                          ? "bg-primary text-primary-foreground"
+                          : "hover:bg-muted"
+                      }`}
+                    >
+                      {type}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Localisation */}
+              <div className="mb-6">
+                <Typography variant="h4" className="text-lg font-semibold mb-3">
+                  Localisation
+                </Typography>
                 <div className="relative location-dropdown-container">
                   <div className="relative">
                     <MapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
@@ -1090,9 +1084,9 @@ export default function JobsPage() {
                     )}
                   </div>
                   
-                  {/* Dropdown des localisations pour le modal */}
+                  {/* Dropdown des localisations pour la sidebar */}
                   {showLocationDropdown && (
-                    <div className="absolute top-full left-0 right-0 mt-1 bg-background/95 backdrop-blur-sm border border-input rounded-md shadow-lg z-20 max-h-80 overflow-y-auto">
+                    <div className="absolute top-full left-0 right-0 mt-1 bg-background/95 backdrop-blur-sm border border-input rounded-md shadow-lg z-20 max-h-60 overflow-y-auto">
                       {/* Section Favoris */}
                       {favoriteLocations.length > 0 && (
                         <>
@@ -1164,7 +1158,7 @@ export default function JobsPage() {
                               location !== currentLocation &&
                               location !== "Toutes les localisations"
                             )
-                            .slice(0, 8) // Limiter à 8 suggestions dans le modal
+                            .slice(0, 6)
                             .map((location) => (
                               <div key={location} className="flex items-center">
                                 <button
@@ -1186,25 +1180,6 @@ export default function JobsPage() {
                         </>
                       )}
 
-                      {/* Message si aucune localisation trouvée */}
-                      {filteredLocations.length === 0 && favoriteLocations.length === 0 && !currentLocation && locationSearch && (
-                        <div className="px-4 py-2 text-sm text-muted-foreground text-center">
-                          <Search className="h-4 w-4 inline mr-2" />
-                          Aucune localisation trouvée pour "{locationSearch}"
-                        </div>
-                      )}
-                      
-                      {/* Option pour ajouter une localisation personnalisée */}
-                      {locationSearch && !filteredLocations.includes(locationSearch) && (
-                        <button
-                          onClick={() => handleLocationSelect(locationSearch)}
-                          className="w-full px-4 py-2 text-left text-sm text-primary hover:bg-primary/10 border-t border-input"
-                        >
-                          <Plus className="w-4 h-4 inline mr-2" />
-                          Ajouter "{locationSearch}"
-                        </button>
-                      )}
-
                       {/* Bouton géolocalisation */}
                       <div className="px-4 py-2 border-t">
                         <Button 
@@ -1221,46 +1196,31 @@ export default function JobsPage() {
                   )}
                 </div>
               </div>
-              <div>
-                <label className="text-sm font-medium mb-2 block">Salaire minimum</label>
-                <Input placeholder="Ex: 40000" />
+
+              {/* Actions */}
+              <div className="flex flex-col gap-2 pt-4 border-t">
+                <Button 
+                  onClick={() => {
+                    setSearchTerm("");
+                    setSelectedLocation("");
+                    setSelectedType("");
+                    setCompanyFilter(null);
+                    setLocationSearch("");
+                    setShowAdvancedFilters(false);
+                  }}
+                  variant="outline"
+                  className="w-full"
+                >
+                  <X className="h-4 w-4 mr-2" />
+                  Effacer tous les filtres
+                </Button>
+                <Button 
+                  onClick={() => setShowAdvancedFilters(false)}
+                  className="w-full"
+                >
+                  Appliquer les filtres
+                </Button>
               </div>
-              <div>
-                <label className="text-sm font-medium mb-2 block">Type de contrat</label>
-                <select className="w-full h-10 px-3 py-2 border border-input bg-background rounded-md text-sm">
-                  <option value="">Tous les types</option>
-                  <option value="CDI">CDI</option>
-                  <option value="CDD">CDD</option>
-                  <option value="Freelance">Freelance</option>
-                  <option value="Stage">Stage</option>
-                </select>
-              </div>
-              <div>
-                <label className="text-sm font-medium mb-2 block">Télétravail</label>
-                <select className="w-full h-10 px-3 py-2 border border-input bg-background rounded-md text-sm">
-                  <option value="">Tous</option>
-                  <option value="remote">Télétravail uniquement</option>
-                  <option value="hybrid">Hybride</option>
-                  <option value="office">Bureau uniquement</option>
-                </select>
-              </div>
-              <div>
-                <label className="text-sm font-medium mb-2 block">Expérience requise</label>
-                <select className="w-full h-10 px-3 py-2 border border-input bg-background rounded-md text-sm">
-                  <option value="">Tous niveaux</option>
-                  <option value="junior">Junior (0-2 ans)</option>
-                  <option value="mid">Intermédiaire (2-5 ans)</option>
-                  <option value="senior">Senior (5+ ans)</option>
-                </select>
-              </div>
-            </div>
-            <div className="flex items-center justify-end gap-3 p-6 border-t">
-              <Button variant="outline" onClick={() => setShowAdvancedFilters(false)}>
-                Annuler
-              </Button>
-              <Button onClick={() => setShowAdvancedFilters(false)}>
-                Appliquer les filtres
-              </Button>
             </div>
           </div>
         </div>
@@ -1451,6 +1411,11 @@ export default function JobsPage() {
                   <option value="CDD">CDD</option>
                   <option value="Freelance">Freelance</option>
                   <option value="Stage">Stage</option>
+                  <option value="Contrat pro">Contrat pro</option>
+                  <option value="Alternance">Alternance</option>
+                  <option value="Intérim">Intérim</option>
+                  <option value="Consultant">Consultant</option>
+                  <option value="Mission">Mission</option>
                 </select>
               </div>
               <div>
@@ -1481,7 +1446,7 @@ export default function JobsPage() {
                   type="submit"
                   className="bg-cyan-600 hover:bg-cyan-700 text-white"
                 >
-                  <Bell className="h-4 w-4 mr-2" />
+                  <Plus className="h-4 w-4 mr-2" />
                   Créer l'alerte
                 </Button>
               </div>

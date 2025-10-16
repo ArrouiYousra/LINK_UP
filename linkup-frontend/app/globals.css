@@ -1,3 +1,26 @@
+/**
+ * ========================================
+ * STYLES GLOBAUX - GLOBALS.CSS
+ * ========================================
+ * 
+ * 🎯 OBJECTIF :
+ * Styles globaux de l'application LinkUp
+ * Configuration TailwindCSS, variables CSS, et animations personnalisées
+ * 
+ * 🏗️ ARCHITECTURE :
+ * - Import des frameworks CSS (TailwindCSS, animations)
+ * - Variables CSS personnalisées pour le thème
+ * - Support du mode sombre/clair
+ * - Animations personnalisées
+ * 
+ * 🎨 FONCTIONNALITÉS :
+ * - Palette de couleurs sophistiquée
+ * - Variables CSS pour la cohérence
+ * - Support du mode sombre automatique
+ * - Animations fluides et performantes
+ * - Responsive design intégré
+ */
+
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -44,55 +67,62 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  /* LinkUp Ultra-Premium Palette - Élégance Absolue */
+  /* ========================================
+     CONFIGURATION DE BASE
+     ======================================== */
   
-  /* Primary Colors - Indigo Sophistiqué */
+  --radius: 0.625rem;
+  
+  /* ========================================
+     PALETTE DE COULEURS LINKUP - ÉLÉGANCE ABSOLUE
+     ======================================== */
+  
+  /* Couleurs Primaires - Cyan Sophistiqué */
   --primary: oklch(0.55 0.15 200); /* #06B6D4 - Cyan moderne et élégant */
   --primary-foreground: oklch(0.98 0.002 200);
-  --primary-hover: oklch(0.50 0.18 200); /* Darker for hover states */
-  --primary-light: oklch(0.65 0.12 200); /* Lighter variant */
+  --primary-hover: oklch(0.50 0.18 200); /* Version plus foncée pour les états hover */
+  --primary-light: oklch(0.65 0.12 200); /* Version plus claire */
   
-  /* Secondary Colors - Slate Élégant */
+  /* Couleurs Secondaires - Slate Élégant */
   --secondary: oklch(0.94 0.003 220); /* #F1F5F9 - Slate très clair */
   --secondary-foreground: oklch(0.12 0.003 220);
   --secondary-hover: oklch(0.90 0.004 220);
   
-  /* Background Colors - Blanc Crème Sophistiqué */
+  /* Couleurs d'Arrière-plan - Blanc Crème Sophistiqué */
   --background: oklch(0.99 0.002 220); /* #FEFEFE - Blanc crème subtil */
-  --background-secondary: oklch(0.97 0.003 220); /* Slightly tinted for sections */
-  --card: oklch(1.0 0.0 0); /* Pure white for cards */
+  --background-secondary: oklch(0.97 0.003 220); /* Légèrement teinté pour les sections */
+  --card: oklch(1.0 0.0 0); /* Blanc pur pour les cartes */
   --card-foreground: oklch(0.08 0.003 220);
   
-  /* Text Colors - Charcoal Sophistiqué */
-  --foreground: oklch(0.09 0.003 220); /* #1E293B - Rich slate */
-  --foreground-secondary: oklch(0.45 0.003 220); /* #64748B - Medium slate */
-  --muted-foreground: oklch(0.60 0.003 220); /* Lighter slate for muted text */
+  /* Couleurs de Texte - Charcoal Sophistiqué */
+  --foreground: oklch(0.09 0.003 220); /* #1E293B - Slate riche */
+  --foreground-secondary: oklch(0.45 0.003 220); /* #64748B - Slate moyen */
+  --muted-foreground: oklch(0.60 0.003 220); /* Slate plus clair pour le texte atténué */
   
-  /* Interactive Elements */
-  --accent: oklch(0.96 0.003 220); /* Very light accent background */
+  /* Éléments Interactifs */
+  --accent: oklch(0.96 0.003 220); /* Arrière-plan d'accent très clair */
   --accent-foreground: oklch(0.15 0.003 220);
   
-  /* Borders and Shadows - Subtils */
-  --border: oklch(0.92 0.002 220); /* #E2E8F0 - Slate border */
-  --border-light: oklch(0.95 0.001 220); /* Lighter border */
-  --input: oklch(0.97 0.002 220); /* Input background */
-  --ring: oklch(0.55 0.15 200); /* Focus ring color - Cyan */
+  /* Bordures et Ombres - Subtiles */
+  --border: oklch(0.92 0.002 220); /* #E2E8F0 - Bordure slate */
+  --border-light: oklch(0.95 0.001 220); /* Bordure plus claire */
+  --input: oklch(0.97 0.002 220); /* Arrière-plan des inputs */
+  --ring: oklch(0.55 0.15 200); /* Couleur du ring de focus - Cyan */
   
-  /* Status Colors - Élégants et Sophistiqués */
-  --destructive: oklch(0.52 0.15 15); /* #DC2626 - Refined red */
-  --success: oklch(0.48 0.12 140); /* #059669 - Sophisticated emerald */
-  --warning: oklch(0.68 0.12 60); /* #D97706 - Elegant amber */
-  --info: oklch(0.50 0.12 200); /* #0284C7 - Professional blue */
+  /* Couleurs de Statut - Élégantes et Sophistiquées */
+  --destructive: oklch(0.52 0.15 15); /* #DC2626 - Rouge raffiné */
+  --success: oklch(0.48 0.12 140); /* #059669 - Émeraude sophistiquée */
+  --warning: oklch(0.68 0.12 60); /* #D97706 - Ambre élégant */
+  --info: oklch(0.50 0.12 200); /* #0284C7 - Bleu professionnel */
   
-  /* Chart Colors - Palette Harmonieuse et Professionnelle */
-  --chart-1: oklch(0.42 0.15 260); /* Primary indigo */
-  --chart-2: oklch(0.48 0.12 140); /* Emerald accent */
-  --chart-3: oklch(0.52 0.15 15); /* Refined red */
-  --chart-4: oklch(0.50 0.12 200); /* Professional blue */
-  --chart-5: oklch(0.68 0.12 60); /* Elegant amber */
+  /* Couleurs de Graphiques - Palette Harmonieuse et Professionnelle */
+  --chart-1: oklch(0.42 0.15 260); /* Indigo primaire */
+  --chart-2: oklch(0.48 0.12 140); /* Accent émeraude */
+  --chart-3: oklch(0.52 0.15 15); /* Rouge raffiné */
+  --chart-4: oklch(0.50 0.12 200); /* Bleu professionnel */
+  --chart-5: oklch(0.68 0.12 60); /* Ambre élégant */
   
-  /* Sidebar Colors */
+  /* Couleurs de la Barre Latérale */
   --sidebar: oklch(0.98 0.002 220);
   --sidebar-foreground: oklch(0.09 0.003 220);
   --sidebar-primary: oklch(0.55 0.15 200);
@@ -102,35 +132,50 @@
   --sidebar-border: oklch(0.92 0.002 220);
   --sidebar-ring: oklch(0.55 0.15 200);
   
-  /* Popover Colors */
+  /* Couleurs des Popovers */
   --popover: oklch(1.0 0.0 0);
   --popover-foreground: oklch(0.08 0.003 220);
 }
 
+/* ========================================
+   MODE SOMBRE - DARK MODE
+   ======================================== */
+
 .dark {
+  /* Arrière-plans sombres */
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
+  
+  /* Couleurs primaires inversées */
   --primary: oklch(0.922 0 0);
   --primary-foreground: oklch(0.205 0 0);
+  
+  /* Couleurs secondaires sombres */
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
   --muted-foreground: oklch(0.708 0 0);
   --accent: oklch(0.269 0 0);
   --accent-foreground: oklch(0.985 0 0);
+  
+  /* Couleurs de statut adaptées au mode sombre */
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
+  
+  /* Graphiques adaptés au mode sombre */
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
+  
+  /* Barre latérale sombre */
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.488 0.243 264.376);
@@ -141,6 +186,10 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* ========================================
+   STYLES DE BASE
+   ======================================== */
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -150,7 +199,9 @@
   }
 }
 
-/* Animation pour le carrousel des entreprises partenaires - Supprimée car remplacée par navigation manuelle */
+/* ========================================
+   UTILITAIRES CSS PERSONNALISÉS
+   ======================================== */
 
 /* Masquer la barre de défilement */
 .scrollbar-hide {
@@ -160,6 +211,10 @@
 .scrollbar-hide::-webkit-scrollbar {
   display: none;  /* Safari and Chrome */
 }
+
+/* ========================================
+   ANIMATIONS PERSONNALISÉES
+   ======================================== */
 
 /* Animation de défilement continue pour les logos - Vraie boucle */
 @keyframes scroll {
@@ -179,5 +234,99 @@
 /* Pause au hover pour une meilleure UX */
 .animate-scroll:hover {
   animation-play-state: paused;
+}
+
+/* ========================================
+   OVERRIDE POUR REACT-INTERNATIONAL-PHONE
+   ======================================== */
+
+/* Container principal */
+.react-international-phone-input-container {
+  background-color: hsl(var(--card)) !important;
+  color: hsl(var(--foreground)) !important;
+  border: 1px solid hsl(var(--border)) !important;
+  border-radius: 0.375rem !important;
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  height: 2.5rem !important;
+}
+
+/* Input téléphone */
+.react-international-phone-input {
+  background-color: hsl(var(--card)) !important;
+  color: hsl(var(--foreground)) !important;
+  border: none !important;
+  outline: none !important;
+  font-size: 0.875rem !important;
+  height: 100% !important;
+  padding: 0.5rem 0.75rem !important;
+  flex: 1 !important;
+}
+
+.react-international-phone-input::placeholder {
+  color: hsl(var(--muted-foreground)) !important;
+}
+
+/* Bouton du drapeau */
+.react-international-phone-country-selector-button {
+  background-color: hsl(var(--card)) !important;
+  border-right: 1px solid hsl(var(--border)) !important;
+  border-radius: 0.375rem 0 0 0.375rem !important;
+  min-width: 3rem !important;
+  height: 100% !important;
+}
+
+.react-international-phone-country-selector-button:hover {
+  background-color: hsl(var(--muted)) !important;
+}
+
+/* Dropdown */
+.react-international-phone-country-selector-dropdown {
+  background-color: hsl(var(--popover, var(--card))) !important;
+  color: hsl(var(--foreground)) !important;
+  border: 1px solid hsl(var(--border)) !important;
+  border-radius: 0.375rem !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2) !important;
+}
+
+/* Options */
+.react-international-phone-country-option {
+  background-color: transparent !important;
+  color: hsl(var(--foreground)) !important;
+  padding: 0.5rem 0.75rem !important;
+}
+
+.react-international-phone-country-option:hover {
+  background-color: hsl(var(--muted)) !important;
+}
+
+.react-international-phone-country-option.selected {
+  background-color: hsl(var(--primary) / 0.15) !important;
+  color: hsl(var(--primary)) !important;
+}
+
+/* Recherche dans le dropdown */
+.react-international-phone-search-input {
+  background-color: hsl(var(--card)) !important;
+  border: 1px solid hsl(var(--border)) !important;
+  color: hsl(var(--foreground)) !important;
+  border-radius: 0.375rem !important;
+}
+
+/* Effet focus */
+.react-international-phone-input-container:focus-within {
+  border-color: hsl(var(--ring)) !important;
+  box-shadow: 0 0 0 2px hsl(var(--ring) / 0.2) !important;
+}
+
+/* === Mode sombre explicite (au cas où ton thème ne passe pas) === */
+.dark .react-international-phone-input-container,
+.dark .react-international-phone-input,
+.dark .react-international-phone-country-selector-button,
+.dark .react-international-phone-country-selector-dropdown {
+  background-color: hsl(var(--card)) !important;
+  color: hsl(var(--foreground)) !important;
+  border-color: hsl(var(--border)) !important;
 }
 

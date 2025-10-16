@@ -22,15 +22,11 @@ import { Toaster } from "@/components/ui/toaster";
 import { useProfileCompletion } from "@/hooks/use-profile-completion";
 import { 
   TrendingUp, 
-  Users, 
+  Users,
   Briefcase, 
   Eye,
   Heart,
   MessageCircle,
-  Bell,
-  Calendar,
-  MapPin,
-  Clock,
   Star,
   ArrowRight,
   Plus,
@@ -58,7 +54,7 @@ import {
 } from "lucide-react";
 
 function DashboardContent() {
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState("jobs");
   const { toast } = useToast();
   const { 
     completion, 
@@ -84,22 +80,6 @@ function DashboardContent() {
   // Statistiques principales
   const stats = [
     {
-      title: "Profil consulté",
-      value: user.profileViews.toLocaleString(),
-      change: "+12%",
-      trend: "up",
-      icon: Eye,
-      color: "text-cyan-600"
-    },
-    {
-      title: "Connexions",
-      value: user.connections.toString(),
-      change: "+5%",
-      trend: "up",
-      icon: Users,
-      color: "text-teal-600"
-    },
-    {
       title: "Candidatures",
       value: user.applications.toString(),
       change: "+8%",
@@ -117,45 +97,6 @@ function DashboardContent() {
     }
   ];
 
-  // Activité récente
-  const recentActivity = [
-    {
-      id: 1,
-      type: "profile_view",
-      title: "Votre profil a été consulté",
-      description: "Marie Dubois, Recruteuse chez TechCorp",
-      time: "Il y a 2 heures",
-      icon: Eye,
-      avatar: "https://images.unsplash.com/photo-1494790108755-2616b612b786?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80"
-    },
-    {
-      id: 2,
-      type: "job_match",
-      title: "Nouvelle offre correspondante",
-      description: "Développeur Frontend React - StartupX",
-      time: "Il y a 4 heures",
-      icon: Briefcase,
-      avatar: "https://images.unsplash.com/photo-1560250097-0b93528c311a?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80"
-    },
-    {
-      id: 3,
-      type: "connection",
-      title: "Nouvelle connexion",
-      description: "Pierre Martin vous a ajouté à son réseau",
-      time: "Il y a 1 jour",
-      icon: Users,
-      avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80"
-    },
-    {
-      id: 4,
-      type: "message",
-      title: "Nouveau message",
-      description: "Sophie Chen vous a envoyé un message",
-      time: "Il y a 2 jours",
-      icon: MessageCircle,
-      avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80"
-    }
-  ];
 
   // Offres d'emploi recommandées
   const recommendedJobs = [
@@ -231,55 +172,7 @@ function DashboardContent() {
     }
   ];
 
-  // Événements à venir
-  const upcomingEvents = [
-    {
-      id: 1,
-      title: "Entretien TechCorp",
-      date: "Demain, 14h00",
-      type: "interview",
-      location: "Paris",
-      status: "confirmed"
-    },
-    {
-      id: 2,
-      title: "Meetup Développeurs",
-      date: "Vendredi, 18h30",
-      type: "networking",
-      location: "Lyon",
-      status: "registered"
-    },
-    {
-      id: 3,
-      title: "Formation React",
-      date: "Lundi prochain, 9h00",
-      type: "training",
-      location: "Online",
-      status: "pending"
-    }
-  ];
 
-  // Compétences - commencer vide, se remplissent après complétion du profil
-  const [skills, setSkills] = useState<Array<{ name: string; level: number; trend: string }>>([]);
-  
-  // Récupérer les compétences depuis le localStorage ou utiliser des données par défaut
-  React.useEffect(() => {
-    // Utilise maintenant le hook useProfileCompletion
-    if (isProfileComplete) {
-      // Récupérer les compétences sauvegardées
-      const savedSkills = localStorage.getItem('userSkills');
-      if (savedSkills) {
-        const skillsArray = JSON.parse(savedSkills);
-        // Convertir en format avec level et trend pour la compatibilité
-        const formattedSkills = skillsArray.map((skill: string, index: number) => ({
-          name: skill,
-          level: 60 + (index * 8) % 40, // Niveau déterministe basé sur l'index
-          trend: index % 2 === 0 ? "up" : "stable" // Trend déterministe
-        }));
-        setSkills(formattedSkills);
-      }
-    }
-  }, []);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -291,14 +184,6 @@ function DashboardContent() {
     }
   };
 
-  const getEventStatusColor = (status: string) => {
-    switch (status) {
-      case "confirmed": return "bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300";
-      case "registered": return "bg-cyan-100 text-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-300";
-      case "pending": return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300";
-      default: return "bg-muted text-muted-foreground";
-    }
-  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-muted/30 via-background to-primary/5">
@@ -327,23 +212,11 @@ function DashboardContent() {
             </div>
             
             <div className="flex items-center space-x-3">
-              <Link href="/notifications">
-                <Button variant="outline" size="sm">
-                <Bell className="h-4 w-4 mr-2" />
-                Notifications
-              </Button>
-              </Link>
               <Link href="/settings">
                 <Button variant="outline" size="sm">
                   <Settings className="h-4 w-4 mr-2" />
                   Paramètres
                 </Button>
-              </Link>
-              <Link href="/create-post">
-                <Button size="sm" className="bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700">
-                <Plus className="h-4 w-4 mr-2" />
-                Nouveau post
-              </Button>
               </Link>
             </div>
           </div>
@@ -487,49 +360,6 @@ function DashboardContent() {
               </CardContent>
             </Card>
 
-            {/* Compétences */}
-            <Card className="backdrop-blur-sm border-0 shadow-lg">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-lg">Compétences</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {skills.length > 0 ? (
-                  <div className="space-y-3">
-                    <div className="flex flex-wrap gap-2">
-                      {skills.map((skill, index) => (
-                        <div
-                          key={index}
-                          className="px-3 py-2 bg-muted rounded-lg text-sm font-medium text-foreground"
-                        >
-                          {skill.name}
-                        </div>
-                      ))}
-                    </div>
-                    <Link href="/profile/complete?step=2">
-                      <Button variant="outline" className="w-full mt-4" size="sm">
-                        <Plus className="h-4 w-4 mr-2" />
-                        Modifier mes compétences
-                      </Button>
-                    </Link>
-                  </div>
-                ) : (
-                  <div className="text-center py-8">
-                    <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
-                      <Plus className="h-6 w-6 text-muted-foreground" />
-                    </div>
-                    <Typography variant="muted" className="text-sm mb-4">
-                      Aucune compétence ajoutée
-                    </Typography>
-                    <Link href="/profile/complete?step=2">
-                      <Button variant="outline" className="w-full" size="sm">
-                        <Plus className="h-4 w-4 mr-2" />
-                        Ajouter mes compétences
-                      </Button>
-                    </Link>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
           </div>
 
           {/* Contenu principal */}
@@ -603,7 +433,7 @@ function DashboardContent() {
             )}
 
             {/* Statistiques */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {stats.map((stat, index) => (
                 <motion.div
                   key={index}
@@ -641,7 +471,6 @@ function DashboardContent() {
             {/* Onglets de navigation */}
             <div className="flex space-x-1 bg-muted rounded-lg p-1">
               {[
-                { id: "overview", label: "Vue d'ensemble", icon: Target },
                 { id: "jobs", label: "Emplois", icon: Briefcase },
                 { id: "applications", label: "Candidatures", icon: Send },
                 { id: "network", label: "Réseau", icon: Users }
@@ -662,119 +491,6 @@ function DashboardContent() {
             </div>
 
             {/* Contenu des onglets */}
-            {activeTab === "overview" && (
-              <div className="space-y-8">
-                {/* Activité récente */}
-                <Card className="backdrop-blur-sm border-0 shadow-lg">
-              <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <div>
-                <CardTitle>Activité récente</CardTitle>
-                <CardDescription>
-                  Vos dernières interactions et notifications
-                </CardDescription>
-                      </div>
-                      <Link href="/activity">
-                        <Button variant="outline" size="sm">
-                          Voir tout
-                        </Button>
-                      </Link>
-                    </div>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {recentActivity.map((activity, index) => (
-                        <motion.div
-                          key={activity.id}
-                          initial={{ opacity: 0, x: -20 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          transition={{ duration: 0.3, delay: index * 0.1 }}
-                          className="flex items-start space-x-4 p-4 rounded-lg hover:bg-muted/50 transition-colors"
-                        >
-                          <div className="h-10 w-10 rounded-full overflow-hidden">
-                            <img 
-                              src={activity.avatar} 
-                              alt=""
-                              className="h-full w-full object-cover"
-                            />
-                      </div>
-                      <div className="flex-1">
-                            <Typography variant="small" className="font-medium mb-1">
-                          {activity.title}
-                        </Typography>
-                            <Typography variant="muted" className="text-sm mb-1">
-                          {activity.description}
-                        </Typography>
-                            <Typography variant="muted" className="text-xs">
-                          {activity.time}
-                        </Typography>
-                      </div>
-                          <div className="h-8 w-8 rounded-full bg-cyan-100 dark:bg-cyan-900/20 flex items-center justify-center">
-                            <activity.icon className="h-4 w-4 text-cyan-600" />
-                          </div>
-                        </motion.div>
-                  ))}
-                </div>
-                  </CardContent>
-                </Card>
-
-                {/* Événements à venir */}
-                <Card className="backdrop-blur-sm border-0 shadow-lg">
-                  <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <CardTitle>Événements à venir</CardTitle>
-                        <CardDescription>
-                          Vos prochains rendez-vous et événements
-                        </CardDescription>
-                      </div>
-                      <Link href="/calendar">
-                        <Button variant="outline" size="sm">
-                          <Calendar className="h-4 w-4 mr-2" />
-                          Calendrier
-                  </Button>
-                      </Link>
-                </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      {upcomingEvents.map((event, index) => (
-                        <motion.div
-                          key={event.id}
-                          initial={{ opacity: 0, x: -20 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          transition={{ duration: 0.3, delay: index * 0.1 }}
-                          className="flex items-center space-x-4 p-4 rounded-lg hover:bg-muted/50 transition-colors"
-                        >
-                          <div className="h-12 w-12 rounded-xl bg-gradient-to-r from-cyan-500/10 to-teal-600/10 flex items-center justify-center">
-                            <Calendar className="h-6 w-6 text-cyan-600" />
-                          </div>
-                          <div className="flex-1">
-                            <Typography variant="small" className="font-medium mb-1">
-                              {event.title}
-                            </Typography>
-                            <div className="flex items-center space-x-4 text-xs text-muted-foreground">
-                              <div className="flex items-center space-x-1">
-                                <Clock className="h-3 w-3" />
-                                <span>{event.date}</span>
-                              </div>
-                              <div className="flex items-center space-x-1">
-                                <MapPin className="h-3 w-3" />
-                                <span>{event.location}</span>
-                              </div>
-                            </div>
-                          </div>
-                          <Badge className={getEventStatusColor(event.status)}>
-                            {event.status === "confirmed" ? "Confirmé" : 
-                             event.status === "registered" ? "Inscrit" : "En attente"}
-                          </Badge>
-                        </motion.div>
-                      ))}
-                </div>
-              </CardContent>
-            </Card>
-              </div>
-            )}
 
             {activeTab === "jobs" && (
               <Card className="backdrop-blur-sm border-0 shadow-lg">
