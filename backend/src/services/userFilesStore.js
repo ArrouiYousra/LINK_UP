@@ -4,7 +4,26 @@ const BUCKET = process.env.SUPABASE_BUCKET || "user_files";
 
 async function uploadFileToSupabase(id_user, file_type, file) {
 	// file: { originalname, buffer, mimetype }
-	const filename = `${id_user}/${file_type}_${file.originalname.replace(/\s+/g, "_")}`;
+	let filename;
+	
+	// Pour les photos de profil, utiliser un nom fixe et supprimer l'ancienne
+	if (file_type === 'photo') {
+		filename = `${id_user}/profile_picture.${file.originalname.split('.').pop()}`;
+		
+		// Supprimer l'ancienne photo de profil si elle existe
+		try {
+			await supabase.storage.from(BUCKET).remove([filename]);
+			console.log(`[uploadFileToSupabase] Ancienne photo supprimée: ${filename}`);
+		} catch (deleteError) {
+			// Ignorer l'erreur si le fichier n'existe pas
+			console.log(`[uploadFileToSupabase] Aucune ancienne photo à supprimer: ${filename}`);
+		}
+	} else {
+		// Pour les autres fichiers, utiliser le nom original avec timestamp pour éviter les conflits
+		const timestamp = Date.now();
+		filename = `${id_user}/${file_type}_${timestamp}_${file.originalname.replace(/\s+/g, "_")}`;
+	}
+	
 	// upload to storage
 	const { error: uploadError } = await supabase.storage.from(BUCKET).upload(filename, file.buffer, { contentType: file.mimetype });
 
@@ -16,6 +35,20 @@ async function uploadFileToSupabase(id_user, file_type, file) {
 	// get public url (depends on your bucket policy)
 	const { data: publicData } = supabase.storage.from(BUCKET).getPublicUrl(filename);
 	const publicUrl = publicData && publicData.publicUrl ? publicData.publicUrl : null;
+
+	// Pour les photos de profil, supprimer l'ancien enregistrement avant d'insérer le nouveau
+	if (file_type === 'photo') {
+		try {
+			await supabase
+				.from("user_files")
+				.delete()
+				.eq('id_user', id_user)
+				.eq('file_type', 'photo');
+			console.log(`[uploadFileToSupabase] Ancien enregistrement photo supprimé pour l'utilisateur ${id_user}`);
+		} catch (deleteError) {
+			console.log(`[uploadFileToSupabase] Aucun ancien enregistrement photo à supprimer pour l'utilisateur ${id_user}`);
+		}
+	}
 
 	// Insert metadata into user_files table
 	const { data: insertData, error: insertError } = await supabase
@@ -75,4 +108,42 @@ async function deleteFile(id_user_files, requestingUserId) {
 	return { deleted: true };
 }
 
-export { uploadFileToSupabase, listFilesForUser, findFileById, deleteFile };
+/**
+ * Get the profile picture URL for a user.
+ * Returns the most recent photo uploaded by the user.
+ */
+async function getProfilePicture(id_user) {
+	try {
+		console.log(`[getProfilePicture] Recherche de la photo de profil pour l'utilisateur ${id_user}`);
+		
+		const { data, error } = await supabase
+			.from('user_files')
+			.select('file_url')
+			.eq('id_user', id_user)
+			.eq('file_type', 'photo')
+			.order('uploaded_at', { ascending: false })
+			.limit(1)
+			.maybeSingle();
+		
+		if (error) {
+			console.error("getProfilePicture error:", error);
+			return null;
+		}
+		
+		// Si on trouve une photo, on retourne l'URL publique
+		if (data && data.file_url) {
+			const { data: publicData } = supabase.storage.from(BUCKET).getPublicUrl(data.file_url);
+			const publicUrl = publicData && publicData.publicUrl ? publicData.publicUrl : null;
+			console.log(`[getProfilePicture] Photo trouvée: ${publicUrl}`);
+			return publicUrl;
+		}
+		
+		console.log(`[getProfilePicture] Aucune photo trouvée pour l'utilisateur ${id_user}`);
+		return null;
+	} catch (err) {
+		console.error("getProfilePicture error:", err);
+		return null;
+	}
+}
+
+export { uploadFileToSupabase, listFilesForUser, findFileById, deleteFile, getProfilePicture };

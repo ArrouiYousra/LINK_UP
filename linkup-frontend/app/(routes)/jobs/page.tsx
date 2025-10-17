@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Typography } from "@/components/ui/typography";
 import { useToast } from "@/hooks/use-toast";
+import { useJobs } from "@/hooks/use-api";
 import { 
   Search, 
   MapPin, 
@@ -234,8 +235,26 @@ export default function JobsPage() {
     setAlertForm({ keywords: "", location: "", jobType: "", salary: "", frequency: "daily" });
   };
 
-  // Données statiques pour les emplois
-  const jobs = [
+  // Récupération des emplois depuis l'API
+  const { data: jobsData, loading: jobsLoading, error: jobsError } = useJobs({
+    search: searchTerm,
+    location: selectedLocation,
+    contract_type: selectedType
+  });
+
+  // Debug: Afficher les données reçues de l'API
+  useEffect(() => {
+    if (jobsData) {
+      console.log('🔍 Jobs Page - Données reçues de l\'API:', jobsData);
+      console.log('🔍 Jobs Page - Nombre d\'emplois:', jobsData.items?.length || 0);
+    }
+    if (jobsError) {
+      console.error('❌ Jobs Page - Erreur API:', jobsError);
+    }
+  }, [jobsData, jobsError]);
+
+  // Utiliser les données de l'API ou des données statiques en fallback
+  const jobs = jobsData?.items || [
     {
       id: 1,
       title: "Développeur Frontend React",
@@ -548,6 +567,23 @@ export default function JobsPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-muted/30 via-background to-primary/5">
+      
+      {/* Indicateur de chargement */}
+      {jobsLoading && (
+        <div className="fixed top-4 right-4 z-50 bg-white p-4 rounded-lg shadow-lg">
+          <Typography variant="muted">Chargement des emplois...</Typography>
+        </div>
+      )}
+
+      {/* Gestion d'erreur */}
+      {jobsError && (
+        <div className="fixed top-4 right-4 z-50 bg-red-50 p-4 rounded-lg shadow-lg border border-red-200">
+          <Typography variant="muted" className="text-red-500">
+            Erreur: {jobsError}
+          </Typography>
+        </div>
+      )}
+
       {/* Header */}
       <section className="bg-gradient-to-r from-primary/5 to-secondary/5 py-12">
         <Container>
@@ -852,7 +888,7 @@ export default function JobsPage() {
                       </p>
                       
                       <div className="flex flex-wrap gap-2">
-                        {job.requirements.slice(0, 3).map((req, index) => (
+                        {(job.requirements || []).slice(0, 3).map((req, index) => (
                           <span
                             key={index}
                             className="px-2 py-1 bg-secondary text-secondary-foreground text-xs rounded"
@@ -860,9 +896,9 @@ export default function JobsPage() {
                             {req}
                           </span>
                         ))}
-                        {job.requirements.length > 3 && (
+                        {(job.requirements || []).length > 3 && (
                           <span className="px-2 py-1 bg-secondary text-secondary-foreground text-xs rounded">
-                            +{job.requirements.length - 3} autres
+                            +{(job.requirements || []).length - 3} autres
                           </span>
                         )}
                       </div>

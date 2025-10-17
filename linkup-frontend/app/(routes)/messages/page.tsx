@@ -7,7 +7,7 @@
 
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { Container } from "@/components/layout/container";
@@ -18,6 +18,8 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { BackButton } from "@/components/ui/back-button";
+import { useConversations, useMessagesWithUser } from "@/hooks/use-messages";
+import { useAuth } from "@/contexts/AuthContext";
 import { 
   MessageCircle, 
   Search, 
@@ -39,74 +41,87 @@ function MessagesContent() {
   const [selectedConversation, setSelectedConversation] = useState(1);
   const [messageText, setMessageText] = useState("");
 
-  // Conversations
-  const conversations = [
-    {
-      id: 1,
-      name: "Marie Dubois",
-      title: "Product Manager • TechCorp",
-      avatar: "https://images.unsplash.com/photo-1494790108755-2616b612b786?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80",
-      lastMessage: "Merci pour votre candidature ! Nous aimerions programmer un entretien.",
-      time: "14:30",
-      unread: 2,
-      isOnline: true
-    },
-    {
-      id: 2,
-      name: "Pierre Martin",
-      title: "Développeur Full Stack • StartupX",
-      avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80",
-      lastMessage: "Salut ! Comment ça va ?",
-      time: "12:15",
-      unread: 0,
-      isOnline: false
-    },
-    {
-      id: 3,
-      name: "Sophie Chen",
-      title: "UX Designer • DesignStudio",
-      avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80",
-      lastMessage: "Parfait, à demain pour le projet !",
-      time: "Hier",
-      unread: 0,
-      isOnline: true
-    }
-  ];
+  // Récupération de l'utilisateur connecté
+  const { user: authUser } = useAuth();
+  const currentUserId = authUser && 'id_user' in authUser ? authUser.id_user : 1; // Fallback à 1 si pas d'utilisateur
 
-  // Messages de la conversation sélectionnée
-  const messages = [
-    {
-      id: 1,
-      sender: "Marie Dubois",
-      content: "Bonjour Jean ! Merci pour votre candidature pour le poste de Développeur Frontend React.",
-      time: "14:25",
-      isOwn: false,
-      avatar: "https://images.unsplash.com/photo-1494790108755-2616b612b786?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80"
-    },
-    {
-      id: 2,
-      sender: "Vous",
-      content: "Bonjour Marie ! Merci beaucoup pour votre retour rapide.",
-      time: "14:26",
-      isOwn: true
-    },
-    {
-      id: 3,
-      sender: "Marie Dubois",
-      content: "Votre profil nous intéresse beaucoup. Nous aimerions programmer un entretien technique pour la semaine prochaine. Êtes-vous disponible ?",
-      time: "14:28",
-      isOwn: false,
-      avatar: "https://images.unsplash.com/photo-1494790108755-2616b612b786?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80"
-    },
-    {
-      id: 4,
-      sender: "Marie Dubois",
-      content: "Merci pour votre candidature ! Nous aimerions programmer un entretien.",
-      time: "14:30",
-      isOwn: false,
-      avatar: "https://images.unsplash.com/photo-1494790108755-2616b612b786?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80"
+  // Récupération des conversations depuis l'API
+  const { data: conversationsData, loading: conversationsLoading, error: conversationsError } = useConversations();
+  
+  // Récupération des messages de la conversation sélectionnée
+  const { data: messagesData, loading: messagesLoading, error: messagesError } = useMessagesWithUser(selectedConversation);
+
+  // Debug: Afficher les données reçues de l'API
+  useEffect(() => {
+    if (conversationsData) {
+      console.log('🔍 Messages Page - Conversations reçues de l\'API:', conversationsData);
+      console.log('🔍 Messages Page - Nombre de conversations:', conversationsData.length || 0);
     }
-  ];
+    if (conversationsError) {
+      console.error('❌ Messages Page - Erreur API conversations:', conversationsError);
+    }
+  }, [conversationsData, conversationsError]);
+
+  useEffect(() => {
+    if (messagesData) {
+      console.log('🔍 Messages Page - Messages reçus de l\'API:', messagesData);
+      console.log('🔍 Messages Page - Nombre de messages:', messagesData.length || 0);
+    }
+    if (messagesError) {
+      console.error('❌ Messages Page - Erreur API messages:', messagesError);
+    }
+  }, [messagesData, messagesError]);
+
+  useEffect(() => {
+    if (authUser) {
+      console.log('🔍 Messages Page - Utilisateur connecté:', authUser);
+      console.log('🔍 Messages Page - ID utilisateur:', currentUserId);
+    }
+  }, [authUser, currentUserId]);
+
+  // Transformer les données de l'API au format attendu par le frontend
+  const transformConversations = (apiData: any[]) => {
+    if (!Array.isArray(apiData)) return [];
+    
+    return apiData.map((conv: any) => ({
+      id: conv.other_user_id,
+      name: `Utilisateur ${conv.other_user_id}`, // TODO: Récupérer le nom depuis l'API users
+      title: "Correspondant", // TODO: Récupérer le titre depuis l'API users
+      avatar: `https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80&sig=${conv.other_user_id}`, // Avatar par défaut
+      lastMessage: conv.last_message?.content || "Aucun message",
+      time: conv.last_message?.send_at ? new Date(conv.last_message.send_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : "N/A",
+      unread: conv.unread_count || 0,
+      isOnline: false // TODO: Implémenter le statut en ligne
+    }));
+  };
+
+  // Utiliser les données de l'API transformées ou un tableau vide
+  const conversations = Array.isArray(conversationsData?.data) 
+    ? transformConversations(conversationsData.data)
+    : Array.isArray(conversationsData) 
+    ? transformConversations(conversationsData)
+    : [];
+
+  // Transformer les messages de l'API au format attendu par le frontend
+  const transformMessages = (apiMessages: any[], currentUserId: number) => {
+    if (!Array.isArray(apiMessages)) return [];
+    
+    return apiMessages.map((msg: any) => ({
+      id: msg.id_message,
+      sender: msg.id_sender === currentUserId ? "Vous" : `Utilisateur ${msg.id_sender}`, // TODO: Récupérer le nom depuis l'API users
+      content: msg.content,
+      time: new Date(msg.send_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+      isOwn: msg.id_sender === currentUserId,
+      avatar: msg.id_sender === currentUserId ? undefined : `https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80&sig=${msg.id_sender}`
+    }));
+  };
+
+  // Messages de la conversation sélectionnée depuis l'API
+  const messages = Array.isArray(messagesData?.data) 
+    ? transformMessages(messagesData.data, currentUserId)
+    : Array.isArray(messagesData) 
+    ? transformMessages(messagesData, currentUserId)
+    : [];
 
   const handleSendMessage = () => {
     if (messageText.trim()) {
@@ -118,6 +133,33 @@ function MessagesContent() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-cyan-50/30 dark:from-slate-900 dark:via-slate-800 dark:to-cyan-900/20">
+      
+      {/* Indicateurs de chargement et d'erreur */}
+      {conversationsLoading && (
+        <div className="fixed top-4 right-4 z-50 bg-white p-4 rounded-lg shadow-lg">
+          <Typography variant="muted">Chargement des conversations...</Typography>
+        </div>
+      )}
+      {conversationsError && (
+        <div className="fixed top-4 right-4 z-50 bg-red-50 p-4 rounded-lg shadow-lg border border-red-200">
+          <Typography variant="muted" className="text-red-500">
+            Erreur conversations: {conversationsError}
+          </Typography>
+        </div>
+      )}
+      {messagesLoading && (
+        <div className="fixed top-16 right-4 z-50 bg-white p-4 rounded-lg shadow-lg">
+          <Typography variant="muted">Chargement des messages...</Typography>
+        </div>
+      )}
+      {messagesError && (
+        <div className="fixed top-16 right-4 z-50 bg-red-50 p-4 rounded-lg shadow-lg border border-red-200">
+          <Typography variant="muted" className="text-red-500">
+            Erreur messages: {messagesError}
+          </Typography>
+        </div>
+      )}
+
       {/* Header */}
       <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/50 dark:border-slate-700/50 sticky top-0 z-40">
         <Container>
@@ -159,7 +201,8 @@ function MessagesContent() {
               </CardHeader>
               <CardContent className="p-0">
                 <div className="space-y-1">
-                  {conversations.map((conversation) => (
+                  {Array.isArray(conversations) && conversations.length > 0 ? (
+                    conversations.map((conversation) => (
                     <motion.div
                       key={conversation.id}
                       whileHover={{ scale: 1.02 }}
@@ -210,7 +253,15 @@ function MessagesContent() {
                         </div>
                       </div>
                     </motion.div>
-                  ))}
+                    ))
+                  ) : (
+                    <div className="p-4 text-center text-muted-foreground">
+                      <MessageCircle className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                      <Typography variant="muted">
+                        {conversationsLoading ? "Chargement..." : "Aucune conversation"}
+                      </Typography>
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -261,7 +312,8 @@ function MessagesContent() {
               {/* Messages */}
               <CardContent className="flex-1 overflow-y-auto p-4">
                 <div className="space-y-4">
-                  {messages.map((message, index) => (
+                  {messages.length > 0 ? (
+                    messages.map((message, index) => (
                     <motion.div
                       key={message.id}
                       initial={{ opacity: 0, y: 20 }}
@@ -298,7 +350,20 @@ function MessagesContent() {
                         </div>
                       </div>
                     </motion.div>
-                  ))}
+                    ))
+                  ) : (
+                    <div className="flex items-center justify-center h-full min-h-[200px]">
+                      <div className="text-center text-muted-foreground">
+                        <MessageCircle className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                        <Typography variant="large" className="mb-2">
+                          {messagesLoading ? "Chargement des messages..." : "Aucun message"}
+                        </Typography>
+                        <Typography variant="small">
+                          {messagesLoading ? "Veuillez patienter..." : "Commencez une conversation !"}
+                        </Typography>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </CardContent>
 
