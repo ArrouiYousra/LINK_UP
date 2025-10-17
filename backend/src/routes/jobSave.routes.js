@@ -1,5 +1,5 @@
 import express from "express";
-import { auth } from "../middlewares/auth.js";
+import auth from "../middlewares/auth.js";
 import { saveJob, getSavedJobs, removeSavedJob } from "../services/jobSaveStore.js";
 
 const router = express.Router();

@@ -1,5 +1,5 @@
 import express from "express";
-import { auth } from "../middlewares/auth.js";
+import auth from "../middlewares/auth.js";
 import { findById, getAllUsers, updateUser } from "../services/userStore.js";
 
 const router = express.Router();
@@ -36,7 +36,7 @@ router.get("/me", auth(), async (req, res) => {
 router.put("/me", auth(), async (req, res) => {
 	try {
 		const { firstname, lastname, phone } = req.body || {};
-		
+
 		const updated = await updateUser(req.user.sub, { firstname, lastname, phone });
 		if (!updated) {
 			return res.status(404).json({ error: "Utilisateur introuvable" });
@@ -49,7 +49,7 @@ router.put("/me", auth(), async (req, res) => {
 			lastname: updated.lastname,
 			role: updated.role,
 			phone: updated.phone,
-			updated_at: updated.updated_at
+			updated_at: updated.updated_at,
 		});
 	} catch (error) {
 		console.error("PUT /users/me error:", error);

@@ -1,5 +1,5 @@
 import express from "express";
-import { auth } from "../middlewares/auth.js";
+import auth from "../middlewares/auth.js";
 import { findByEmail, findById } from "../services/userStore.js";
 import { getAllCompanies } from "../services/companyStore.js";
 import { searchJobs, getAllJobs } from "../services/jobStore.js";
@@ -359,19 +359,19 @@ router.delete("/users/:userId", async (req, res) => {
  */
 router.post("/companies", async (req, res) => {
 	try {
-		const { 
-			name, 
-			description, 
-			industry, 
-			website, 
-			size, 
-			location, 
+		const {
+			name,
+			description,
+			industry,
+			website,
+			size,
+			location,
 			logo_url,
 			password,
 			recruiter_mail,
 			recruiter_firstname,
 			recruiter_lastname,
-			recruiter_phone
+			recruiter_phone,
 		} = req.body;
 
 		// Validate required fields expected by createCompany
@@ -386,24 +386,24 @@ router.post("/companies", async (req, res) => {
 		}
 
 		// Générer des valeurs par défaut si non fournies
-		const defaultPassword = password || 'defaultPassword123';
-		const defaultRecruiterMail = recruiter_mail || `recruiter@${name.toLowerCase().replace(/\s+/g, '')}.com`;
-		const defaultRecruiterFirstname = recruiter_firstname || 'Admin';
-		const defaultRecruiterLastname = recruiter_lastname || 'Company';
+		const defaultPassword = password || "defaultPassword123";
+		const defaultRecruiterMail = recruiter_mail || `recruiter@${name.toLowerCase().replace(/\s+/g, "")}.com`;
+		const defaultRecruiterFirstname = recruiter_firstname || "Admin";
+		const defaultRecruiterLastname = recruiter_lastname || "Company";
 
-		const company = await createCompany({ 
-			name, 
-			description, 
-			industry, 
-			website, 
-			size, 
-			location, 
+		const company = await createCompany({
+			name,
+			description,
+			industry,
+			website,
+			size,
+			location,
 			logo_url,
 			password: defaultPassword,
 			recruiter_mail: defaultRecruiterMail,
 			recruiter_firstname: defaultRecruiterFirstname,
 			recruiter_lastname: defaultRecruiterLastname,
-			recruiter_phone: recruiter_phone || '0123456789'
+			recruiter_phone: recruiter_phone || "0123456789",
 		});
 		res.status(201).json({ data: company });
 	} catch (error) {

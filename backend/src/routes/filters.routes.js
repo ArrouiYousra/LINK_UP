@@ -1,5 +1,5 @@
 import express from "express";
-import { auth } from "../middlewares/auth.js";
+import auth from "../middlewares/auth.js";
 import { createFilter, getAllFilters, findById, findByName, updateFilter, removeFilter } from "../services/filterStore.js";
 
 const router = express.Router();

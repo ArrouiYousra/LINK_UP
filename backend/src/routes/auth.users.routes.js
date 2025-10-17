@@ -1,6 +1,7 @@
 import express from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import auth from "../middlewares/auth.js";
 import { findByEmail, createUser } from "../services/userStore.js";
 
 const router = express.Router();
@@ -102,7 +103,25 @@ router.post("/login", async (req, res) => {
 			{ expiresIn: process.env.JWT_EXPIRES_IN || "7d" }
 		);
 
-		return res.json({ token });
+		// Créer un cookie sécurisé avec le token
+		const cookieOptions = {
+			httpOnly: true, // Empêche l'accès JavaScript côté client
+			secure: process.env.NODE_ENV === "production", // HTTPS en production
+			sameSite: "strict", // Protection CSRF
+			maxAge: 7 * 24 * 60 * 60 * 1000, // 7 jours en millisecondes
+			path: "/", // Accessible sur tout le site
+		};
+
+		res.cookie("token", token, cookieOptions);
+
+		return res.json({
+			message: "Connexion réussie",
+			user: {
+				id: user.id_user,
+				email: user.email,
+				role: user.role,
+			},
+		});
 	} catch (error) {
 		console.error("Login error:", error);
 		return res.status(500).json({ error: "Erreur serveur" });
@@ -111,15 +130,11 @@ router.post("/login", async (req, res) => {
 
 /**
  * POST /auth/users/logout
- * Header: Authorization: Bearer <token>
+ * Cookie: token=<token>
  */
-router.post("/logout", (req, res) => {
-	const header = req.headers.authorization || "";
-	const [type, token] = header.split(" ");
-	if (type !== "Bearer" || !token) {
-		return res.status(400).json({ error: "Token manquant" });
-	}
+router.post("/logout", auth(), (req, res) => {
 	try {
+		const token = req.cookies?.token;
 		const decoded = jwt.decode(token);
 		const exp = decoded && decoded.exp ? decoded.exp : null;
 		// revoke token server-side (non-blocking)

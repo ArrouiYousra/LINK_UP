@@ -1,6 +1,6 @@
 import express from "express";
 import multer from "multer";
-import { auth } from "../middlewares/auth.js";
+import auth from "../middlewares/auth.js";
 import { uploadFileToSupabase, listFilesForUser, deleteFile } from "../services/userFilesStore.js";
 
 const router = express.Router();
