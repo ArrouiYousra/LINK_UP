@@ -1,10 +1,11 @@
+-- TABLE UTILISATEUR
 CREATE TABLE user_ (
-    Id_user COUNTER,
+    id_user SERIAL PRIMARY KEY,
     firstname VARCHAR(50) NOT NULL,
     lastname VARCHAR(50) NOT NULL,
-    email VARCHAR(100) NOT NULL,
+    email VARCHAR(100) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
-    created_at DATETIME NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     role VARCHAR(50) NOT NULL,
     phone VARCHAR(20) NOT NULL,
     bio_pro VARCHAR(200),
@@ -14,17 +15,16 @@ CREATE TABLE user_ (
     connexion_index INT,
     profile_views INT,
     applies_index INT,
-    private_visibility LOGICAL NOT NULL,
-    PRIMARY KEY (Id_user),
-    UNIQUE (email)
+    private_visibility BOOLEAN NOT NULL
 );
 
+-- TABLE ENTREPRISE
 CREATE TABLE company (
-    Id_company COUNTER,
+    id_company SERIAL PRIMARY KEY,
     name VARCHAR(50) NOT NULL,
     description VARCHAR(255) NOT NULL,
     website VARCHAR(255),
-    created_at DATETIME NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     password VARCHAR(255),
     industry VARCHAR(100),
     employees_number VARCHAR(50),
@@ -34,17 +34,17 @@ CREATE TABLE company (
     recruiter_lastname VARCHAR(50),
     city VARCHAR(50),
     zip_code VARCHAR(50),
-    country VARCHAR(50),
-    PRIMARY KEY (Id_company)
+    country VARCHAR(50)
 );
 
+-- TABLE OFFRES D'EMPLOI
 CREATE TABLE job_offer (
-    Id_job_offer COUNTER,
+    id_job_offer SERIAL PRIMARY KEY,
     title VARCHAR(100) NOT NULL,
-    description VARCHAR(255) NOT NULL,
+    description TEXT NOT NULL,
     location VARCHAR(50) NOT NULL,
     contract_type VARCHAR(50) NOT NULL,
-    published_at DATETIME NOT NULL,
+    published_at TIMESTAMP NOT NULL DEFAULT NOW(),
     salary_min INT,
     salary_max INT,
     salary INT,
@@ -54,47 +54,40 @@ CREATE TABLE job_offer (
     contract_duration VARCHAR(50),
     working_time VARCHAR(255),
     formation_required VARCHAR(255),
-    Id_company INT NOT NULL,
-    PRIMARY KEY (Id_job_offer),
-    FOREIGN KEY (Id_company) REFERENCES company (Id_company)
+    id_company INT NOT NULL REFERENCES company (id_company) ON DELETE CASCADE
 );
 
+-- TABLE MESSAGES
 CREATE TABLE message (
-    Id_message COUNTER,
-    content VARCHAR(255),
-    send_at DATETIME NOT NULL,
-    id_receiver INT NOT NULL,
-    id_sender INT NOT NULL,
-    PRIMARY KEY (Id_message),
-    FOREIGN KEY (id_receiver) REFERENCES user_ (Id_user),
-    FOREIGN KEY (id_sender) REFERENCES user_ (Id_user)
+    id_message SERIAL PRIMARY KEY,
+    content TEXT,
+    send_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    id_receiver INT NOT NULL REFERENCES user_ (id_user) ON DELETE CASCADE,
+    id_sender INT NOT NULL REFERENCES user_ (id_user) ON DELETE CASCADE
 );
 
+-- TABLE FICHIERS UTILISATEURS
 CREATE TABLE user_files (
-    Id_user_files COUNTER,
+    id_user_files SERIAL PRIMARY KEY,
     file_type VARCHAR(50),
-    file_url VARCHAR(50),
-    uploaded_at DATETIME,
-    Id_user INT NOT NULL,
-    PRIMARY KEY (Id_user_files),
-    FOREIGN KEY (Id_user) REFERENCES user_ (Id_user)
+    file_url VARCHAR(255),
+    uploaded_at TIMESTAMP DEFAULT NOW(),
+    id_user INT NOT NULL REFERENCES user_ (id_user) ON DELETE CASCADE
 );
 
-CREATE TABLE Apply (
-    Id_user INT,
-    Id_job_offer INT,
-    application_date DATETIME NOT NULL,
+-- TABLE CANDIDATURES
+CREATE TABLE apply (
+    id_user INT NOT NULL REFERENCES user_ (id_user) ON DELETE CASCADE,
+    id_job_offer INT NOT NULL REFERENCES job_offer (id_job_offer) ON DELETE CASCADE,
+    application_date TIMESTAMP NOT NULL DEFAULT NOW(),
     status VARCHAR(50) NOT NULL,
-    PRIMARY KEY (Id_user, Id_job_offer),
-    FOREIGN KEY (Id_user) REFERENCES user_ (Id_user),
-    FOREIGN KEY (Id_job_offer) REFERENCES job_offer (Id_job_offer)
+    PRIMARY KEY (id_user, id_job_offer)
 );
 
-CREATE TABLE Save (
-    Id_user INT,
-    Id_job_offer INT,
-    saved_at DATETIME,
-    PRIMARY KEY (Id_user, Id_job_offer),
-    FOREIGN KEY (Id_user) REFERENCES user_ (Id_user),
-    FOREIGN KEY (Id_job_offer) REFERENCES job_offer (Id_job_offer)
+-- TABLE OFFRES SAUVEGARDÉES
+CREATE TABLE save (
+    id_user INT NOT NULL REFERENCES user_ (id_user) ON DELETE CASCADE,
+    id_job_offer INT NOT NULL REFERENCES job_offer (id_job_offer) ON DELETE CASCADE,
+    saved_at TIMESTAMP DEFAULT NOW(),
+    PRIMARY KEY (id_user, id_job_offer)
 );
