@@ -669,6 +669,121 @@ async function test() {
             }
         }
         
+        // 25. Statistiques détaillées complètes
+        console.log('\n25. Statistiques détaillées complètes...');
+        
+        let globalData = null;
+        let companyData = null;
+        
+        // Statistiques globales
+        console.log('\n📊 Statistiques globales:');
+        const globalStats = await fetch(`${BASE_URL}/stats/global`);
+        if (globalStats.ok) {
+            globalData = await globalStats.json();
+            console.log('✅ Stats globales récupérées');
+            console.log(`  - Nombre total d'entreprises: ${globalData.data.totalCompanies}`);
+            console.log(`  - Nombre total d'offres: ${globalData.data.totalJobs}`);
+            console.log(`  - Nombre total de candidatures: ${globalData.data.totalApplications}`);
+            console.log(`  - Nombre total d'utilisateurs: ${globalData.data.totalUsers}`);
+        } else {
+            console.log('❌ Erreur stats globales');
+        }
+
+        // Statistiques par entreprise
+        console.log('\n🏢 Statistiques par entreprise:');
+        const companyStats = await fetch(`${BASE_URL}/stats/companies`);
+        if (companyStats.ok) {
+            companyData = await companyStats.json();
+            console.log('✅ Stats entreprises récupérées');
+            console.log(`  - Nombre d'entreprises avec offres: ${companyData.data.length}`);
+            
+            // Calculer le total des offres par entreprise
+            let totalJobsByCompanies = 0;
+            console.log('\n📋 Détail par entreprise:');
+            companyData.data.forEach((company, index) => {
+                console.log(`\n  ${index + 1}. ${company.name}`);
+                console.log(`     - ID: ${company.id_company}`);
+                console.log(`     - Industrie: ${company.industry}`);
+                console.log(`     - Nombre d'offres: ${company.totalJobs}`);
+                console.log(`     - Nombre de candidatures: ${company.totalApplications}`);
+                totalJobsByCompanies += company.totalJobs;
+            });
+            console.log(`\n📊 Total des offres par entreprises: ${totalJobsByCompanies}`);
+        } else {
+            console.log('❌ Erreur stats entreprises');
+        }
+
+        // Statistiques par industrie
+        console.log('\n🏭 Statistiques par industrie:');
+        const industryStats = await fetch(`${BASE_URL}/stats/industries`);
+        if (industryStats.ok) {
+            const industryData = await industryStats.json();
+            console.log('✅ Stats industries récupérées');
+            console.log('📊 Répartition par industrie:', industryData.data);
+        } else {
+            console.log('❌ Erreur stats industries');
+        }
+
+        // Statistiques des candidatures
+        console.log('\n📝 Statistiques des candidatures:');
+        const applicationStats = await fetch(`${BASE_URL}/stats/applications/status`);
+        if (applicationStats.ok) {
+            const applicationData = await applicationStats.json();
+            console.log('✅ Stats candidatures récupérées');
+            console.log('📊 Répartition par statut:', applicationData.data);
+        } else {
+            console.log('❌ Erreur stats candidatures');
+        }
+
+        // Résumé final détaillé
+        console.log('\n📋 RÉSUMÉ FINAL DES STATISTIQUES:');
+        console.log('=====================================');
+        console.log(`🏢 Nombre total d'entreprises: ${globalData?.data?.totalCompanies || 'N/A'}`);
+        console.log(`👥 Nombre d'utilisateurs: ${globalData?.data?.totalUsers || 'N/A'}`);
+        console.log(`💼 Nombre total d'offres: ${globalData?.data?.totalJobs || 'N/A'}`);
+        console.log(`📝 Nombre total de candidatures: ${globalData?.data?.totalApplications || 'N/A'}`);
+        
+        // Calculer les entreprises avec et sans offres
+        const totalCompanies = globalData?.data?.totalCompanies || 0;
+        const companiesWithJobs = companyData?.data?.filter(company => company.totalJobs > 0).length || 0;
+        const companiesWithoutJobs = totalCompanies - companiesWithJobs;
+        
+        console.log(`\n📊 ANALYSE DES ENTREPRISES:`);
+        console.log(`   - Entreprises totales: ${totalCompanies}`);
+        console.log(`   - Entreprises avec offres: ${companiesWithJobs}`);
+        console.log(`   - Entreprises sans offres: ${companiesWithoutJobs}`);
+        
+        // Afficher le détail de chaque entreprise
+        if (companyData?.data && companyData.data.length > 0) {
+            console.log(`\n🏢 DÉTAIL PAR ENTREPRISE:`);
+            console.log('=====================================');
+            
+            // Trier par nombre d'offres (décroissant)
+            const sortedCompanies = companyData.data.sort((a, b) => b.totalJobs - a.totalJobs);
+            
+            sortedCompanies.forEach((company, index) => {
+                const status = company.totalJobs > 0 ? '✅' : '❌';
+                console.log(`${index + 1}. ${status} ${company.name}`);
+                console.log(`   - ID: ${company.id_company}`);
+                console.log(`   - Industrie: ${company.industry || 'Non spécifiée'}`);
+                console.log(`   - Nombre d'offres: ${company.totalJobs}`);
+                console.log(`   - Candidatures reçues: ${company.totalApplications}`);
+                console.log(`   - Créée le: ${company.created_at}`);
+                console.log('');
+            });
+            
+            // Statistiques supplémentaires
+            const totalJobsFromCompanies = sortedCompanies.reduce((sum, company) => sum + company.totalJobs, 0);
+            const averageJobsPerCompany = companiesWithJobs > 0 ? (totalJobsFromCompanies / companiesWithJobs).toFixed(1) : 0;
+            
+            console.log(`📈 STATISTIQUES SUPPLÉMENTAIRES:`);
+            console.log(`   - Total d'offres réparties: ${totalJobsFromCompanies}`);
+            console.log(`   - Moyenne d'offres par entreprise active: ${averageJobsPerCompany}`);
+            console.log(`   - Taux d'activité: ${totalCompanies > 0 ? ((companiesWithJobs / totalCompanies) * 100).toFixed(1) : 0}%`);
+        }
+        
+        console.log('=====================================');
+
         console.log('\n🎉 Test complet terminé !');
         
     } catch (error) {
