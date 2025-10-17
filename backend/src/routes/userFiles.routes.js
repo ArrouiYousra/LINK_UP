@@ -1,6 +1,6 @@
 import express from "express";
 import multer from "multer";
-import { auth } from "../middlewares/auth.js";
+import auth from "../middlewares/auth.js";
 import { uploadFileToSupabase, listFilesForUser, deleteFile, getProfilePicture } from "../services/userFilesStore.js";
 import supabase from "../database/db.js";
 

@@ -1,5 +1,5 @@
 import express from "express";
-import { auth } from "../middlewares/auth.js";
+import auth from "../middlewares/auth.js";
 import { getMatchingJobs, getMatchingUsers, calculateMatchingScore } from "../services/matchingStore.js";
 import { findById } from "../services/userStore.js";
 import { findById as findJobById } from "../services/jobStore.js";
