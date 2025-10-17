@@ -161,7 +161,7 @@ const Header: React.FC<HeaderProps> = ({
                 </Button>
               )}
 
-              {isAuthenticated && user && user.id ? (
+              {isAuthenticated && user && ('id_user' in user ? user.id_user : user.Id_company) ? (
                 <>
                   {/* Paramètres */}
                   <Button
@@ -185,18 +185,18 @@ const Header: React.FC<HeaderProps> = ({
                       {user.profile_picture ? (
                         <img
                           src={user.profile_picture}
-                          alt={`${user.first_name} ${user.last_name}`}
+                          alt={`${user.firstname} ${user.lastname}`}
                           className="h-6 w-6 rounded-full object-cover"
                         />
                       ) : (
                         <div className="h-6 w-6 rounded-full bg-gradient-to-br from-cyan-500 to-teal-600 flex items-center justify-center">
                           <span className="text-white text-xs font-medium">
-                            {user.first_name.charAt(0)}{user.last_name.charAt(0)}
+                            {user.firstname.charAt(0)}{user.lastname.charAt(0)}
                           </span>
                         </div>
                       )}
                       <span className="hidden sm:block text-sm font-medium text-slate-700 dark:text-slate-300">
-                        {user.first_name}
+                        {user.firstname}
                       </span>
                       <ChevronDown className="h-3 w-3 text-slate-500" />
                     </Button>
@@ -210,19 +210,19 @@ const Header: React.FC<HeaderProps> = ({
                             {user.profile_picture ? (
                               <img
                                 src={user.profile_picture}
-                                alt={`${user.first_name} ${user.last_name}`}
+                                alt={`${user.firstname} ${user.lastname}`}
                                 className="h-10 w-10 rounded-full object-cover"
                               />
                             ) : (
                               <div className="h-10 w-10 rounded-full bg-gradient-to-br from-cyan-500 to-teal-600 flex items-center justify-center">
                                 <span className="text-white text-sm font-medium">
-                                  {user.first_name.charAt(0)}{user.last_name.charAt(0)}
+                                  {user.firstname.charAt(0)}{user.lastname.charAt(0)}
                                 </span>
                               </div>
                             )}
                             <div>
                               <p className="text-sm font-medium text-slate-900 dark:text-white">
-                                {user.first_name} {user.last_name}
+                                {user.firstname} {user.lastname}
                               </p>
                               <p className="text-xs text-slate-500 dark:text-slate-400">
                                 {user.email}

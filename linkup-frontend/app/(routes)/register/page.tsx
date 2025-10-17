@@ -8,8 +8,10 @@
 
 "use client";
 
-import { useState } from "react";
+
+import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Container } from "@/components/layout/container";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,19 +20,35 @@ import { Typography } from "@/components/ui/typography";
 import { useToast } from "@/hooks/use-toast";
 import { Toaster } from "@/components/ui/toaster";
 import { Eye, EyeOff, Mail, Lock, User, ArrowLeft, Check, Building2 } from "lucide-react";
+import { apiClient } from "@/lib/api-client";
+import { useAuth } from "@/contexts/AuthContext";
+import { CountryDropdown, RegionDropdown } from "react-country-region-selector";
+import { ProfessionAutocomplete } from "@/components/ui/profession-autocomplete";
 
 export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
-  const [formData, setFormData] = useState({
+  const router = useRouter();
+  const { login } = useAuth();
+  
+  // État initial du formulaire - toujours vide
+  const initialFormData = {
     firstname: "",
     lastname: "",
     email: "",
+    phone: "",
     password: "",
     confirmPassword: "",
+    profession: "",
+    city: "",
+    country: "France", // Seul le pays par défaut est acceptable
+    region: "",
     acceptTerms: false
-  });
+  };
+  
+  const [formData, setFormData] = useState(initialFormData);
 
   const handleInputChange = (field: string, value: string | boolean) => {
     setFormData(prev => ({
@@ -39,44 +57,110 @@ export default function RegisterPage() {
     }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  // Fonction pour réinitialiser le formulaire
+  const resetForm = () => {
+    setFormData(initialFormData);
+  };
+
+  // Réinitialiser le formulaire au montage du composant
+  useEffect(() => {
+    resetForm();
+  }, []);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Créer l'utilisateur avec les données du formulaire
-    const newUser = {
-      id_user: `user-${Date.now()}`,
-      firstname: formData.firstname,
-      lastname: formData.lastname,
-      email: formData.email,
-      role: 'user' as const,
-      created_at: new Date().toISOString(),
-      birth_date: undefined,
-      phone: undefined
-    };
-    
-    // Sauvegarder l'utilisateur dans localStorage
-    localStorage.setItem('user', JSON.stringify(newUser));
-    
-    // Créer le profil de base avec les données d'inscription
-    const baseProfile = {
-      firstName: formData.firstname,
-      lastName: formData.lastname,
-      email: formData.email,
-      // Les autres champs restent vides pour la complétion
-    };
-    
-    localStorage.setItem('postulantProfile', JSON.stringify(baseProfile));
-    
-    toast({
-      title: "Inscription réussie",
-      description: "Votre compte a été créé avec succès. Redirection en cours...",
-      duration: 3000,
-    });
-    
-    // Redirection vers le dashboard
-    setTimeout(() => {
-      window.location.href = '/dashboard';
-    }, 2000);
+    // Validation des mots de passe
+    if (formData.password !== formData.confirmPassword) {
+      toast({
+        title: "Erreur",
+        description: "Les mots de passe ne correspondent pas",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validation des termes
+    if (!formData.acceptTerms) {
+      toast({
+        title: "Erreur",
+        description: "Vous devez accepter les conditions d'utilisation",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      const response = await apiClient.signupUser({
+        firstname: formData.firstname,
+        lastname: formData.lastname,
+        email: formData.email,
+        phone: formData.phone,
+        password: formData.password,
+        bio_pro: formData.profession,
+        city: formData.region || formData.city,
+        country: formData.country,
+      });
+
+      if (response.success) {
+        toast({
+          title: "Inscription réussie !",
+          description: `Bienvenue ${formData.firstname} ! Connexion automatique en cours...`,
+          variant: "default",
+          duration: 3000,
+        });
+        
+        // Connecter automatiquement l'utilisateur
+        const loginSuccess = await login(formData.email, formData.password);
+        
+        if (loginSuccess) {
+          // Rediriger vers le dashboard
+          setTimeout(() => {
+            router.push('/dashboard');
+          }, 1500);
+        } else {
+          // Si la connexion automatique échoue, rediriger vers la page de connexion
+          toast({
+            title: "Inscription réussie",
+            description: "Veuillez vous connecter avec vos identifiants.",
+            variant: "default",
+          });
+          setTimeout(() => {
+            router.push('/login');
+          }, 2000);
+        }
+      } else {
+        // Gestion spécifique des erreurs
+        let errorTitle = "Erreur d'inscription";
+        let errorDescription = response.error || "Une erreur est survenue lors de l'inscription";
+        
+        if (response.error?.includes("Email déjà utilisé")) {
+          errorTitle = "Email déjà utilisé";
+          errorDescription = "Cet email est déjà associé à un compte. Essayez de vous connecter ou utilisez un autre email.";
+        } else if (response.error?.includes("duplicate")) {
+          errorTitle = "Compte existant";
+          errorDescription = "Un compte avec ces informations existe déjà. Essayez de vous connecter.";
+        }
+        
+        console.log('🚨 Toast d\'erreur affiché:', { errorTitle, errorDescription });
+        toast({
+          title: errorTitle,
+          description: errorDescription,
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error('Erreur lors de l\'inscription:', error);
+      toast({
+        title: "Erreur d'inscription",
+        description: "Une erreur est survenue lors de l'inscription",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const isPasswordValid = formData.password.length >= 8;
@@ -111,7 +195,7 @@ export default function RegisterPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <form onSubmit={handleSubmit} className="space-y-6">
+              <form onSubmit={handleSubmit} className="space-y-6" autoComplete="off">
                 {/* Nom et Prénom */}
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
@@ -127,6 +211,10 @@ export default function RegisterPage() {
                         value={formData.firstname}
                         onChange={(e) => handleInputChange("firstname", e.target.value)}
                         className="pl-10"
+                        autoComplete="off"
+                        autoCorrect="off"
+                        autoCapitalize="off"
+                        spellCheck="false"
                         required
                       />
                     </div>
@@ -144,28 +232,117 @@ export default function RegisterPage() {
                         value={formData.lastname}
                         onChange={(e) => handleInputChange("lastname", e.target.value)}
                         className="pl-10"
+                        autoComplete="off"
+                        autoCorrect="off"
+                        autoCapitalize="off"
+                        spellCheck="false"
                         required
                       />
                     </div>
                   </div>
                 </div>
 
-                {/* Email Field */}
-                <div className="space-y-2">
-                  <label htmlFor="email" className="text-sm font-medium text-foreground">
-                    Adresse e-mail *
-                  </label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-                    <Input
-                      id="email"
-                      type="email"
-                      placeholder="jean.dupont@email.com"
-                      value={formData.email}
-                      onChange={(e) => handleInputChange("email", e.target.value)}
-                      className="pl-10"
-                      required
+                {/* Email and Phone Fields */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label htmlFor="email" className="text-sm font-medium text-foreground">
+                      Adresse e-mail *
+                    </label>
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                      <Input
+                        id="email"
+                        type="email"
+                        placeholder="jean.dupont@email.com"
+                        value={formData.email}
+                        onChange={(e) => handleInputChange("email", e.target.value)}
+                        className="pl-10"
+                        autoComplete="off"
+                        autoCorrect="off"
+                        autoCapitalize="off"
+                        spellCheck="false"
+                        required
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <label htmlFor="phone" className="text-sm font-medium text-foreground">
+                      Téléphone *
+                    </label>
+                    <div className="relative">
+                      <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                      <Input
+                        id="phone"
+                        type="tel"
+                        placeholder="0612345678"
+                        value={formData.phone}
+                        onChange={(e) => handleInputChange("phone", e.target.value)}
+                        className="pl-10"
+                        required
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Professional Info */}
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <label htmlFor="profession" className="text-sm font-medium text-foreground">
+                      Profession
+                    </label>
+                    <ProfessionAutocomplete
+                      value={formData.profession}
+                      onChange={(value) => handleInputChange("profession", value)}
+                      placeholder="Développeur, Designer, Manager..."
                     />
+                  </div>
+                  
+                  {/* Localisation avec sélecteur pays/région */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-foreground">
+                      Localisation
+                    </label>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="space-y-2">
+                        <label htmlFor="country" className="text-xs text-muted-foreground">
+                          Pays
+                        </label>
+                        <CountryDropdown
+                          value={formData.country}
+                          onChange={(country) => handleInputChange("country", country)}
+                          defaultOptionLabel="Sélectionner un pays"
+                          className="w-full px-3 py-2 border border-input bg-background rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label htmlFor="region" className="text-xs text-muted-foreground">
+                          Région
+                        </label>
+                        <RegionDropdown
+                          country={formData.country}
+                          value={formData.region}
+                          onChange={(region) => handleInputChange("region", region)}
+                          defaultOptionLabel="Sélectionner une région"
+                          className="w-full px-3 py-2 border border-input bg-background rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label htmlFor="city" className="text-xs text-muted-foreground">
+                          Ville (optionnel)
+                        </label>
+                        <div className="relative">
+                          <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                          <Input
+                            id="city"
+                            type="text"
+                            placeholder="Ville spécifique..."
+                            value={formData.city}
+                            onChange={(e) => handleInputChange("city", e.target.value)}
+                            className="pl-10"
+                          />
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
@@ -184,6 +361,7 @@ export default function RegisterPage() {
                         value={formData.password}
                         onChange={(e) => handleInputChange("password", e.target.value)}
                         className="pl-10 pr-10"
+                        autoComplete="new-password"
                         required
                       />
                       <button
@@ -211,6 +389,7 @@ export default function RegisterPage() {
                         value={formData.confirmPassword}
                         onChange={(e) => handleInputChange("confirmPassword", e.target.value)}
                         className="pl-10 pr-10"
+                        autoComplete="new-password"
                         required
                       />
                       <button
@@ -255,9 +434,9 @@ export default function RegisterPage() {
                 <Button 
                   type="submit" 
                   className="w-full bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-teal-800 text-white font-semibold py-3 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg"
-                  disabled={!isPasswordValid || !isPasswordMatch || !formData.acceptTerms}
+                  disabled={!isPasswordValid || !isPasswordMatch || !formData.acceptTerms || isLoading}
                 >
-                  Créer mon compte
+                  {isLoading ? "Création du compte..." : "Créer mon compte"}
                 </Button>
               </form>
             </CardContent>

@@ -5,18 +5,18 @@
  * 
  * 🎯 OBJECTIF :
  * Gestion centralisée de l'authentification utilisateur
- * Support des rôles : postulant, company, admin
- * Persistance des données via localStorage
+ * Support des rôles : user, company, admin
+ * Intégration avec l'API backend
  * 
  * 🏗️ ARCHITECTURE :
  * - Context API React pour l'état global
- * - localStorage pour la persistance
+ * - API Client pour les requêtes backend
  * - Types TypeScript stricts
  * 
  * 🔐 FONCTIONNALITÉS :
- * - Connexion/Déconnexion
+ * - Connexion/Déconnexion utilisateurs et entreprises
  * - Gestion des rôles utilisateur
- * - Persistance de session
+ * - Persistance de session via JWT
  * - Validation des données
  * 
  * 📱 UTILISATION :
@@ -28,33 +28,16 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { apiClient } from '@/lib/api-client';
+import { User, Company } from '@/types/api';
+import { useToast } from '@/hooks/use-toast';
 
 // ========================================
 // INTERFACES TYPESCRIPT
 // ========================================
 
-/**
- * Interface utilisateur avec tous les champs nécessaires
- * @interface User
- */
-export interface User {
-  /** Identifiant unique de l'utilisateur */
-  id_user: string;
-  /** Prénom de l'utilisateur */
-  firstname: string;
-  /** Nom de famille de l'utilisateur */
-  lastname: string;
-  /** Email de l'utilisateur (utilisé pour la connexion) */
-  email: string;
-  /** Rôle de l'utilisateur : user, company, ou admin */
-  role: 'user' | 'company' | 'admin';
-  /** Date de création du compte */
-  created_at?: string;
-  /** Date de naissance (optionnel) */
-  birth_date?: string;
-  /** Numéro de téléphone (optionnel) */
-  phone?: string;
-}
+// Types importés depuis l'API
+export type { User, Company } from '@/types/api';
 
 /**
  * Interface du contexte d'authentification
@@ -62,17 +45,21 @@ export interface User {
  */
 interface AuthContextType {
   /** Utilisateur actuellement connecté (null si non connecté) */
-  user: User | null;
+  user: User | Company | null;
   /** Indique si l'utilisateur est authentifié */
   isAuthenticated: boolean;
   /** Indique si le chargement est en cours */
   isLoading: boolean;
-  /** Fonction de connexion */
+  /** Fonction de connexion utilisateur */
   login: (email: string, password: string) => Promise<boolean>;
+  /** Fonction de connexion entreprise */
+  loginCompany: (recruiter_mail: string, password: string) => Promise<boolean>;
   /** Fonction de déconnexion */
   logout: () => void;
   /** Fonction de mise à jour des données utilisateur */
-  updateUser: (userData: Partial<User>) => void;
+  updateUser: (userData: Partial<User | Company>) => void;
+  /** Fonction de rafraîchissement du profil */
+  refreshUser: () => Promise<void>;
 }
 
 // ========================================
@@ -86,43 +73,34 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<User | Company | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const { toast } = useToast();
 
   // Vérifier l'authentification au chargement
   useEffect(() => {
-    const checkAuth = () => {
+    const checkAuth = async () => {
       try {
-        const savedUser = localStorage.getItem('user');
-        if (savedUser) {
-          const userData = JSON.parse(savedUser);
-          // Vérification plus stricte : l'utilisateur doit avoir TOUS les champs requis
-          // ET ne pas être un utilisateur de test
-          if (userData && 
-              userData.id_user && 
-              userData.email && 
-              userData.firstname && 
-              userData.lastname &&
-              userData.role &&
-              userData.id_user !== 'user-123' && // Exclure l'utilisateur de test
-              userData.firstname !== 'Jean' && // Exclure les données de test
-              userData.lastname !== 'Dupont' &&
-              userData.id_user.startsWith('user-') && // S'assurer que c'est un ID valide
-              userData.id_user.length > 10) { // ID doit être assez long
-            setUser(userData);
+        const token = apiClient.getToken();
+        if (token) {
+          // Vérifier si le token est valide en récupérant les infos utilisateur/entreprise
+          let response = await apiClient.getCurrentUser();
+          if (response.success && response.data) {
+            setUser(response.data);
           } else {
-            // Nettoyer les données invalides ou de test
-            localStorage.removeItem('user');
-            localStorage.removeItem('profileCompleted');
-            localStorage.removeItem('userSkills');
+            // Essayer de récupérer les infos entreprise
+            response = await apiClient.getCurrentCompany();
+            if (response.success && response.data) {
+              setUser(response.data);
+            } else {
+              // Token invalide, le supprimer
+              apiClient.logout();
+            }
           }
         }
       } catch (error) {
-        // Erreur lors de la vérification de l'authentification
-        // Nettoyer toutes les données d'authentification
-        localStorage.removeItem('user');
-        localStorage.removeItem('profileCompleted');
-        localStorage.removeItem('userSkills');
+        console.error('Erreur lors de la vérification de l\'authentification:', error);
+        apiClient.logout();
       } finally {
         setIsLoading(false);
       }
@@ -133,60 +111,107 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   /**
    * ========================================
-   * FONCTION DE CONNEXION
+   * FONCTION DE CONNEXION UTILISATEUR
    * ========================================
    * 
    * @param email - Email de l'utilisateur
-   * @param password - Mot de passe (non utilisé en mode démo)
+   * @param password - Mot de passe
    * @returns Promise<boolean> - true si connexion réussie, false sinon
    */
   const login = async (email: string, password: string): Promise<boolean> => {
     try {
-      // ========================================
-      // VÉRIFICATION DE L'UTILISATEUR EXISTANT
-      // ========================================
+      setIsLoading(true);
       
-      const existingUser = localStorage.getItem('user');
-      let userToLogin: User;
+      const response = await apiClient.loginUser({ email, password });
       
-      if (existingUser) {
-        // Utiliser l'utilisateur existant si l'email correspond
-        const userData = JSON.parse(existingUser);
-        if (userData.email === email) {
-          userToLogin = userData;
-        } else {
-          // Email différent : retourner false pour éviter la confusion
-          console.log('Email ne correspond pas à l\'utilisateur existant');
-          return false;
+      if (response.success && response.data?.token) {
+        // Après connexion, récupérer les infos utilisateur
+        const userResponse = await apiClient.getCurrentUser();
+        if (userResponse.success && userResponse.data) {
+          setUser(userResponse.data);
+          
+          toast({
+            title: 'Connexion réussie',
+            description: `Bienvenue ${userResponse.data.firstname || 'utilisateur'} !`,
+            variant: 'default',
+          });
+          
+          return true;
         }
       } else {
-        // Aucun utilisateur existant : retourner false
-        console.log('Aucun utilisateur trouvé pour cet email');
+        toast({
+          title: 'Erreur de connexion',
+          description: response.error || 'Erreur lors de la connexion',
+          variant: 'destructive',
+        });
         return false;
       }
-
-      // ========================================
-      // SIMULATION D'AUTHENTIFICATION
-      // ========================================
-      
-      // Simuler un délai d'authentification (1 seconde)
-      await new Promise(resolve => setTimeout(resolve, 1000));
-
-      // ========================================
-      // MISE À JOUR DE L'ÉTAT ET PERSISTANCE
-      // ========================================
-      
-      setUser(userToLogin);
-      localStorage.setItem('user', JSON.stringify(userToLogin));
-      return true;
-      
     } catch (error) {
-      // ========================================
-      // GESTION D'ERREUR
-      // ========================================
-      
       console.error('Erreur lors de la connexion:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Erreur lors de la connexion';
+      
+      toast({
+        title: 'Erreur de connexion',
+        description: errorMessage,
+        variant: 'destructive',
+      });
+      
       return false;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  /**
+   * ========================================
+   * FONCTION DE CONNEXION ENTREPRISE
+   * ========================================
+   * 
+   * @param recruiter_mail - Email du recruteur
+   * @param password - Mot de passe
+   * @returns Promise<boolean> - true si connexion réussie, false sinon
+   */
+  const loginCompany = async (recruiter_mail: string, password: string): Promise<boolean> => {
+    try {
+      setIsLoading(true);
+      
+      const response = await apiClient.loginCompany({ recruiter_mail, password });
+      
+      if (response.success && response.data?.token) {
+        // Après connexion, récupérer les infos entreprise
+        const companyResponse = await apiClient.getCurrentCompany();
+        if (companyResponse.success && companyResponse.data) {
+          setUser(companyResponse.data);
+          
+          toast({
+            title: 'Connexion réussie',
+            description: `Bienvenue ${companyResponse.data.name || 'entreprise'} !`,
+            variant: 'default',
+          });
+          
+          return true;
+        }
+      } else {
+        toast({
+          title: 'Erreur de connexion',
+          description: response.error || 'Erreur lors de la connexion',
+          variant: 'destructive',
+        });
+        return false;
+      }
+    } catch (error) {
+      console.error('Erreur lors de la connexion entreprise:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Erreur lors de la connexion';
+      
+      toast({
+        title: 'Erreur de connexion',
+        description: errorMessage,
+        variant: 'destructive',
+      });
+      
+      return false;
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -202,15 +227,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // NETTOYAGE DE L'ÉTAT
     // ========================================
     
+    apiClient.logout();
     setUser(null);
     
-    // ========================================
-    // NETTOYAGE DU LOCALSTORAGE
-    // ========================================
-    
-    localStorage.removeItem('user');
-    localStorage.removeItem('profileCompleted');
-    localStorage.removeItem('userSkills');
+    toast({
+      title: 'Déconnexion',
+      description: 'Vous avez été déconnecté avec succès',
+      variant: 'default',
+    });
     
     // ========================================
     // REDIRECTION
@@ -227,20 +251,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
    * 
    * @param userData - Données partielles à mettre à jour
    */
-  const updateUser = (userData: Partial<User>) => {
+  const updateUser = (userData: Partial<User | Company>) => {
     if (user) {
-      // ========================================
-      // FUSION DES DONNÉES
-      // ========================================
-      
-      const updatedUser = { ...user, ...userData };
-      
-      // ========================================
-      // MISE À JOUR DE L'ÉTAT ET PERSISTANCE
-      // ========================================
-      
-      setUser(updatedUser);
-      localStorage.setItem('user', JSON.stringify(updatedUser));
+      setUser({ ...user, ...userData });
+    }
+  };
+
+  /**
+   * ========================================
+   * FONCTION DE RAFRAÎCHISSEMENT DU PROFIL
+   * ========================================
+   * 
+   * Récupère les dernières données utilisateur depuis l'API
+   */
+  const refreshUser = async () => {
+    try {
+      const response = await apiClient.getCurrentUser();
+      if (response.success && response.data) {
+        setUser(response.data);
+      }
+    } catch (error) {
+      console.error('Erreur lors du rafraîchissement du profil:', error);
     }
   };
 
@@ -250,11 +281,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   
   const value: AuthContextType = {
     user,
-    isAuthenticated: !!user, // Convertit en boolean
+    isAuthenticated: !!user,
     isLoading,
     login,
+    loginCompany,
     logout,
-    updateUser
+    updateUser,
+    refreshUser,
   };
 
   // ========================================

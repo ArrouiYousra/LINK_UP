@@ -10,6 +10,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Container } from "@/components/layout/container";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,9 +18,17 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Typography } from "@/components/ui/typography";
 import { Eye, EyeOff, Mail, Lock, User, ArrowLeft, Check, Building2, Users, FileText } from "lucide-react";
 import { PhoneInputComponent } from "@/components/ui/phone-input";
+import { useToast } from "@/hooks/use-toast";
+import { Toaster } from "@/components/ui/toaster";
+import { apiClient } from "@/lib/api-client";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function RegisterCompanyPage() {
   const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
+  const router = useRouter();
+  const { loginCompany } = useAuth();
   const [formData, setFormData] = useState({
     companyName: "",
     email: "",
@@ -41,41 +50,96 @@ export default function RegisterCompanyPage() {
     }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Créer l'utilisateur entreprise avec les données du formulaire
-    const newUser = {
-      id_user: `user-${Date.now()}`,
-      firstname: formData.firstName,
-      lastname: formData.lastName,
-      email: formData.email,
-      role: 'company' as const,
-      created_at: new Date().toISOString(),
-      birth_date: undefined,
-      phone: undefined
-    };
-    
-    // Sauvegarder l'utilisateur dans localStorage (même clé que les candidats)
-    localStorage.setItem('user', JSON.stringify(newUser));
-    
-    // Créer le profil entreprise étendu
-    const companyProfile = {
-      companyName: formData.companyName,
-      email: formData.email,
-      firstName: formData.firstName,
-      lastName: formData.lastName,
-      phone: formData.phone,
-      companySize: formData.companySize,
-      industry: formData.industry,
-      website: formData.website,
-      isCompleted: true
-    };
-    
-    localStorage.setItem('companyProfile', JSON.stringify(companyProfile));
-    
-    // Redirection directe vers le dashboard entreprise
-    window.location.href = '/company-dashboard';
+    // Validation des mots de passe
+    if (formData.password !== formData.confirmPassword) {
+      toast({
+        title: "Erreur",
+        description: "Les mots de passe ne correspondent pas",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validation des termes
+    if (!formData.acceptTerms) {
+      toast({
+        title: "Erreur",
+        description: "Vous devez accepter les conditions d'utilisation",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      const response = await apiClient.signupCompany({
+        name: formData.companyName,
+        description: `Entreprise ${formData.companyName} dans le secteur ${formData.industry}`,
+        industry: formData.industry,
+        password: formData.password,
+        recruiter_mail: formData.email,
+      });
+
+      if (response.success) {
+        toast({
+          title: "Inscription réussie !",
+          description: `Bienvenue ${formData.companyName} ! Connexion automatique en cours...`,
+          variant: "default",
+          duration: 3000,
+        });
+        
+        // Connecter automatiquement l'entreprise
+        const loginSuccess = await loginCompany(formData.email, formData.password);
+        
+        if (loginSuccess) {
+          // Rediriger vers le dashboard entreprise
+          setTimeout(() => {
+            router.push('/company-dashboard');
+          }, 1500);
+        } else {
+          // Si la connexion automatique échoue, rediriger vers la page de connexion
+          toast({
+            title: "Inscription réussie",
+            description: "Veuillez vous connecter avec vos identifiants.",
+            variant: "default",
+          });
+          setTimeout(() => {
+            router.push('/login');
+          }, 2000);
+        }
+      } else {
+        // Gestion spécifique des erreurs
+        let errorTitle = "Erreur d'inscription";
+        let errorDescription = response.error || "Une erreur est survenue lors de l'inscription";
+        
+        if (response.error?.includes("Email déjà utilisé") || response.error?.includes("recruiter_mail")) {
+          errorTitle = "Email déjà utilisé";
+          errorDescription = "Cet email est déjà associé à un compte entreprise. Essayez de vous connecter ou utilisez un autre email.";
+        } else if (response.error?.includes("duplicate")) {
+          errorTitle = "Compte existant";
+          errorDescription = "Une entreprise avec ces informations existe déjà. Essayez de vous connecter.";
+        }
+        
+        toast({
+          title: errorTitle,
+          description: errorDescription,
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error('Erreur lors de l\'inscription entreprise:', error);
+      toast({
+        title: "Erreur d'inscription",
+        description: "Une erreur est survenue lors de l'inscription",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const isPasswordValid = formData.password.length >= 8;
@@ -334,9 +398,9 @@ export default function RegisterCompanyPage() {
                 <Button 
                   type="submit" 
                   className="w-full bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-teal-800 text-white font-semibold py-3 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg"
-                  disabled={!isPasswordValid || !isPasswordMatch || !formData.acceptTerms}
+                  disabled={!isPasswordValid || !isPasswordMatch || !formData.acceptTerms || isLoading}
                 >
-                  Créer le compte entreprise
+                  {isLoading ? "Création du compte..." : "Créer le compte entreprise"}
                 </Button>
               </form>
             </CardContent>
@@ -353,6 +417,7 @@ export default function RegisterCompanyPage() {
           </div>
         </div>
       </Container>
+      <Toaster />
     </div>
   );
 }

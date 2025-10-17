@@ -20,6 +20,9 @@ import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { useToast } from "@/hooks/use-toast";
 import { Toaster } from "@/components/ui/toaster";
 import { useProfileCompletion } from "@/hooks/use-profile-completion";
+import { useAuth } from "@/contexts/AuthContext";
+import { useJobs, useMyApplications, useSavedJobs } from "@/hooks/use-api";
+import { useConversations } from "@/hooks/use-messages";
 import { 
   TrendingUp, 
   Users,
@@ -50,12 +53,15 @@ import {
   Share2,
   Download,
   Trash2,
-  MoreHorizontal
+  MoreHorizontal,
+  MapPin,
+  Clock
 } from "lucide-react";
 
 function DashboardContent() {
   const [activeTab, setActiveTab] = useState("jobs");
   const { toast } = useToast();
+  const { user: authUser, isAuthenticated } = useAuth();
   const { 
     completion, 
     isProfileComplete, 
@@ -63,8 +69,43 @@ function DashboardContent() {
     nextSteps 
   } = useProfileCompletion();
 
-  // Données utilisateur simulées
-  const user = {
+  // Récupérer les données depuis l'API
+  const { data: jobs, loading: jobsLoading } = useJobs({ limit: 5 });
+  
+  // Hooks conditionnels - seulement si l'utilisateur est authentifié
+  const { data: applications, loading: applicationsLoading } = useMyApplications();
+  const { data: conversations, loading: conversationsLoading } = useConversations();
+  const { data: savedJobs, loading: savedJobsLoading } = useSavedJobs();
+  
+  // Types sûrs pour les données
+  const jobsData = jobs as any;
+  const applicationsData = applications as any;
+  const conversationsData = conversations as any;
+  const savedJobsData = savedJobs as any;
+
+  // Debug: Afficher les données utilisateur (temporaire)
+  if (authUser && 'id_user' in authUser) {
+    console.log('🔍 Dashboard - Données utilisateur:', {
+      name: `${authUser.firstname} ${authUser.lastname}`,
+      profession: authUser.bio_pro,
+      city: authUser.city,
+      country: authUser.country
+    });
+  }
+
+  // Données utilisateur - utiliser les données d'authentification si disponibles
+  const user = authUser && 'id_user' in authUser ? {
+    id: authUser.id_user,
+    name: `${authUser.firstname} ${authUser.lastname}`,
+    title: authUser.bio_pro || "Profession non définie",
+    location: authUser.city ? `${authUser.city}${authUser.country ? `, ${authUser.country}` : ''}` : "Localisation non définie",
+    avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80", // TODO: Récupérer depuis les fichiers utilisateur
+    profileCompletion: profileCompletionPercentage,
+    connections: authUser.connexion_index || 0,
+    profileViews: authUser.profile_views || 0,
+    applications: applicationsData?.data?.length || 0,
+    messages: conversationsData?.length || 0 // Nombre de conversations
+  } : {
     id: "user-123",
     name: "Jean Dupont",
     title: "Développeur Frontend React",
@@ -98,8 +139,20 @@ function DashboardContent() {
   ];
 
 
-  // Offres d'emploi recommandées
-  const recommendedJobs = [
+  // Offres d'emploi recommandées - utiliser les données de l'API
+  const recommendedJobs = (jobsData?.items || []).slice(0, 3).map((job: any) => ({
+    id: job.Id_job_offer,
+    title: job.title,
+    company: job.company?.name || "Entreprise",
+    companyLogo: "https://images.unsplash.com/photo-1560472354-b33ff0c44a43?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&q=80", // TODO: Logo de l'entreprise
+    location: job.location,
+    type: job.contract_type,
+    salary: job.salary_min && job.salary_max ? `${job.salary_min}-${job.salary_max}k€` : "Salaire non spécifié",
+    match: Math.floor(Math.random() * 20) + 80, // TODO: Calculer le match réel
+    postedAt: new Date(job.published_at).toLocaleDateString('fr-FR'),
+    skills: job.industry ? [job.industry] : ["Technologies"],
+    isBookmarked: Array.isArray(savedJobsData?.data) ? savedJobsData.data.some((saved: any) => saved.job_offer?.Id_job_offer === job.Id_job_offer) : false
+  })) || [
     {
       id: 1,
       title: "Développeur Frontend React",
@@ -141,8 +194,41 @@ function DashboardContent() {
     }
   ];
 
-  // Candidatures en cours
-  const applications = [
+  // Emplois sauvegardés - utiliser les données de l'API
+  const savedJobsList = (savedJobsData?.data || []).slice(0, 3).map((saved: any) => ({
+    id: saved.job_offer?.id_job_offer,
+    title: saved.job_offer?.title || "Titre non disponible",
+    company: saved.job_offer?.company?.name || "Entreprise non spécifiée",
+    companyLogo: saved.job_offer?.company?.website ? 
+      `https://logo.clearbit.com/${new URL(saved.job_offer.company.website).hostname}` : 
+      "https://images.unsplash.com/photo-1560472354-b33ff0c44a43?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&q=80",
+    location: saved.job_offer?.location || "Localisation non spécifiée",
+    type: saved.job_offer?.contract_type || "Type non spécifié",
+    salary: saved.job_offer?.salary_min && saved.job_offer?.salary_max ? 
+      `${saved.job_offer.salary_min}-${saved.job_offer.salary_max}k€` : "Salaire non spécifié",
+    savedAt: new Date(saved.saved_at).toLocaleDateString('fr-FR'),
+    industry: saved.job_offer?.industry || saved.job_offer?.company?.industry,
+    experience: saved.job_offer?.experience,
+    publishedAt: saved.job_offer?.published_at ? new Date(saved.job_offer.published_at).toLocaleDateString('fr-FR') : null,
+    isBookmarked: true
+  }));
+
+  // Candidatures en cours - utiliser les données de l'API
+  const recentApplications = (Array.isArray(applicationsData?.data) ? applicationsData.data.slice(0, 3).map((app: any) => ({
+    id: app.id_job_offer,
+    jobTitle: app.job_offer?.title || "Poste non spécifié",
+    company: app.job_offer?.company?.name || "Entreprise",
+    status: app.status === 'pending' ? 'En attente' : 
+            app.status === 'reviewed' ? 'En cours' :
+            app.status === 'accepted' ? 'Accepté' :
+            app.status === 'rejected' ? 'Refusé' : app.status,
+    appliedDate: new Date(app.application_date).toLocaleDateString('fr-FR'),
+    nextStep: app.status === 'pending' ? 'En attente de réponse' :
+              app.status === 'reviewed' ? 'Entretien en cours' :
+              app.status === 'accepted' ? 'Félicitations !' :
+              app.status === 'rejected' ? 'Aucune' : 'En cours',
+    match: Math.floor(Math.random() * 20) + 80 // TODO: Calculer le match réel
+  })) : []) || [
     {
       id: 1,
       jobTitle: "Développeur Frontend React",
@@ -186,44 +272,29 @@ function DashboardContent() {
 
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-muted/30 via-background to-primary/5">
-      {/* Header avec navigation */}
-      <div className="bg-background/80 backdrop-blur-md border-b border-border/50 sticky top-0 z-40">
-        <Container>
-          <div className="flex items-center justify-between py-4">
-            <div className="flex items-center space-x-4">
-              <div className="flex items-center space-x-3">
-                <div className="h-10 w-10 rounded-full overflow-hidden">
-                  <img 
-                    src={user.avatar} 
-                    alt={user.name}
-                    className="h-full w-full object-cover"
-                  />
-                </div>
+    <div className="min-h-screen bg-gradient-to-br from-muted/30 via-background to-primary/5 pt-20">
+      <Container className="py-8">
+        {/* Section de bienvenue */}
+        <div className="mb-8">
+          <div className="flex items-center space-x-4 mb-6">
+            <div className="h-16 w-16 rounded-full overflow-hidden">
+              <img 
+                src={user.avatar} 
+                alt={user.name}
+                className="h-full w-full object-cover"
+              />
+            </div>
             <div>
-                  <Typography variant="h3" className="text-lg font-semibold">
-                    Bonjour, {user.name.split(' ')[0]} ! 👋
+              <Typography variant="h2" className="text-2xl font-bold">
+                Bonjour, {user.name.split(' ')[0]} ! 👋
               </Typography>
-                  <Typography variant="muted" className="text-sm">
-                    {user.title} • {user.location}
+              <Typography variant="muted" className="text-lg">
+                {user.title} • {user.location}
               </Typography>
-            </div>
-              </div>
-            </div>
-            
-            <div className="flex items-center space-x-3">
-              <Link href="/settings">
-                <Button variant="outline" size="sm">
-                  <Settings className="h-4 w-4 mr-2" />
-                  Paramètres
-                </Button>
-              </Link>
             </div>
           </div>
-        </Container>
-      </div>
+        </div>
 
-      <Container className="py-8">
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           {/* Sidebar */}
           <div className="lg:col-span-1 space-y-6">
@@ -421,7 +492,7 @@ function DashboardContent() {
                       <div className="flex items-center space-x-4">
                         <Link href="/profile">
                           <Button className="bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700">
-                            <Edit className="h-4 w-4 mr-2" />
+                            <Edit3 className="h-4 w-4 mr-2" />
                             Modifier mon profil
                           </Button>
                         </Link>
@@ -520,9 +591,9 @@ function DashboardContent() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                    {recommendedJobs.map((job, index) => (
+                    {recommendedJobs.map((job: any, index: number) => (
                       <motion.div
-                        key={job.id}
+                        key={job.id || `job-${index}`}
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.3, delay: index * 0.1 }}
@@ -553,8 +624,8 @@ function DashboardContent() {
                           <span>{job.postedAt}</span>
                         </div>
                           <div className="flex flex-wrap gap-1">
-                            {job.skills.map((skill, skillIndex) => (
-                              <Badge key={skillIndex} variant="outline" className="text-xs">
+                            {job.skills.map((skill: string, skillIndex: number) => (
+                              <Badge key={`${job.id || 'job'}-skill-${skill}-${skillIndex}`} variant="outline" className="text-xs">
                                 {skill}
                               </Badge>
                             ))}
@@ -589,6 +660,105 @@ function DashboardContent() {
             </Card>
             )}
 
+            {/* Section Emplois Sauvegardés */}
+            <Card className="backdrop-blur-sm border-0 shadow-lg">
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle>Emplois sauvegardés</CardTitle>
+                    <CardDescription>
+                      Vos emplois favoris ({savedJobsList.length})
+                    </CardDescription>
+                  </div>
+                  <Link href="/saved-jobs">
+                    <Button variant="outline" size="sm">
+                      <Bookmark className="h-4 w-4 mr-2" />
+                      Voir tout
+                    </Button>
+                  </Link>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {savedJobsList.length > 0 ? (
+                    savedJobsList.map((job: any, index: number) => (
+                      <motion.div
+                        key={job.id || `saved-job-${index}`}
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.3, delay: index * 0.1 }}
+                        className="flex items-center space-x-4 p-6 border border-border rounded-xl hover:bg-muted/50 transition-all duration-300"
+                      >
+                        <div className="h-12 w-12 rounded-lg overflow-hidden">
+                          <img 
+                            src={job.companyLogo} 
+                            alt={job.company}
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                        <div className="flex-1">
+                          <div className="flex items-center space-x-2 mb-2">
+                            <Typography variant="small" className="font-semibold">
+                              {job.title}
+                            </Typography>
+                            <Badge className="bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300">
+                              Sauvegardé
+                            </Badge>
+                          </div>
+                          <div className="flex items-center space-x-4 text-sm text-muted-foreground">
+                            <span className="flex items-center">
+                              <Building2 className="h-4 w-4 mr-1" />
+                              {job.company}
+                            </span>
+                            <span className="flex items-center">
+                              <MapPin className="h-4 w-4 mr-1" />
+                              {job.location}
+                            </span>
+                            <span className="flex items-center">
+                              <Clock className="h-4 w-4 mr-1" />
+                              Sauvegardé {job.savedAt}
+                            </span>
+                          </div>
+                          <div className="flex items-center space-x-4 mt-2">
+                            <Badge variant="outline">{job.type}</Badge>
+                            <span className="text-sm text-muted-foreground">{job.salary}</span>
+                            {job.industry && (
+                              <Badge variant="secondary" className="text-xs">
+                                {job.industry}
+                              </Badge>
+                            )}
+                          </div>
+                          {job.publishedAt && (
+                            <div className="text-xs text-muted-foreground mt-1">
+                              Publié le {job.publishedAt}
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex space-x-2">
+                          <Button variant="outline" size="sm">
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                          <Button variant="outline" size="sm" className="text-red-600 hover:text-red-700">
+                            <Bookmark className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </motion.div>
+                    ))
+                  ) : (
+                    <div className="text-center py-8">
+                      <Bookmark className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                      <Typography variant="large" className="text-muted-foreground mb-2">
+                        Aucun emploi sauvegardé
+                      </Typography>
+                      <Typography variant="small" className="text-muted-foreground">
+                        Sauvegardez des emplois pour les retrouver facilement
+                      </Typography>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
             {activeTab === "applications" && (
               <Card className="backdrop-blur-sm border-0 shadow-lg">
               <CardHeader>
@@ -609,9 +779,9 @@ function DashboardContent() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                    {applications.map((application, index) => (
+                    {recentApplications.map((application: any, index: number) => (
                       <motion.div
-                        key={application.id}
+                        key={application.id || `application-${index}`}
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.3, delay: index * 0.1 }}
