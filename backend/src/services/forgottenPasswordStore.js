@@ -5,7 +5,7 @@ import nodemailer from "nodemailer";
 import dotenv from "dotenv";
 dotenv.config();
 
-export async function requestPasswordReset(email) {
+export async function requestPasswordResetMail(email) {
 	const { data: user, error } = await supabase.from("user_").select("*").eq("email", email).single();
 	if (!user) return { error: "Aucun utilisateur trouvé avec cet email" };
 
@@ -37,7 +37,7 @@ export async function requestPasswordReset(email) {
 	return { success: true };
 }
 
-export async function resetPassword(token, newPassword) {
+export async function tokenUpdatePassword(token, newPassword) {
 	try {
 		const decoded = jwt.verify(token, process.env.JWT_SECRET);
 		const hashed = await bcrypt.hash(newPassword, 10);
