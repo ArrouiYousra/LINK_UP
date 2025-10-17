@@ -8,6 +8,11 @@
 - POST /auth/companies/signup
 - POST /auth/companies/login
 
+### Mot de passe oublié
+
+- POST /password/reset
+- POST /password/forgot
+
 ### Déconnexion
 
 - POST /auth/users/logout
@@ -131,6 +136,30 @@ curl -X POST http://localhost:3000/auth/companies/login \
 ```bash
 curl -X POST http://localhost:3000/auth/companies/logout \
 	-H "Authorization: Bearer $TOKEN"
+```
+
+### Mot de passe oublié
+
+#### Envoi d'un mail pour réinitialiser :
+
+```bash
+curl -X POST http://localhost:3000/password/forgot \
+	-H "Content-Type: application/json" \
+	-d '{"email":"email@gmail.com"}'
+```
+
+#### Modifier le mot de passe en bdd :
+
+<!-- Le token à inscrire est celui dans le lien de la page pour réinitialiser le mdp -->
+<!-- C'est un token spécial qui dure 15 min -->
+
+```bash
+	curl -X POST http://localhost:3000/password/reset \
+	-H "Content-Type: application/json" \
+	-d '{
+		"token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+		"newPassword": "nouveaumdp123"
+	}'
 ```
 
 ### Utilisateur
