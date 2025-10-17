@@ -1,5 +1,5 @@
 import express from "express";
-import { auth } from "../middlewares/auth.js";
+import auth from "../middlewares/auth.js";
 import { findById, getAllUsers, updateUser } from "../services/userStore.js";
 import { getUserTrends, getUserDetailedStats } from "../services/userStatsStore.js";
 import { getProfilePicture } from "../services/userFilesStore.js";
@@ -52,6 +52,7 @@ router.get("/me", auth(), async (req, res) => {
  */
 router.put("/me", auth(), async (req, res) => {
 	try {
+<<<<<<< HEAD
 		// MODIFICATION FRONTEND: Ajout de nouveaux champs pour la page settings ET profile/complete
 		const { 
 			firstname, 
@@ -86,6 +87,11 @@ router.put("/me", auth(), async (req, res) => {
 			portfolio_link,   // ← NOUVEAU: Lien portfolio (profile/complete)
 			linkedin_link     // ← NOUVEAU: Lien LinkedIn (profile/complete)
 		});
+=======
+		const { firstname, lastname, phone } = req.body || {};
+
+		const updated = await updateUser(req.user.sub, { firstname, lastname, phone });
+>>>>>>> merge-backend
 		if (!updated) {
 			return res.status(404).json({ error: "Utilisateur introuvable" });
 		}
@@ -98,6 +104,7 @@ router.put("/me", auth(), async (req, res) => {
 			lastname: updated.lastname,
 			role: updated.role,
 			phone: updated.phone,
+<<<<<<< HEAD
 			bio_pro: updated.bio_pro,          // ← Bio professionnelle (settings)
 			website: updated.website,          // ← Site web personnel (settings)
 			city: updated.city,                // ← Ville (settings)
@@ -110,6 +117,9 @@ router.put("/me", auth(), async (req, res) => {
 			portfolio_link: updated.portfolio_link, // ← NOUVEAU: Lien portfolio (profile/complete)
 			linkedin_link: updated.linkedin_link, // ← NOUVEAU: Lien LinkedIn (profile/complete)
 			updated_at: updated.updated_at
+=======
+			updated_at: updated.updated_at,
+>>>>>>> merge-backend
 		});
 	} catch (error) {
 		console.error("PUT /users/me error:", error);

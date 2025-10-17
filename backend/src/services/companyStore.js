@@ -65,16 +65,27 @@ async function createCompany({
 		}
 
 		const normalizedMail = String(recruiter_mail).trim().toLowerCase();
+		const normalizedName = String(name).trim().toLowerCase();
 
 		// ✅ Vérifie si un compte avec ce mail existe déjà
-		const { data: existing, error: selectError } = await supabase
+		const { data: existingMail, error: selectMailError } = await supabase
 			.from("company")
 			.select("id_company")
 			.eq("recruiter_mail", normalizedMail)
 			.maybeSingle();
 
-		if (selectError) throw selectError;
-		if (existing) throw new Error("Un compte avec cet email existe déjà.");
+		if (selectMailError) throw selectMailError;
+		if (existingMail) throw new Error("Un compte avec cet email existe déjà.");
+
+		// ✅ Vérifie si une entreprise avec le même nom existe déjà
+		const { data: existingName, error: selectNameError } = await supabase
+			.from("company")
+			.select("id_company")
+			.ilike("name", normalizedName) // insensible à la casse
+			.maybeSingle();
+
+		if (selectNameError) throw selectNameError;
+		if (existingName) throw new Error("Une entreprise avec ce nom existe déjà.");
 
 		// Hash du mot de passe
 		const hashedPassword = await bcrypt.hash(String(password), 10);

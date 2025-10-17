@@ -64,13 +64,9 @@ async function createUser({ email, password_hash, firstname, lastname, role = "u
 // Create default admin
 async function createDefaultAdmin() {
 	try {
-		const { data: adminExists, error } = await supabase
-			.from('user_')
-			.select('*')
-			.eq('role', 'admin')
-			.single();
+		const { data: adminExists, error } = await supabase.from("user_").select("*").eq("role", "admin").single();
 
-		if (error && error.code !== 'PGRST116') {
+		if (error && error.code !== "PGRST116") {
 			console.error("createDefaultAdmin error:", error);
 			return null;
 		}
@@ -83,7 +79,7 @@ async function createDefaultAdmin() {
 				firstname: "Admin",
 				lastname: "User",
 				role: "admin",
-				phone: "0000000000"
+				phone: "0000000000",
 			});
 			console.log("👤 Admin créé:", admin.email, "Mot de passe: admin123");
 			return admin;
@@ -103,10 +99,7 @@ async function createDefaultAdmin() {
 // Get all users
 async function getAllUsers() {
 	try {
-		const { data, error } = await supabase
-			.from('user_')
-			.select('*')
-			.order('created_at', { ascending: false });
+		const { data, error } = await supabase.from("user_").select("*").order("created_at", { ascending: false });
 
 		if (error) {
 			console.error("getAllUsers error:", error);
@@ -168,10 +161,7 @@ async function updateUser(id, updateData) {
 // Delete user
 async function deleteUser(id) {
 	try {
-		const { error } = await supabase
-			.from('user_')
-			.delete()
-			.eq('id_user', id);
+		const { error } = await supabase.from("user_").delete().eq("id_user", id);
 
 		if (error) {
 			console.error("deleteUser error:", error);

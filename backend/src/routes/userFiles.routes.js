@@ -1,8 +1,13 @@
 import express from "express";
 import multer from "multer";
+<<<<<<< HEAD
 import { auth } from "../middlewares/auth.js";
 import { uploadFileToSupabase, listFilesForUser, deleteFile, getProfilePicture } from "../services/userFilesStore.js";
 import supabase from "../database/db.js";
+=======
+import auth from "../middlewares/auth.js";
+import { uploadFileToSupabase, listFilesForUser, deleteFile } from "../services/userFilesStore.js";
+>>>>>>> merge-backend
 
 const router = express.Router();
 const upload = multer(); // in-memory
