@@ -8,7 +8,7 @@
 
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, Suspense, useCallback, useMemo } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -22,6 +22,9 @@ import { BackButton } from "@/components/ui/back-button";
 import { useToast } from "@/hooks/use-toast";
 import { Toaster } from "@/components/ui/toaster";
 import { useProfileCompletion } from "@/hooks/use-profile-completion";
+import { useUploadFile, useMutation } from "@/hooks/use-api";
+import { useProfilePictureContext } from "@/contexts/ProfilePictureContext";
+import { apiClient } from "@/lib/api-client";
 import { 
   User, 
   MapPin, 
@@ -35,50 +38,68 @@ import {
   Target,
   Star,
   Globe,
-  FileText
+  FileText,
+  Trash2
 } from "lucide-react";
 
 function CompleteProfileContent() {
   const searchParams = useSearchParams();
   const [currentStep, setCurrentStep] = useState(1);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isInitialized, setIsInitialized] = useState(false);
   const { toast } = useToast();
   const { profileData, updateProfile, completion } = useProfileCompletion();
+  const { profilePicture, setProfilePicture } = useProfilePictureContext();
+  const uploadFile = useUploadFile();
+  
+  // MODIFICATION FRONTEND: Hook pour supprimer la photo de profil (défini localement)
+  const deleteProfilePicture = useMutation(
+    () => apiClient.deleteProfilePicture(),
+    {
+      showToast: true,
+    }
+  );
 
   // Gérer le paramètre step depuis l'URL
   useEffect(() => {
     const stepParam = searchParams.get('step');
     if (stepParam) {
       const step = parseInt(stepParam);
-      if (step >= 1 && step <= 4) {
+      if (step >= 1 && step <= 4 && step !== currentStep) {
         setCurrentStep(step);
       }
     }
-  }, [searchParams]);
+  }, [searchParams]); // Supprimer currentStep des dépendances pour éviter les boucles
 
-  // Pré-remplir le formulaire avec les données existantes
+  // Pré-remplir le formulaire avec les données existantes (une seule fois)
   useEffect(() => {
-    if (profileData && Object.keys(profileData).length > 0) {
-      setFormData(prev => ({
-        ...prev,
-        first_name: profileData.firstName || '',
-        last_name: profileData.lastName || '',
-        email: profileData.email || '',
-        phone: profileData.phone || '',
-        location: profileData.location || '',
-        bio: profileData.bio || '',
-        title: profileData.title || '',
-        profile_picture: profileData.profile_picture || '',
-        banner_picture: profileData.banner_picture || '',
-        skills: profileData.skills || [],
-        experience: profileData.experience || [],
-        education: profileData.education || [],
-        website: profileData.website || '',
-        linkedin: profileData.linkedin || '',
-        github: profileData.github || '',
-        availability: profileData.availability || false
-      }));
+    if (profileData && Object.keys(profileData).length > 0 && !isInitialized) {
+      setFormData(prev => {
+        const newData = {
+          ...prev,
+          first_name: profileData.firstName || '',
+          last_name: profileData.lastName || '',
+          email: profileData.email || '',
+          phone: profileData.phone || '',
+          location: profileData.location || '',
+          bio: profileData.bio || '',
+          title: profileData.title || '',
+          profile_picture: profileData.profile_picture || '',
+          banner_picture: profileData.banner_picture || '',
+          skills: profileData.skills || [],
+          experience: profileData.experience || [],
+          education: profileData.education || [],
+          website: profileData.website || '',
+          linkedin: profileData.linkedin || '',
+          github: profileData.github || '',
+          availability: profileData.availability || false
+        };
+        
+        setIsInitialized(true);
+        return newData;
+      });
     }
-  }, [profileData]);
+  }, [profileData, isInitialized]); // Contrôler l'initialisation
 
   // Charger les compétences existantes si l'utilisateur revient sur l'étape 2
   useEffect(() => {
@@ -91,6 +112,157 @@ function CompleteProfileContent() {
       }));
     }
   }, [currentStep]);
+
+
+  // Fonction pour gérer l'upload de photo
+  const handlePhotoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    console.log('📸 handlePhotoUpload appelé', event.target.files);
+    const file = event.target.files?.[0];
+    if (!file) {
+      console.log('❌ Aucun fichier sélectionné');
+      return;
+    }
+
+    console.log('📁 Fichier sélectionné:', {
+      name: file.name,
+      type: file.type,
+      size: file.size
+    });
+
+    // Vérifier le type de fichier
+    if (!file.type.startsWith('image/')) {
+      console.log('❌ Type de fichier invalide:', file.type);
+      toast({
+        title: "Type de fichier invalide",
+        description: "Veuillez sélectionner une image (JPG, PNG, GIF)",
+        variant: "destructive",
+        duration: 4000,
+      });
+      return;
+    }
+
+    // Vérifier la taille (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      console.log('❌ Fichier trop volumineux:', file.size);
+      toast({
+        title: "Fichier trop volumineux",
+        description: "La taille maximale autorisée est de 5MB",
+        variant: "destructive",
+        duration: 4000,
+      });
+      return;
+    }
+
+    try {
+      console.log('🚀 Début de l\'upload...');
+      toast({
+        title: "Upload en cours...",
+        description: "Votre photo est en cours d'upload",
+        duration: 2000,
+      });
+
+      const result = await uploadFile.mutate({
+        file,
+        fileType: 'photo' as 'pdf' | 'photo'
+      });
+
+      console.log('✅ Upload réussi:', result);
+
+      if (result?.data?.publicUrl) {
+        console.log('🖼️ URL publique:', result.data.publicUrl);
+        
+        // Mettre à jour le contexte global immédiatement
+        setProfilePicture(result.data.publicUrl);
+        setFormData(prev => ({
+          ...prev,
+          profile_picture: result.data.publicUrl
+        }));
+
+        // Mettre à jour le profil dans le hook
+        updateProfile({
+          profile_picture: result.data.publicUrl
+        });
+
+        toast({
+          title: "Photo uploadée !",
+          description: "Votre photo de profil a été mise à jour",
+          variant: "default",
+          duration: 3000,
+        });
+      } else {
+        console.log('⚠️ Pas d\'URL publique dans la réponse');
+      }
+    } catch (error) {
+      console.error('❌ Erreur upload photo:', error);
+      toast({
+        title: "Erreur d'upload",
+        description: "Impossible d'uploader la photo. Veuillez réessayer.",
+        variant: "destructive",
+        duration: 4000,
+      });
+    }
+  };
+
+  // MODIFICATION FRONTEND: Fonction pour supprimer la photo de profil
+  const handleDeleteProfilePicture = async () => {
+    try {
+      const result = await deleteProfilePicture.mutate();
+      
+      // Mettre à jour le contexte pour supprimer la photo
+      setProfilePicture(null);
+      
+      // Mettre à jour le formData local
+      setFormData(prev => ({
+        ...prev,
+        profile_picture: ""
+      }));
+      
+      // Mettre à jour le profil dans le hook
+      updateProfile({
+        profile_picture: ""
+      });
+      
+      // Vérifier le message de réponse
+      const message = result?.data?.message || "Photo supprimée avec succès";
+      
+      toast({
+        title: "Photo supprimée",
+        description: message,
+        variant: "default",
+        duration: 3000,
+      });
+    } catch (error) {
+      console.error('Erreur lors de la suppression de la photo:', error);
+      
+      // Gérer spécifiquement le cas "Aucune photo de profil trouvée"
+      const errorMessage = error instanceof Error ? error.message : 'Erreur inconnue';
+      if (errorMessage.includes('Aucune photo de profil trouvée')) {
+        // Considérer comme un succès si aucune photo n'existe
+        setProfilePicture(null);
+        setFormData(prev => ({
+          ...prev,
+          profile_picture: ""
+        }));
+        updateProfile({
+          profile_picture: ""
+        });
+        toast({
+          title: "Photo supprimée",
+          description: "Aucune photo de profil à supprimer",
+          variant: "default",
+          duration: 3000,
+        });
+      } else {
+        toast({
+          title: "Erreur de suppression",
+          description: "Impossible de supprimer votre photo de profil. Veuillez réessayer.",
+          variant: "destructive",
+          duration: 4000,
+        });
+      }
+    }
+  };
+
   const [formData, setFormData] = useState({
     profile_picture: "",
     banner_picture: "",
@@ -105,16 +277,26 @@ function CompleteProfileContent() {
     availability: true
   });
 
+  // Mettre à jour la photo de profil dans le formulaire
+  useEffect(() => {
+    if (profilePicture && profilePicture !== formData.profile_picture) {
+      setFormData(prev => ({
+        ...prev,
+        profile_picture: profilePicture
+      }));
+    }
+  }, [profilePicture]); // Supprimer formData.profile_picture des dépendances
+
   const [newSkill, setNewSkill] = useState("");
 
-  const handleInputChange = (field: string, value: string | boolean) => {
+  const handleInputChange = useCallback((field: string, value: string | boolean) => {
     setFormData(prev => ({
       ...prev,
       [field]: value
     }));
-  };
+  }, []);
 
-  const addSkill = () => {
+  const addSkill = useCallback(() => {
     if (newSkill.trim() && !formData.skills.includes(newSkill.trim())) {
       setFormData(prev => ({
         ...prev,
@@ -122,7 +304,7 @@ function CompleteProfileContent() {
       }));
       setNewSkill("");
     }
-  };
+  }, [newSkill, formData.skills]);
 
   const removeSkill = (skillToRemove: string) => {
     setFormData(prev => ({
@@ -131,37 +313,54 @@ function CompleteProfileContent() {
     }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  // MODIFICATION FRONTEND: Gestion de la soumission avec sauvegarde backend
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Mettre à jour le profil avec les nouvelles données
-    updateProfile(formData);
+    // Empêcher les soumissions multiples
+    if (isSubmitting) return;
+    setIsSubmitting(true);
     
-    toast({
-      title: "Profil sauvegardé",
-      description: "Vos informations ont été mises à jour avec succès.",
-      duration: 3000,
-    });
-    
-    // Si c'est la dernière étape, rediriger vers le dashboard
-    if (currentStep === steps.length) {
-      setTimeout(() => {
-        window.location.href = '/dashboard';
-      }, 2000);
-    } else {
-      // Passer à l'étape suivante
-      setCurrentStep(currentStep + 1);
+    try {
+      // Mettre à jour le profil avec les nouvelles données (inclut sauvegarde backend)
+      await updateProfile(formData);
+      
+      toast({
+        title: "Profil sauvegardé",
+        description: "Vos informations ont été mises à jour avec succès.",
+        duration: 3000,
+      });
+      
+      // Si c'est la dernière étape, rediriger vers le dashboard
+      if (currentStep === steps.length) {
+        setTimeout(() => {
+          window.location.href = '/dashboard';
+        }, 2000);
+      } else {
+        // Passer à l'étape suivante
+        setCurrentStep(currentStep + 1);
+      }
+    } catch (error) {
+      console.error('❌ Erreur lors de la sauvegarde:', error);
+      toast({
+        title: "Erreur de sauvegarde",
+        description: "Impossible de sauvegarder votre profil. Veuillez réessayer.",
+        variant: "destructive",
+        duration: 4000,
+      });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
-  const steps = [
+  const steps = useMemo(() => [
     { id: 1, title: "Photo & Bio", description: "Ajoutez votre photo et une courte bio" },
     { id: 2, title: "Compétences", description: "Listez vos compétences principales" },
     { id: 3, title: "Expérience", description: "Définissez votre niveau et spécialité" },
     { id: 4, title: "Contact", description: "Ajoutez vos liens et localisation" }
-  ];
+  ], []);
 
-  const isStepValid = (step: number) => {
+  const isStepValid = useCallback((step: number) => {
     switch (step) {
       case 1:
         return formData.bio.length > 0;
@@ -174,9 +373,9 @@ function CompleteProfileContent() {
       default:
         return false;
     }
-  };
+  }, [formData.bio, formData.skills, formData.job_title, formData.experience_level, formData.location]);
 
-  const getCompletionPercentage = () => {
+  const getCompletionPercentage = useMemo(() => {
     const totalFields = 8;
     const completedFields = [
       formData.bio,
@@ -190,7 +389,7 @@ function CompleteProfileContent() {
     ].filter(Boolean).length;
     
     return Math.round((completedFields / totalFields) * 100);
-  };
+  }, [formData.bio, formData.skills, formData.job_title, formData.experience_level, formData.location, formData.portfolio_link, formData.linkedin_link, formData.description]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-muted/30 via-background to-primary/5">
@@ -227,7 +426,7 @@ function CompleteProfileContent() {
           <div className="mb-8">
             <div className="flex items-center justify-between mb-4">
               <Typography variant="h3" className="text-lg font-semibold">
-                Progression : {getCompletionPercentage()}%
+                Progression : {getCompletionPercentage}%
               </Typography>
               <Typography variant="muted" className="text-sm">
                 Étape {currentStep} sur {steps.length}
@@ -304,28 +503,57 @@ function CompleteProfileContent() {
                     {/* Profile Picture */}
                     <div className="text-center">
                       <div className="relative inline-block mb-4">
-                        <div className="h-32 w-32 rounded-full overflow-hidden bg-muted flex items-center justify-center">
-                          {formData.profile_picture ? (
-                            <img 
-                              src={formData.profile_picture} 
-                              alt="Photo de profil"
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            <User className="h-16 w-16 text-slate-400" />
-                          )}
+                        <div className="relative">
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handlePhotoUpload}
+                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                            disabled={uploadFile.loading}
+                          />
+                          <div className="h-32 w-32 rounded-full overflow-hidden bg-muted flex items-center justify-center">
+                            {profilePicture || formData.profile_picture ? (
+                              <img 
+                                src={profilePicture || formData.profile_picture} 
+                                alt="Photo de profil"
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <User className="h-16 w-16 text-slate-400" />
+                            )}
+                          </div>
+                          <Button
+                            type="button"
+                            size="icon"
+                            className="absolute -bottom-2 -right-2 h-10 w-10 rounded-full bg-cyan-500 hover:bg-cyan-600 disabled:opacity-50 z-20"
+                            disabled={uploadFile.loading}
+                          >
+                            {uploadFile.loading ? (
+                              <div className="h-5 w-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                            ) : (
+                              <Camera className="h-5 w-5 text-white" />
+                            )}
+                          </Button>
                         </div>
+                      </div>
+                      <Typography variant="muted" className="text-sm mb-3">
+                        {uploadFile.loading ? "Upload en cours..." : "Cliquez sur l'image pour ajouter une photo"}
+                      </Typography>
+                      
+                      {/* Bouton de suppression de la photo */}
+                      {(profilePicture || formData.profile_picture) && (
                         <Button
                           type="button"
-                          size="icon"
-                          className="absolute -bottom-2 -right-2 h-10 w-10 rounded-full bg-cyan-500 hover:bg-cyan-600"
+                          variant="outline"
+                          size="sm"
+                          onClick={handleDeleteProfilePicture}
+                          disabled={deleteProfilePicture.loading}
+                          className="text-red-600 border-red-200 hover:bg-red-50 hover:border-red-300"
                         >
-                          <Camera className="h-5 w-5 text-white" />
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          {deleteProfilePicture.loading ? "Suppression..." : "Supprimer la photo"}
                         </Button>
-                      </div>
-                      <Typography variant="muted" className="text-sm">
-                        Ajoutez une photo professionnelle
-                      </Typography>
+                      )}
                     </div>
 
                     {/* Bio */}
@@ -532,23 +760,40 @@ function CompleteProfileContent() {
                   </Button>
 
                   {currentStep < steps.length ? (
-                    <Button
-                      type="button"
-                      onClick={() => setCurrentStep(currentStep + 1)}
-                      disabled={!isStepValid(currentStep)}
-                      className="bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700"
-                    >
-                      Suivant
-                    </Button>
-                  ) : (
-                    <Button
-                      type="submit"
-                      className="bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700"
-                    >
-                      <Check className="h-4 w-4 mr-2" />
-                      Terminer et sauvegarder
-                    </Button>
-                  )}
+                  <Button
+                    type="button"
+                    onClick={() => setCurrentStep(currentStep + 1)}
+                    disabled={!isStepValid(currentStep) || isSubmitting}
+                    className="bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                        Sauvegarde...
+                      </>
+                    ) : (
+                      "Suivant"
+                    )}
+                  </Button>
+                ) : (
+                  <Button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                        Sauvegarde...
+                      </>
+                    ) : (
+                      <>
+                        <Check className="h-4 w-4 mr-2" />
+                        Terminer et sauvegarder
+                      </>
+                    )}
+                  </Button>
+                )}
                 </div>
               </form>
             </CardContent>

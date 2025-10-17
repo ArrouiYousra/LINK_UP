@@ -8,7 +8,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Container } from "@/components/layout/container";
 import { Button } from "@/components/ui/button";
@@ -33,6 +33,17 @@ function LoginContent() {
   const { login } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
+
+  // MODIFICATION FRONTEND: Pré-remplir l'email si fourni dans l'URL (après inscription)
+  useEffect(() => {
+    const emailFromUrl = searchParams.get('email');
+    if (emailFromUrl) {
+      setFormData(prev => ({
+        ...prev,
+        email: emailFromUrl
+      }));
+    }
+  }, [searchParams]);
 
   const handleInputChange = (field: string, value: string | boolean) => {
     setFormData(prev => ({
@@ -94,7 +105,13 @@ function LoginContent() {
             <CardHeader>
               <CardTitle>Se connecter</CardTitle>
               <CardDescription>
-                Entrez vos identifiants pour accéder à votre compte
+                {searchParams.get('email') ? (
+                  <>
+                    🎉 Inscription réussie ! Entrez votre mot de passe pour vous connecter.
+                  </>
+                ) : (
+                  "Entrez vos identifiants pour accéder à votre compte"
+                )}
               </CardDescription>
             </CardHeader>
             <CardContent>

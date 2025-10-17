@@ -22,8 +22,12 @@ import { Toaster } from "@/components/ui/toaster";
 import { Eye, EyeOff, Mail, Lock, User, ArrowLeft, Check, Building2 } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
 import { useAuth } from "@/contexts/AuthContext";
-import { CountryDropdown, RegionDropdown } from "react-country-region-selector";
+import { Country, City } from "country-state-city";
 import { ProfessionAutocomplete } from "@/components/ui/profession-autocomplete";
+import PhoneInput from "react-phone-input-2";
+import "react-phone-input-2/lib/style.css";
+import "../../phone-input.css";
+import classNames from "classnames";
 
 export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
@@ -38,28 +42,60 @@ export default function RegisterPage() {
     firstname: "",
     lastname: "",
     email: "",
-    phone: "",
+    phone: "33", // Code pays France par défaut
     password: "",
     confirmPassword: "",
     profession: "",
     city: "",
-    country: "France", // Seul le pays par défaut est acceptable
-    region: "",
+    country: "FR", // Code ISO pour France
     acceptTerms: false
   };
   
   const [formData, setFormData] = useState(initialFormData);
+  const [citySuggestions, setCitySuggestions] = useState<string[]>([]);
+  const [showCitySuggestions, setShowCitySuggestions] = useState(false);
 
   const handleInputChange = (field: string, value: string | boolean) => {
     setFormData(prev => ({
       ...prev,
       [field]: value
     }));
+
+    // Gérer l'autocomplétion des villes
+    if (field === "city" && typeof value === "string") {
+      if (value.length >= 2 && formData.country) {
+        const cities = City.getCitiesOfCountry(formData.country);
+        const filteredCities = cities
+          .filter(city => city.name.toLowerCase().includes(value.toLowerCase()))
+          .map(city => city.name)
+          .slice(0, 8); // Limiter à 8 suggestions
+        setCitySuggestions(filteredCities);
+        setShowCitySuggestions(filteredCities.length > 0);
+      } else {
+        setCitySuggestions([]);
+        setShowCitySuggestions(false);
+      }
+    }
+
+    // Reset des suggestions de ville quand le pays change
+    if (field === "country") {
+      setCitySuggestions([]);
+      setShowCitySuggestions(false);
+    }
+  };
+
+  // Fonction pour sélectionner une ville depuis les suggestions
+  const selectCity = (cityName: string) => {
+    setFormData(prev => ({ ...prev, city: cityName }));
+    setShowCitySuggestions(false);
+    setCitySuggestions([]);
   };
 
   // Fonction pour réinitialiser le formulaire
   const resetForm = () => {
     setFormData(initialFormData);
+    setCitySuggestions([]);
+    setShowCitySuggestions(false);
   };
 
   // Réinitialiser le formulaire au montage du composant
@@ -93,6 +129,9 @@ export default function RegisterPage() {
     setIsLoading(true);
 
     try {
+      // Récupérer le nom du pays
+      const selectedCountry = Country.getCountryByCode(formData.country);
+      
       const response = await apiClient.signupUser({
         firstname: formData.firstname,
         lastname: formData.lastname,
@@ -100,37 +139,23 @@ export default function RegisterPage() {
         phone: formData.phone,
         password: formData.password,
         bio_pro: formData.profession,
-        city: formData.region || formData.city,
-        country: formData.country,
+        city: formData.city,
+        country: selectedCountry?.name || formData.country,
       });
 
       if (response.success) {
         toast({
           title: "Inscription réussie !",
-          description: `Bienvenue ${formData.firstname} ! Connexion automatique en cours...`,
+          description: `Bienvenue ${formData.firstname} ! Redirection vers la page de connexion...`,
           variant: "default",
           duration: 3000,
         });
         
-        // Connecter automatiquement l'utilisateur
-        const loginSuccess = await login(formData.email, formData.password);
-        
-        if (loginSuccess) {
-          // Rediriger vers le dashboard
-          setTimeout(() => {
-            router.push('/dashboard');
-          }, 1500);
-        } else {
-          // Si la connexion automatique échoue, rediriger vers la page de connexion
-          toast({
-            title: "Inscription réussie",
-            description: "Veuillez vous connecter avec vos identifiants.",
-            variant: "default",
-          });
-          setTimeout(() => {
-            router.push('/login');
-          }, 2000);
-        }
+        // MODIFICATION FRONTEND: Redirection directe vers login au lieu de connexion automatique
+        // Cela évite les problèmes de timing avec le token JWT
+        setTimeout(() => {
+          router.push('/login?email=' + encodeURIComponent(formData.email));
+        }, 2000);
       } else {
         // Gestion spécifique des erreurs
         let errorTitle = "Erreur d'inscription";
@@ -269,18 +294,21 @@ export default function RegisterPage() {
                     <label htmlFor="phone" className="text-sm font-medium text-foreground">
                       Téléphone *
                     </label>
-                    <div className="relative">
-                      <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-                      <Input
-                        id="phone"
-                        type="tel"
-                        placeholder="0612345678"
-                        value={formData.phone}
-                        onChange={(e) => handleInputChange("phone", e.target.value)}
-                        className="pl-10"
-                        required
-                      />
-                    </div>
+                    <PhoneInput
+                      country="fr"
+                      value={formData.phone}
+                      onChange={(value) => handleInputChange("phone", value)}
+                      placeholder="Entrez votre numéro"
+                      containerClass="phone-input-wrapper"
+                      inputClass="custom-phone-input"
+                      buttonClass="custom-flag-dropdown"
+                      dropdownClass="custom-country-list"
+                      searchClass="custom-search-box"
+                      enableSearch={true}
+                      disableSearchIcon={false}
+                      searchPlaceholder="Rechercher un pays..."
+                      preferredCountries={['fr', 'be', 'ch', 'ca', 'us', 'gb']}
+                    />
                   </div>
                 </div>
 
@@ -288,7 +316,7 @@ export default function RegisterPage() {
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <label htmlFor="profession" className="text-sm font-medium text-foreground">
-                      Profession
+                      Intitulé de poste
                     </label>
                     <ProfessionAutocomplete
                       value={formData.profession}
@@ -297,49 +325,69 @@ export default function RegisterPage() {
                     />
                   </div>
                   
-                  {/* Localisation avec sélecteur pays/région */}
+                  {/* Localisation simplifiée : Pays et Ville seulement */}
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-foreground">
                       Localisation
                     </label>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <label htmlFor="country" className="text-xs text-muted-foreground">
                           Pays
                         </label>
-                        <CountryDropdown
+                        <select
+                          id="country"
                           value={formData.country}
-                          onChange={(country) => handleInputChange("country", country)}
-                          defaultOptionLabel="Sélectionner un pays"
+                          onChange={(e) => handleInputChange("country", e.target.value)}
                           className="w-full px-3 py-2 border border-input bg-background rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <label htmlFor="region" className="text-xs text-muted-foreground">
-                          Région
-                        </label>
-                        <RegionDropdown
-                          country={formData.country}
-                          value={formData.region}
-                          onChange={(region) => handleInputChange("region", region)}
-                          defaultOptionLabel="Sélectionner une région"
-                          className="w-full px-3 py-2 border border-input bg-background rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
-                        />
+                        >
+                          <option value="">Sélectionner un pays</option>
+                          {Country.getAllCountries().map((country) => (
+                            <option key={country.isoCode} value={country.isoCode}>
+                              {country.name}
+                            </option>
+                          ))}
+                        </select>
                       </div>
                       <div className="space-y-2">
                         <label htmlFor="city" className="text-xs text-muted-foreground">
-                          Ville (optionnel)
+                          Ville
                         </label>
                         <div className="relative">
                           <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
                           <Input
                             id="city"
                             type="text"
-                            placeholder="Ville spécifique..."
+                            placeholder="Ex: Paris, Lyon, Marseille..."
                             value={formData.city}
                             onChange={(e) => handleInputChange("city", e.target.value)}
+                            onFocus={() => {
+                              if (citySuggestions.length > 0) {
+                                setShowCitySuggestions(true);
+                              }
+                            }}
+                            onBlur={() => {
+                              // Délai pour permettre le clic sur les suggestions
+                              setTimeout(() => setShowCitySuggestions(false), 200);
+                            }}
                             className="pl-10"
                           />
+                          
+                          {/* Suggestions de villes */}
+                          {showCitySuggestions && citySuggestions.length > 0 && (
+                            <div className="absolute z-10 w-full mt-1 bg-background border border-input rounded-md shadow-lg max-h-48 overflow-y-auto">
+                              {citySuggestions.map((city, index) => (
+                                <button
+                                  key={index}
+                                  type="button"
+                                  onClick={() => selectCity(city)}
+                                  className="w-full px-3 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-none"
+                                >
+                                  {city}
+                                </button>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>

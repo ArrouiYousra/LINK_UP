@@ -1,0 +1,268 @@
+"use client";
+
+import React, { useState } from "react";
+import { motion } from "framer-motion";
+import Link from "next/link";
+import { Container } from "@/components/layout/container";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Typography } from "@/components/ui/typography";
+import { useToast } from "@/hooks/use-toast";
+import { Toaster } from "@/components/ui/toaster";
+import { 
+  Mail, 
+  ArrowLeft, 
+  CheckCircle, 
+  AlertCircle,
+  Loader2
+} from "lucide-react";
+
+export default function ForgotPasswordPage() {
+  const [email, setEmail] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [isEmailSent, setIsEmailSent] = useState(false);
+  const [error, setError] = useState("");
+  const { toast } = useToast();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setIsLoading(true);
+
+    try {
+      // TODO: Implémenter l'appel API pour la réinitialisation de mot de passe
+      // const response = await apiClient.forgotPassword(email);
+      
+      // Simulation pour l'instant
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      setIsEmailSent(true);
+      toast({
+        title: "Email envoyé !",
+        description: "Vérifiez votre boîte de réception pour les instructions de réinitialisation.",
+        variant: "default",
+      });
+    } catch (error) {
+      setError("Une erreur est survenue. Veuillez réessayer.");
+      toast({
+        title: "Erreur",
+        description: "Impossible d'envoyer l'email de réinitialisation.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleResendEmail = async () => {
+    setError("");
+    setIsLoading(true);
+
+    try {
+      // TODO: Implémenter le renvoi d'email
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      
+      toast({
+        title: "Email renvoyé !",
+        description: "Un nouvel email de réinitialisation a été envoyé.",
+        variant: "default",
+      });
+    } catch (error) {
+      setError("Impossible de renvoyer l'email.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (isEmailSent) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 flex items-center justify-center p-4">
+        <Container className="max-w-md">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+          >
+            <Card className="backdrop-blur-sm border-0 shadow-xl">
+              <CardHeader className="text-center space-y-4">
+                <motion.div
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
+                  className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center"
+                >
+                  <CheckCircle className="h-8 w-8 text-green-600" />
+                </motion.div>
+                <div>
+                  <CardTitle className="text-2xl font-bold text-gray-900">
+                    Email envoyé !
+                  </CardTitle>
+                  <CardDescription className="text-gray-600 mt-2">
+                    Nous avons envoyé un lien de réinitialisation à
+                  </CardDescription>
+                  <Typography variant="small" className="font-medium text-blue-600 mt-1">
+                    {email}
+                  </Typography>
+                </div>
+              </CardHeader>
+              
+              <CardContent className="space-y-6">
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                  <div className="flex items-start space-x-3">
+                    <Mail className="h-5 w-5 text-blue-600 mt-0.5" />
+                    <div className="space-y-2">
+                      <Typography variant="small" className="font-medium text-blue-900">
+                        Prochaines étapes :
+                      </Typography>
+                      <ul className="text-sm text-blue-800 space-y-1">
+                        <li>• Vérifiez votre boîte de réception</li>
+                        <li>• Cliquez sur le lien de réinitialisation</li>
+                        <li>• Créez un nouveau mot de passe</li>
+                        <li>• Connectez-vous avec vos nouveaux identifiants</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <Button
+                    onClick={handleResendEmail}
+                    disabled={isLoading}
+                    variant="outline"
+                    className="w-full"
+                  >
+                    {isLoading ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Renvoi en cours...
+                      </>
+                    ) : (
+                      <>
+                        <Mail className="h-4 w-4 mr-2" />
+                        Renvoyer l'email
+                      </>
+                    )}
+                  </Button>
+                  
+                  <Button
+                    onClick={() => {
+                      setIsEmailSent(false);
+                      setEmail("");
+                    }}
+                    variant="ghost"
+                    className="w-full"
+                  >
+                    Utiliser une autre adresse email
+                  </Button>
+                </div>
+
+                <div className="text-center">
+                  <Link href="/login" className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900 transition-colors">
+                    <ArrowLeft className="h-4 w-4 mr-1" />
+                    Retour à la connexion
+                  </Link>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        </Container>
+        <Toaster />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 flex items-center justify-center p-4">
+      <Container className="max-w-md">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+        >
+          <Card className="backdrop-blur-sm border-0 shadow-xl">
+            <CardHeader className="text-center space-y-4">
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
+                className="mx-auto w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center"
+              >
+                <Mail className="h-8 w-8 text-blue-600" />
+              </motion.div>
+              <div>
+                <CardTitle className="text-2xl font-bold text-gray-900">
+                  Mot de passe oublié ?
+                </CardTitle>
+                <CardDescription className="text-gray-600 mt-2">
+                  Pas de problème ! Entrez votre adresse email et nous vous enverrons un lien pour réinitialiser votre mot de passe.
+                </CardDescription>
+              </div>
+            </CardHeader>
+            
+            <CardContent>
+              <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="space-y-2">
+                  <label htmlFor="email" className="text-sm font-medium text-gray-700">
+                    Adresse email
+                  </label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <Input
+                      id="email"
+                      type="email"
+                      placeholder="votre@email.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="pl-10"
+                      required
+                      autoComplete="email"
+                      autoFocus
+                    />
+                  </div>
+                </div>
+
+                {error && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="flex items-center space-x-2 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg p-3"
+                  >
+                    <AlertCircle className="h-4 w-4" />
+                    <span>{error}</span>
+                  </motion.div>
+                )}
+
+                <Button
+                  type="submit"
+                  disabled={isLoading || !email}
+                  className="w-full"
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Envoi en cours...
+                    </>
+                  ) : (
+                    <>
+                      <Mail className="h-4 w-4 mr-2" />
+                      Envoyer le lien de réinitialisation
+                    </>
+                  )}
+                </Button>
+              </form>
+
+              <div className="mt-6 text-center">
+                <Link href="/login" className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900 transition-colors">
+                  <ArrowLeft className="h-4 w-4 mr-1" />
+                  Retour à la connexion
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+      </Container>
+      <Toaster />
+    </div>
+  );
+}

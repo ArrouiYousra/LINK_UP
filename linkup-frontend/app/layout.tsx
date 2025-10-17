@@ -13,6 +13,7 @@ import { Footer } from "@/components/layout/footer";
 import { ThemeProvider } from "@/components/layout/theme-provider";
 import { Toaster } from "@/components/ui/toaster";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { ProfilePictureProvider } from "@/contexts/ProfilePictureContext";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -83,14 +84,16 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <AuthProvider>
-            <div className="relative flex min-h-screen flex-col">
-              <Header />
-              <main className="flex-1 pt-16">
-                {children}
-              </main>
-              <Footer />
-            </div>
-            <Toaster />
+            <ProfilePictureProvider>
+              <div className="relative flex min-h-screen flex-col">
+                <Header />
+                <main className="flex-1 pt-16">
+                  {children}
+                </main>
+                <Footer />
+              </div>
+              <Toaster />
+            </ProfilePictureProvider>
           </AuthProvider>
         </ThemeProvider>
       </body>

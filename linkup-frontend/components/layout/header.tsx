@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Container } from "@/components/layout/container";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
+import { useProfilePictureContext } from "@/contexts/ProfilePictureContext";
 import type { NavItem } from "@/types";
 
 interface HeaderProps {
@@ -39,6 +40,7 @@ const Header: React.FC<HeaderProps> = ({
   const pathname = usePathname();
   const { theme, setTheme } = useTheme();
   const { user, isAuthenticated, logout } = useAuth();
+  const { profilePicture } = useProfilePictureContext();
 
   // Éviter l'erreur d'hydratation
   React.useEffect(() => {
@@ -182,9 +184,9 @@ const Header: React.FC<HeaderProps> = ({
                       className="h-9 px-3 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2"
                       onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
                     >
-                      {user.profile_picture ? (
+                      {profilePicture ? (
                         <img
-                          src={user.profile_picture}
+                          src={profilePicture}
                           alt={`${user.firstname} ${user.lastname}`}
                           className="h-6 w-6 rounded-full object-cover"
                         />
@@ -207,9 +209,9 @@ const Header: React.FC<HeaderProps> = ({
                         {/* En-tête du profil */}
                         <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-700">
                           <div className="flex items-center gap-3">
-                            {user.profile_picture ? (
+                            {profilePicture ? (
                               <img
-                                src={user.profile_picture}
+                                src={profilePicture}
                                 alt={`${user.firstname} ${user.lastname}`}
                                 className="h-10 w-10 rounded-full object-cover"
                               />
