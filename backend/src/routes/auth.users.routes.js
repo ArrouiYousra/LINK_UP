@@ -15,7 +15,9 @@ function isValidEmail(email) {
  * Body: { email, password, name }
  */
 router.post("/signup", async (req, res) => {
-	const { email, password, firstname, lastname, role, phone } = req.body || {};
+	const { email, password, firstname, lastname, role, phone, bio_pro, city, country } = req.body || {};
+	
+	console.log("[POST /auth/users/signup] Données reçues:", { email, firstname, lastname, phone, bio_pro, city, country });
 
 	try {
 		// validations
@@ -40,10 +42,14 @@ router.post("/signup", async (req, res) => {
 			lastname,
 			role: role || "user",
 			phone,
+			bio_pro,
+			city,
+			country,
 		});
 
 		// Retour: ne jamais renvoyer le hash du mot de passe
 		return res.status(201).json({
+			token,
 			id_user: user.id_user,
 			email: user.email,
 			firstname: user.firstname,

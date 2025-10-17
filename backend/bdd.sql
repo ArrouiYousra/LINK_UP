@@ -15,7 +15,15 @@ CREATE TABLE user_ (
     connexion_index INT,
     profile_views INT,
     applies_index INT,
-    private_visibility BOOLEAN NOT NULL
+    private_visibility BOOLEAN NOT NULL,
+    -- NOUVELLES COLONNES AJOUTÉES
+    description TEXT,                    -- Description détaillée
+    skills TEXT[],                       -- Compétences (array)
+    job_title VARCHAR(100),              -- Titre du poste
+    experience_level VARCHAR(20),        -- Niveau d'expérience
+    availability BOOLEAN DEFAULT false,  -- Disponibilité
+    portfolio_link VARCHAR(255),         -- Lien portfolio
+    linkedin_link VARCHAR(255)           -- Lien LinkedIn
 );
 
 -- TABLE ENTREPRISE
@@ -34,7 +42,9 @@ CREATE TABLE company (
     recruiter_lastname VARCHAR(50),
     city VARCHAR(50),
     zip_code VARCHAR(50),
-    country VARCHAR(50)
+    country VARCHAR(50),
+    -- NOUVELLE COLONNE AJOUTÉE
+    logo VARCHAR(255)                    -- Logo entreprise
 );
 
 -- TABLE OFFRES D'EMPLOI
@@ -81,6 +91,10 @@ CREATE TABLE apply (
     id_job_offer INT NOT NULL REFERENCES job_offer (id_job_offer) ON DELETE CASCADE,
     application_date TIMESTAMP NOT NULL DEFAULT NOW(),
     status VARCHAR(50) NOT NULL,
+    -- NOUVELLES COLONNES AJOUTÉES
+    notes TEXT,                           -- Notes candidature
+    interview_date TIMESTAMP,             -- Date d'entretien
+    is_archived BOOLEAN DEFAULT FALSE,    -- Candidature archivée
     PRIMARY KEY (id_user, id_job_offer)
 );
 
@@ -91,3 +105,24 @@ CREATE TABLE save (
     saved_at TIMESTAMP DEFAULT NOW(),
     PRIMARY KEY (id_user, id_job_offer)
 );
+
+-- ========================================
+-- MODIFICATIONS AJOUTÉES EN BASE DE DONNÉES
+-- ========================================
+
+-- Colonnes ajoutées à la table user_ :
+-- - description TEXT                    -- Description détaillée
+-- - skills TEXT[]                       -- Compétences (array)
+-- - job_title VARCHAR(100)              -- Titre du poste
+-- - experience_level VARCHAR(20)        -- Niveau d'expérience
+-- - availability BOOLEAN DEFAULT false  -- Disponibilité
+-- - portfolio_link VARCHAR(255)         -- Lien portfolio
+-- - linkedin_link VARCHAR(255)          -- Lien LinkedIn
+
+-- Colonnes ajoutées à la table company :
+-- - logo VARCHAR(255)                   -- Logo entreprise
+
+-- Colonnes ajoutées à la table apply :
+-- - notes TEXT                          -- Notes candidature
+-- - interview_date TIMESTAMP            -- Date d'entretien
+-- - is_archived BOOLEAN DEFAULT FALSE   -- Candidature archivée

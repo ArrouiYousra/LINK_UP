@@ -30,17 +30,26 @@ async function findById(id) {
 }
 
 // Create user
-async function createUser({ email, password_hash, firstname, lastname, role = "user", phone }) {
+async function createUser({ email, password_hash, firstname, lastname, role = "user", phone, bio_pro, city, country }) {
+	console.log("[createUser] Données reçues:", { email, firstname, lastname, phone, bio_pro, city, country });
+	
+	const insertData = {
+		firstname: firstname || "",
+		lastname: lastname || "",
+		email: email.trim().toLowerCase(),
+		password: password_hash,
+		role: role,
+		phone: phone || "",
+		bio_pro: bio_pro || null,
+		city: city || null,
+		country: country || null
+	};
+	
+	console.log("[createUser] Données à insérer:", insertData);
+	
 	const { data, error } = await supabase
 		.from("user_")
-		.insert({
-			firstname: firstname || "",
-			lastname: lastname || "",
-			email: email.trim().toLowerCase(),
-			password: password_hash,
-			role: role,
-			phone: phone || ""
-		})
+		.insert(insertData)
 		.select()
 		.single();
 
@@ -114,7 +123,24 @@ async function getAllUsers() {
 // Update user
 async function updateUser(id, updateData) {
 	try {
-		const allowedFields = ["firstname", "lastname", "phone"];
+		// MODIFICATION FRONTEND: Ajout de nouveaux champs pour la page settings ET profile/complete
+		// Permet de mettre à jour tous les champs du profil utilisateur
+		const allowedFields = [
+			"firstname", 
+			"lastname", 
+			"phone",
+			"bio_pro",          // ← Bio professionnelle (settings)
+			"website",          // ← Site web personnel (settings)
+			"city",             // ← Ville (settings)
+			"country",          // ← Pays (settings)
+			"description",      // ← NOUVEAU: Description détaillée (profile/complete)
+			"skills",           // ← NOUVEAU: Compétences array (profile/complete)
+			"job_title",        // ← NOUVEAU: Titre du poste (profile/complete)
+			"experience_level", // ← NOUVEAU: Niveau d'expérience (profile/complete)
+			"availability",     // ← NOUVEAU: Disponibilité (profile/complete)
+			"portfolio_link",   // ← NOUVEAU: Lien portfolio (profile/complete)
+			"linkedin_link"     // ← NOUVEAU: Lien LinkedIn (profile/complete)
+		];
 		const updateFields = {};
 
 		Object.keys(updateData).forEach((key) => {
