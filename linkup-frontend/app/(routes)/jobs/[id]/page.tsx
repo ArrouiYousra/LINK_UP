@@ -15,6 +15,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Typography } from "@/components/ui/typography";
 import { useToast } from "@/hooks/use-toast";
+import { useJobsInteractions } from "@/hooks/use-jobs-interactions";
+import { useJob } from "@/hooks/use-api";
+import { Job } from "@/types/jobs";
 import { 
   ArrowLeft,
   MapPin, 
@@ -27,191 +30,86 @@ import {
   Users,
   DollarSign,
   ExternalLink,
-  Check,
   X,
-  Calendar,
-  Briefcase,
-  GraduationCap
+  RefreshCw,
+  Search
 } from "lucide-react";
 
 export default function JobDetailPage() {
   const params = useParams();
   const router = useRouter();
   const { toast } = useToast();
-  const [job, setJob] = useState<any>(null);
-  const [isFavorite, setIsFavorite] = useState(false);
-  const [isSaved, setIsSaved] = useState(false);
   const [showApplicationModal, setShowApplicationModal] = useState(false);
+  
+  // Utiliser le hook centralisé pour les interactions
+  const { state: interactionsState, actions: interactionsActions } = useJobsInteractions();
 
-  // Données statiques pour les emplois (même que dans la page jobs)
-  const jobs = [
-    {
-      id: 1,
-      title: "Développeur Frontend React",
-      company: "TechCorp",
-      companyId: 1,
-      location: "Paris, France",
-      type: "CDI",
-      remote: true,
-      salary: { min: 45000, max: 65000, currency: "EUR" },
-      postedAt: "Il y a 2 jours",
-      description: "Nous recherchons un développeur Frontend passionné pour rejoindre notre équipe de développement. Vous travaillerez sur des projets innovants utilisant React, TypeScript et les dernières technologies web.",
-      fullDescription: `Nous recherchons un développeur Frontend passionné pour rejoindre notre équipe de développement. Vous travaillerez sur des projets innovants utilisant React, TypeScript et les dernières technologies web.
+  // Récupérer le job depuis l'API
+  const jobId = parseInt(params.id as string);
+  const { data: jobResponse, loading, error } = useJob(isNaN(jobId) ? null : jobId);
+  
+  // Transformer les données API vers le format frontend
+  const job: Job | null = jobResponse?.success && jobResponse.data ? {
+    id: jobResponse.data.id_job_offer || jobResponse.data.id,
+    title: jobResponse.data.title || "Titre non disponible",
+    company: jobResponse.data.company || "Entreprise non disponible",
+    companyId: jobResponse.data.id_company || jobResponse.data.companyId || 1,
+    location: jobResponse.data.location || "Localisation non disponible",
+    type: jobResponse.data.contract_type || "Type non spécifié",
+    remote: jobResponse.data.remote === "true" || jobResponse.data.remote === true,
+    salary: jobResponse.data.salary_min && jobResponse.data.salary_max ? {
+      min: jobResponse.data.salary_min,
+      max: jobResponse.data.salary_max,
+      currency: "EUR"
+    } : undefined,
+    postedAt: jobResponse.data.published_at ? 
+      new Date(jobResponse.data.published_at).toLocaleDateString('fr-FR') : 
+      "Date non disponible",
+    description: jobResponse.data.description || "Description non disponible",
+    requirements: jobResponse.data.requirements ? 
+      (Array.isArray(jobResponse.data.requirements) ? jobResponse.data.requirements : 
+       JSON.parse(jobResponse.data.requirements)) : [],
+    benefits: jobResponse.data.benefits ? 
+      (Array.isArray(jobResponse.data.benefits) ? jobResponse.data.benefits : 
+       JSON.parse(jobResponse.data.benefits)) : [],
+    companyLogo: jobResponse.data.company_logo || "/api/placeholder/60/60",
+    experience: jobResponse.data.experience || "Non spécifié",
+    education: jobResponse.data.education || "Non spécifié"
+  } : (error ? {
+    // Fallback avec données mock en cas d'erreur API
+    id: jobId,
+    title: "Développeur Frontend React",
+    company: "TechCorp",
+    companyId: 1,
+    location: "Paris, France",
+    type: "CDI",
+    remote: true,
+    salary: { min: 45000, max: 65000, currency: "EUR" },
+    postedAt: "Il y a 2 jours",
+    description: "Nous recherchons un développeur Frontend passionné...",
+    requirements: ["React", "TypeScript", "CSS3", "3+ ans d'expérience"],
+    benefits: ["Télétravail", "Mutuelle", "Tickets restaurant", "Formation"],
+    companyLogo: "/api/placeholder/60/60",
+    experience: "3-5 ans",
+    education: "Bac+3 minimum"
+  } : null);
 
-## Responsabilités :
-- Développer des interfaces utilisateur modernes et responsives
-- Collaborer avec les designers et les développeurs backend
-- Optimiser les performances et l'expérience utilisateur
-- Participer aux revues de code et aux discussions techniques
-- Maintenir et améliorer le code existant
+  // L'API est maintenant gérée par le hook useJob
 
-## Environnement de travail :
-- Équipe dynamique et collaborative
-- Projets variés et techniquement stimulants
-- Possibilité de télétravail
-- Formation continue et évolution de carrière`,
-      requirements: ["React", "TypeScript", "CSS3", "3+ ans d'expérience"],
-      benefits: ["Télétravail", "Mutuelle", "Tickets restaurant", "Formation"],
-      companyLogo: "/api/placeholder/60/60",
-      companySize: "50-200 employés",
-      companyRating: 4.5,
-      experience: "3-5 ans",
-      education: "Bac+3 minimum"
-    },
-    {
-      id: 2,
-      title: "Product Manager",
-      company: "StartupX",
-      companyId: 2,
-      location: "Lyon, France",
-      type: "CDI",
-      remote: false,
-      salary: { min: 55000, max: 75000, currency: "EUR" },
-      postedAt: "Il y a 1 jour",
-      description: "Rejoignez notre équipe en tant que Product Manager pour piloter le développement de nos produits innovants...",
-      fullDescription: `Rejoignez notre équipe en tant que Product Manager pour piloter le développement de nos produits innovants.
-
-## Responsabilités :
-- Définir la roadmap produit
-- Collaborer avec les équipes techniques et commerciales
-- Analyser les besoins utilisateurs
-- Prioriser les fonctionnalités
-- Suivre les KPIs et métriques`,
-      requirements: ["Product Management", "Agile", "Analytics", "5+ ans d'expérience"],
-      benefits: ["Équity", "Mutuelle", "Transport", "Formation"],
-      companyLogo: "/api/placeholder/60/60",
-      companySize: "10-50 employés",
-      companyRating: 4.6,
-      experience: "5+ ans",
-      education: "Bac+5"
-    }
-  ];
-
-  useEffect(() => {
+  // Utiliser les actions centralisées du hook useJobsInteractions
+  const handleToggleFavorite = () => {
     const jobId = parseInt(params.id as string);
-    const foundJob = jobs.find(j => j.id === jobId);
-    if (foundJob) {
-      setJob(foundJob);
-    } else {
-      router.push('/jobs');
-    }
-
-    // Charger l'état des favoris et sauvegardes
-    const savedFavorites = localStorage.getItem('favoriteJobs');
-    const savedBookmarks = localStorage.getItem('savedJobs');
-    
-    if (savedFavorites) {
-      const favorites = JSON.parse(savedFavorites);
-      setIsFavorite(favorites.includes(jobId));
-    }
-    if (savedBookmarks) {
-      const bookmarks = JSON.parse(savedBookmarks);
-      setIsSaved(bookmarks.includes(jobId));
-    }
-  }, [params.id, router]);
-
-  const toggleFavorite = () => {
-    const jobId = parseInt(params.id as string);
-    const savedFavorites = localStorage.getItem('favoriteJobs');
-    let favorites = savedFavorites ? JSON.parse(savedFavorites) : [];
-    
-    if (isFavorite) {
-      favorites = favorites.filter((id: number) => id !== jobId);
-      toast({
-        title: "Favori supprimé",
-        description: "Cette offre a été retirée de vos favoris",
-        variant: "default"
-      });
-    } else {
-      favorites.push(jobId);
-      toast({
-        title: "Ajouté aux favoris",
-        description: "Cette offre a été ajoutée à vos favoris",
-        variant: "default"
-      });
-    }
-    
-    setIsFavorite(!isFavorite);
-    localStorage.setItem('favoriteJobs', JSON.stringify(favorites));
+    interactionsActions.toggleFavorite(jobId);
   };
 
-  const toggleBookmark = () => {
+  const handleToggleBookmark = () => {
     const jobId = parseInt(params.id as string);
-    const savedBookmarks = localStorage.getItem('savedJobs');
-    let bookmarks = savedBookmarks ? JSON.parse(savedBookmarks) : [];
-    
-    if (isSaved) {
-      bookmarks = bookmarks.filter((id: number) => id !== jobId);
-      toast({
-        title: "Sauvegarde supprimée",
-        description: "Cette offre a été retirée de vos sauvegardes",
-        variant: "default"
-      });
-    } else {
-      bookmarks.push(jobId);
-      toast({
-        title: "Offre sauvegardée",
-        description: "Cette offre a été sauvegardée pour plus tard",
-        variant: "default"
-      });
-    }
-    
-    setIsSaved(!isSaved);
-    localStorage.setItem('savedJobs', JSON.stringify(bookmarks));
+    interactionsActions.toggleBookmark(jobId);
   };
 
-  const shareJob = async () => {
+  const handleShareJob = async () => {
     if (!job) return;
-    
-    const shareData = {
-      title: `${job.title} chez ${job.company}`,
-      text: `Découvrez cette offre d'emploi : ${job.title} chez ${job.company} - ${job.location}`,
-      url: window.location.href
-    };
-
-    try {
-      if (navigator.share && navigator.canShare(shareData)) {
-        await navigator.share(shareData);
-        toast({
-          title: "Offre partagée",
-          description: "L'offre a été partagée avec succès",
-          variant: "default"
-        });
-      } else {
-        await navigator.clipboard.writeText(`${shareData.title}\n${shareData.text}\n${shareData.url}`);
-        toast({
-          title: "Lien copié",
-          description: "Le lien de l'offre a été copié dans le presse-papiers",
-          variant: "default"
-        });
-      }
-    } catch (error) {
-      toast({
-        title: "Erreur",
-        description: "Impossible de partager cette offre",
-        variant: "destructive"
-      });
-    }
+    await interactionsActions.shareJob(job);
   };
 
   const applyToJob = () => {
@@ -231,6 +129,91 @@ export default function JobDetailPage() {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Typography variant="h2">Chargement...</Typography>
+      </div>
+    );
+  }
+
+  // États de chargement et d'erreur
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-muted/30 via-background to-primary/5">
+        <Container>
+          <div className="py-8">
+            <div className="flex items-center justify-center min-h-[400px]">
+              <div className="text-center">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-600 mx-auto mb-4"></div>
+                <Typography variant="h4" className="text-xl font-semibold mb-2">
+                  Chargement de l'offre...
+                </Typography>
+                <Typography variant="muted">
+                  Veuillez patienter pendant que nous récupérons les détails de l'offre.
+                </Typography>
+              </div>
+            </div>
+          </div>
+        </Container>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-muted/30 via-background to-primary/5">
+        <Container>
+          <div className="py-8">
+            <div className="flex items-center justify-center min-h-[400px]">
+              <div className="text-center">
+                <div className="h-16 w-16 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
+                  <X className="h-8 w-8 text-red-600" />
+                </div>
+                <Typography variant="h4" className="text-xl font-semibold mb-2 text-red-600">
+                  Erreur de chargement
+                </Typography>
+                <Typography variant="muted" className="mb-6">
+                  {error}
+                </Typography>
+                <div className="flex gap-3 justify-center">
+                  <Button onClick={() => window.location.reload()} variant="outline">
+                    <RefreshCw className="h-4 w-4 mr-2" />
+                    Réessayer
+                  </Button>
+                  <Button onClick={() => router.push('/jobs')} variant="default">
+                    <ArrowLeft className="h-4 w-4 mr-2" />
+                    Retour aux offres
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </Container>
+      </div>
+    );
+  }
+
+  if (!job) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-muted/30 via-background to-primary/5">
+        <Container>
+          <div className="py-8">
+            <div className="flex items-center justify-center min-h-[400px]">
+              <div className="text-center">
+                <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
+                  <Search className="h-8 w-8 text-muted-foreground" />
+                </div>
+                <Typography variant="h4" className="text-xl font-semibold mb-2">
+                  Offre non trouvée
+                </Typography>
+                <Typography variant="muted" className="mb-6">
+                  Cette offre d'emploi n'existe pas ou a été supprimée.
+                </Typography>
+                <Button onClick={() => router.push('/jobs')} variant="default">
+                  <ArrowLeft className="h-4 w-4 mr-2" />
+                  Retour aux offres
+                </Button>
+              </div>
+            </div>
+          </div>
+        </Container>
       </div>
     );
   }
@@ -303,23 +286,23 @@ export default function JobDetailPage() {
                       <Button 
                         variant="ghost" 
                         size="icon"
-                        onClick={toggleFavorite}
-                        className={isFavorite ? "text-red-500 hover:text-red-600" : "hover:text-red-500"}
+                        onClick={handleToggleFavorite}
+                        className={interactionsActions.isFavorite(job.id) ? "text-red-500 hover:text-red-600" : "hover:text-red-500"}
                       >
-                        <Heart className={`h-5 w-5 ${isFavorite ? "fill-current" : ""}`} />
+                        <Heart className={`h-5 w-5 ${interactionsActions.isFavorite(job.id) ? "fill-current" : ""}`} />
                       </Button>
                       <Button 
                         variant="ghost" 
                         size="icon"
-                        onClick={toggleBookmark}
-                        className={isSaved ? "text-blue-500 hover:text-blue-600" : "hover:text-blue-500"}
+                        onClick={handleToggleBookmark}
+                        className={interactionsActions.isSaved(job.id) ? "text-blue-500 hover:text-blue-600" : "hover:text-blue-500"}
                       >
-                        <Bookmark className={`h-5 w-5 ${isSaved ? "fill-current" : ""}`} />
+                        <Bookmark className={`h-5 w-5 ${interactionsActions.isSaved(job.id) ? "fill-current" : ""}`} />
                       </Button>
                       <Button 
                         variant="ghost" 
                         size="icon"
-                        onClick={shareJob}
+                        onClick={handleShareJob}
                         className="hover:text-green-500"
                       >
                         <Share2 className="h-5 w-5" />

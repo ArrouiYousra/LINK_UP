@@ -3,7 +3,7 @@
  * Gestion des états de chargement, erreurs et données
  */
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { apiClient, ApiResponse } from '@/lib/api-client';
 import { useToast } from './use-toast';
 import { useAuth } from '@/contexts/AuthContext';
@@ -159,46 +159,35 @@ export function useJobs(filters?: {
   industry?: string;
   contract_type?: string;
 }) {
+  // Mémoriser les filtres pour éviter les re-renders inutiles
+  const memoizedFilters = useMemo(() => filters, [
+    filters?.page, 
+    filters?.limit, 
+    filters?.search, 
+    filters?.location, 
+    filters?.industry, 
+    filters?.contract_type
+  ]);
+
   return useApi(
-    () => apiClient.getJobs(filters),
-    [filters?.page, filters?.limit, filters?.search, filters?.location, filters?.industry, filters?.contract_type]
+    () => apiClient.getJobs(memoizedFilters),
+    [memoizedFilters]
   );
 }
 
-export function useJob(id: number) {
+// Hook pour un job spécifique
+export function useJob(jobId: number | null) {
   return useApi(
-    () => apiClient.getJob(id),
-    [id],
-    !!id
+    () => jobId ? apiClient.getJob(jobId) : Promise.resolve({ success: false, error: 'ID manquant' }),
+    [jobId],
+    !!jobId
   );
 }
 
-export function useCreateJob() {
-  return useMutation(
-    (jobData: any) => apiClient.createJob(jobData),
-    {
-      showToast: true,
-    }
-  );
-}
-
-export function useUpdateJob() {
-  return useMutation(
-    ({ id, jobData }: { id: number; jobData: any }) => apiClient.updateJob(id, jobData),
-    {
-      showToast: true,
-    }
-  );
-}
-
-export function useDeleteJob() {
-  return useMutation(
-    (id: number) => apiClient.deleteJob(id),
-    {
-      showToast: true,
-    }
-  );
-}
+// Hooks pour les emplois supprimés car inutilisés :
+// - useCreateJob (fonctionnalité non implémentée)
+// - useUpdateJob (fonctionnalité non implémentée)  
+// - useDeleteJob (fonctionnalité non implémentée)
 
 // Hook pour les candidatures
 export function useMyApplications() {
@@ -206,7 +195,7 @@ export function useMyApplications() {
   return useApi(
     () => apiClient.getMyApplications(),
     [],
-    isAuthenticated // Ne faire l'appel que si l'utilisateur est authentifié
+    isAuthenticated
   );
 }
 
@@ -219,15 +208,7 @@ export function useApplyToJob() {
   );
 }
 
-export function useUpdateApplicationStatus() {
-  return useMutation(
-    ({ jobId, status }: { jobId: number; status: string }) => 
-      apiClient.updateApplicationStatus(jobId, status),
-    {
-      showToast: true,
-    }
-  );
-}
+// useUpdateApplicationStatus supprimé - doublon (voir ligne 461)
 
 // Hook pour les entreprises
 export function useCompanies(filters?: {
@@ -406,15 +387,7 @@ export function useMatchingJobs(options?: {
 }
 
 // MODIFICATION FRONTEND: Hook pour calculer le score de matching d'une offre spécifique
-export function useJobMatchingScore(jobId: number) {
-  return useApi(
-    () => apiClient.request(`/matching/jobs/${jobId}/score`, {
-      method: 'GET'
-    }),
-    [jobId],
-    !!jobId
-  );
-}
+// Hook useJobMatchingScore supprimé car inutilisé
 
 // MODIFICATION FRONTEND: Hook pour récupérer les insights de matching
 export function useMatchingInsights(userId?: number) {

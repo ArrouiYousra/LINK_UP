@@ -60,18 +60,10 @@ function LoginContent() {
     try {
       const success = await login(formData.email, formData.password);
       if (success) {
-        // Détecter le rôle de l'utilisateur et rediriger vers le bon dashboard
-        const userData = localStorage.getItem('user');
-        if (userData) {
-          const user = JSON.parse(userData);
-          const dashboardPath = user.role === 'company' ? '/company-dashboard' : '/dashboard';
-          const redirectTo = searchParams.get('redirect') || dashboardPath;
-          router.push(redirectTo);
-        } else {
-          // Fallback vers le dashboard utilisateur
-          const redirectTo = searchParams.get('redirect') || '/dashboard';
-          router.push(redirectTo);
-        }
+        // Redirection simple vers le dashboard utilisateur
+        // Le contexte AuthContext gère déjà la détection du rôle
+        const redirectTo = searchParams.get('redirect') || '/dashboard';
+        router.push(redirectTo);
       } else {
         setError("Email ou mot de passe incorrect");
       }

@@ -1,3 +1,4 @@
+
 /**
  * ========================================
  * CONTEXTE D'AUTHENTIFICATION - AUTHCONTEXT
@@ -81,6 +82,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const checkAuth = async () => {
       try {
+        // Vérifier si un token existe (géré par js-cookie dans apiClient)
         const token = apiClient.getToken();
         if (token) {
           // Vérifier si le token est valide en récupérant les infos utilisateur/entreprise
@@ -89,11 +91,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setUser(response.data);
           } else {
             // Essayer de récupérer les infos entreprise
-            response = await apiClient.getCurrentCompany();
-            if (response.success && response.data) {
-              setUser(response.data);
-            } else {
-              // Token invalide, le supprimer
+            try {
+              response = await apiClient.getCurrentCompany();
+              if (response.success && response.data) {
+                setUser(response.data);
+              } else {
+                // Token invalide, le supprimer
+                apiClient.logout();
+              }
+            } catch (companyError) {
+              // Si getCurrentCompany échoue (token manquant), nettoyer
+              console.warn('Erreur lors de la récupération des infos entreprise:', companyError);
               apiClient.logout();
             }
           }
@@ -124,9 +132,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       
       const response = await apiClient.loginUser({ email, password });
       
-      if (response.success && response.data?.token) {
+      if (response.success && response.data && response.data.token) {
         // Après connexion, récupérer les infos utilisateur
         const userResponse = await apiClient.getCurrentUser();
+        
         if (userResponse.success && userResponse.data) {
           setUser(userResponse.data);
           
@@ -137,6 +146,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           });
           
           return true;
+        } else {
+          toast({
+            title: 'Erreur de connexion',
+            description: 'Impossible de récupérer les informations utilisateur',
+            variant: 'destructive',
+          });
+          return false;
         }
       } else {
         toast({

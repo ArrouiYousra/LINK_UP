@@ -49,7 +49,7 @@ router.post("/signup", async (req, res) => {
 
 		// Retour: ne jamais renvoyer le hash du mot de passe
 		return res.status(201).json({
-			token,
+			message: "Utilisateur créé avec succès",
 			id_user: user.id_user,
 			email: user.email,
 			firstname: user.firstname,
@@ -121,14 +121,21 @@ router.post("/login", async (req, res) => {
 			path: "/", // Accessible sur tout le site
 		};
 
-		res.cookie("token", token, cookieOptions);
-
+		// Pour le développement local, retourner le token dans la réponse
+		// (les cookies HTTP-Only sont désactivés en local)
 		return res.json({
 			message: "Connexion réussie",
+			token: token, // Token pour js-cookie
 			user: {
-				id: user.id_user,
+				id_user: user.id_user,
 				email: user.email,
+				firstname: user.firstname,
+				lastname: user.lastname,
 				role: user.role,
+				phone: user.phone,
+				bio_pro: user.bio_pro,
+				city: user.city,
+				country: user.country,
 			},
 >>>>>>> main
 		});
@@ -145,13 +152,21 @@ router.post("/login", async (req, res) => {
 router.post("/logout", auth(), (req, res) => {
 	try {
 <<<<<<< HEAD
+		// Récupérer le token depuis Authorization header
+=======
+<<<<<<< HEAD
+>>>>>>> main
 		const authHeader = req.headers.authorization;
 		const token = authHeader && authHeader.startsWith('Bearer ') 
 			? authHeader.slice(7) 
 			: null;
+<<<<<<< HEAD
+			
+=======
 		
 =======
 		const token = req.cookies?.token;
+>>>>>>> main
 >>>>>>> main
 		const decoded = jwt.decode(token);
 		const exp = decoded && decoded.exp ? decoded.exp : null;

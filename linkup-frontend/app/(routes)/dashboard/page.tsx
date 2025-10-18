@@ -109,11 +109,11 @@ function DashboardContent() {
     }
   }, [isAuthenticated, authUser?.id_user]); // Se déclenche quand l'utilisateur change
   
-  // Types sûrs pour les données
-  const jobsData = jobs as any;
-  const applicationsData = applications as any;
-  const conversationsData = conversations as any;
-  const savedJobsData = savedJobs as any;
+  // Types sûrs pour les données - utilisation des types API
+  const jobsData = jobs?.data || [];
+  const applicationsData = applications?.data || [];
+  const conversationsData = conversations?.data || [];
+  const savedJobsData = savedJobs?.data || [];
 
   // Debug: Afficher les données utilisateur (temporaire)
   if (authUser && 'id_user' in authUser) {
@@ -410,7 +410,7 @@ function DashboardContent() {
         <div className="mb-8">
           <div className="flex items-center space-x-4 mb-6">
             <UserAvatar
-              src={user.avatar}
+                src={user.avatar} 
               name={user.name}
               size="xl"
               onClick={handleAvatarClick}
@@ -436,7 +436,7 @@ function DashboardContent() {
                 <div className="text-center">
                   <div className="relative inline-block mb-4">
                     <UserAvatar
-                      src={user.avatar}
+                        src={user.avatar} 
                       name={user.name}
                       size="xl"
                       onClick={handleAvatarClick}
@@ -590,8 +590,8 @@ function DashboardContent() {
                       </Typography>
                       <div className="flex items-center space-x-2 mb-2">
                         <Typography variant="muted" className="text-muted-foreground">
-                          Votre profil est complété à {profileCompletionPercentage}%
-                        </Typography>
+                        Votre profil est complété à {profileCompletionPercentage}%
+                      </Typography>
                         <Button
                           variant="ghost"
                           size="sm"
@@ -1044,11 +1044,11 @@ function DashboardContent() {
                     <Users className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
                     <Typography variant="large" className="text-muted-foreground mb-2">
                       Aucune connexion récente
-                    </Typography>
+                            </Typography>
                     <Typography variant="small" className="text-muted-foreground">
                       Connectez-vous avec d'autres professionnels
-                    </Typography>
-                  </div>
+                        </Typography>
+                        </div>
                 </div>
               </CardContent>
             </Card>
@@ -1067,11 +1067,11 @@ function DashboardContent() {
                         <Users className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
                         <Typography variant="large" className="text-muted-foreground mb-2">
                           Aucune suggestion disponible
-                        </Typography>
+                            </Typography>
                         <Typography variant="small" className="text-muted-foreground">
                           Les suggestions de connexions seront bientôt disponibles
-                        </Typography>
-                      </div>
+                            </Typography>
+                          </div>
                     </div>
               </CardContent>
             </Card>

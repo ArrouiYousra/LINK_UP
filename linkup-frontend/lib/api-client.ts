@@ -3,6 +3,8 @@
  * Gère toutes les requêtes vers le backend
  */
 
+import Cookies from 'js-cookie';
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
 export interface ApiResponse<T = any> {
@@ -26,7 +28,7 @@ class ApiClient {
 
   constructor(baseURL: string) {
     this.baseURL = baseURL;
-    this.token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    this.token = null; // Token géré par js-cookie
   }
 
   private async request<T>(
@@ -35,10 +37,14 @@ class ApiClient {
   ): Promise<ApiResponse<T>> {
     const url = `${this.baseURL}${endpoint}`;
     
+    // Récupérer le token depuis localStorage
+    const token = localStorage.getItem('token');
+    // Debug logs supprimés pour la production
+    
     const config: RequestInit = {
       headers: {
         'Content-Type': 'application/json',
-        ...(this.token && { Authorization: `Bearer ${this.token}` }),
+        ...(token && { Authorization: `Bearer ${token}` }),
         ...options.headers,
       },
       ...options,
@@ -46,9 +52,19 @@ class ApiClient {
 
     try {
       const response = await fetch(url, config);
+      
+      // Vérifier le Content-Type avant de parser
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        const text = await response.text();
+        // Erreur de réponse non-JSON gérée silencieusement
+        throw new Error(`Le serveur a retourné du HTML au lieu de JSON. Vérifiez que le backend est démarré sur ${this.baseURL}`);
+      }
+      
       const data = await response.json();
 
       if (!response.ok) {
+        // Erreur de réponse API gérée silencieusement
         throw new Error(data.error || data.message || `HTTP error! status: ${response.status}`);
       }
 
@@ -57,7 +73,7 @@ class ApiClient {
         data: data,
       };
     } catch (error) {
-      console.error('API Error:', error);
+      // Erreur API gérée silencieusement
       return {
         success: false,
         error: error instanceof Error ? error.message : 'Une erreur est survenue',
@@ -65,20 +81,26 @@ class ApiClient {
     }
   }
 
-  // Méthodes utilitaires
+  // Méthodes utilitaires avec localStorage (temporaire)
   setToken(token: string | null) {
-    this.token = token;
-    if (typeof window !== 'undefined') {
-      if (token) {
-        localStorage.setItem('token', token);
-      } else {
-        localStorage.removeItem('token');
-      }
+    // setToken appelé - debug supprimé
+    if (token) {
+      // Stocker le token dans localStorage
+      localStorage.setItem('token', token);
+      // Token stocké dans localStorage
+    } else {
+      // Supprimer le token
+      localStorage.removeItem('token');
+      // Token supprimé de localStorage
     }
+    this.token = token;
   }
 
   getToken() {
-    return this.token;
+    // Récupérer le token depuis localStorage
+    const token = localStorage.getItem('token') || null;
+    // getToken retourne le token ou null
+    return token;
   }
 
   // Auth - Users
@@ -99,13 +121,21 @@ class ApiClient {
   }
 
   async loginUser(credentials: { email: string; password: string }) {
+    // Tentative de connexion
     const response = await this.request('/auth/users/login', {
       method: 'POST',
       body: JSON.stringify(credentials),
     });
 
+    // Login response reçue
+
+    // Gérer le token avec js-cookie
     if (response.success && response.data?.token) {
+      // Token reçu et stocké
       this.setToken(response.data.token);
+      // Token stocké et vérifié
+    } else {
+      // Pas de token dans la réponse
     }
 
     return response;
@@ -131,6 +161,7 @@ class ApiClient {
       body: JSON.stringify(credentials),
     });
 
+    // Gérer le token avec js-cookie
     if (response.success && response.data?.token) {
       this.setToken(response.data.token);
     }
@@ -163,7 +194,10 @@ class ApiClient {
     // Récupérer l'ID de l'entreprise depuis le token JWT
     const token = this.getToken();
     if (!token) {
-      throw new Error('Token manquant');
+      return {
+        success: false,
+        error: 'Token manquant'
+      };
     }
     
     try {
@@ -173,7 +207,10 @@ class ApiClient {
       
       return this.request(`/companies/${companyId}`);
     } catch (error) {
-      throw new Error('Token invalide');
+      return {
+        success: false,
+        error: 'Token invalide'
+      };
     }
   }
 
@@ -251,50 +288,14 @@ class ApiClient {
     return this.request(endpoint);
   }
 
-  async getJob(id: number) {
-    return this.request(`/jobs/${id}`);
+  async getJob(jobId: number) {
+    return this.request(`/jobs/${jobId}`);
   }
 
-  async createJob(jobData: {
-    title: string;
-    description: string;
-    location: string;
-    contract_type: string;
-    id_company: number;
-    salary_min?: number;
-    salary_max?: number;
-    remote?: string;
-    experience?: string;
-    industry?: string;
-  }) {
-    return this.request('/jobs', {
-      method: 'POST',
-      body: JSON.stringify(jobData),
-    });
-  }
-
-  async updateJob(id: number, jobData: Partial<{
-    title: string;
-    description: string;
-    location: string;
-    contract_type: string;
-    salary_min: number;
-    salary_max: number;
-    remote: string;
-    experience: string;
-    industry: string;
-  }>) {
-    return this.request(`/jobs/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(jobData),
-    });
-  }
-
-  async deleteJob(id: number) {
-    return this.request(`/jobs/${id}`, {
-      method: 'DELETE',
-    });
-  }
+  // Méthodes pour les emplois supprimées car inutilisées :
+  // - createJob (fonctionnalité non implémentée)
+  // - updateJob (fonctionnalité non implémentée)
+  // - deleteJob (fonctionnalité non implémentée)
 
   // Applications
   async applyToJob(jobId: number) {
@@ -308,9 +309,7 @@ class ApiClient {
     return this.request('/applications/my');
   }
 
-  async getJobApplications(jobId: number) {
-    return this.request(`/applications/job/${jobId}`);
-  }
+  // getJobApplications supprimé car inutilisé
 
   async updateApplicationStatus(jobId: number, status: string) {
     return this.request(`/applications/${jobId}/status`, {

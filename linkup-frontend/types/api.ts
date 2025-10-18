@@ -40,23 +40,35 @@ export interface Company {
 }
 
 export interface JobOffer {
-  Id_job_offer: number;
+  // Champs mappés depuis le backend enrichi
+  id: number;                    // id_job_offer → id
   title: string;
   description: string;
   location: string;
-  contract_type: string;
-  published_at: string;
-  salary_min?: number;
-  salary_max?: number;
-  salary?: number;
-  remote?: string;
+  type: string;                  // contract_type → type
+  postedAt: string;              // published_at → postedAt (formaté)
+  remote: boolean;               // remote → boolean
+  salary: { min: number; max: number; currency: string } | null; // Objet salary calculé
+  requirements: string[];        // Array des exigences
+  benefits: string[];            // Array des avantages
+  company: string;               // Nom de l'entreprise (depuis JOIN)
+  companyId: number;             // id_company → companyId
+  companyLogo: string | null;    // Logo de l'entreprise (depuis JOIN)
+  
+  // Champs supplémentaires
   experience?: string;
   industry?: string;
   contract_duration?: string;
   working_time?: string;
   formation_required?: string;
-  Id_company: number;
-  company?: Company;
+  urgency?: string;
+  education?: string;
+  
+  // Champs de compatibilité
+  views?: number;
+  created_by?: any;
+  skills?: string[];
+  timeAgo?: string;
 }
 
 export interface Application {
