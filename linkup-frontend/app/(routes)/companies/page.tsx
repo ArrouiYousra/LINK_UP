@@ -1,3 +1,4 @@
+
 /**
  * Page Entreprises - LinkUp
  * Respect des principes SOLID :
@@ -18,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { useToast } from "@/hooks/use-toast";
 import { Toaster } from "@/components/ui/toaster";
+import { useCompanies } from "@/hooks/use-api";
 import { 
   Search,
   Filter,
@@ -41,6 +43,23 @@ import {
   ExternalLink
 } from "lucide-react";
 
+// Interface pour une entreprise (format frontend)
+interface Company {
+  id: number;
+  name: string;
+  industry: string;
+  location: string;
+  size: string;
+  description: string;
+  rating: number;
+  jobsAvailable: number;
+  founded: string;
+  website: string;
+  logo: string;
+  benefits: string[];
+  lastActive: string;
+}
+
 function CompaniesContent() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("all");
@@ -53,84 +72,45 @@ function CompaniesContent() {
   const [showStats, setShowStats] = useState(false);
   const { toast } = useToast();
 
-  // Données simulées des entreprises
-  const companies = [
-    {
-      id: 1,
-      name: "TechCorp",
-      industry: "Technologie",
-      location: "Paris, France",
-      size: "500-1000 employés",
-      description: "Leader en solutions technologiques innovantes",
-      rating: 4.8,
-      jobsAvailable: 23,
-      founded: "2015",
-      website: "techcorp.com",
-      logo: "https://images.unsplash.com/photo-1560472354-b33ff0c44a43?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80",
-      benefits: ["Télétravail", "Formation", "Équité"],
-      lastActive: "Il y a 2 heures"
-    },
-    {
-      id: 2,
-      name: "StartupX",
-      industry: "Fintech",
-      location: "Lyon, France",
-      size: "50-200 employés",
-      description: "Révolutionner les services financiers avec l'IA",
-      rating: 4.9,
-      jobsAvailable: 2,
-      founded: "2020",
-      website: "startupx.fr",
-      logo: "https://images.unsplash.com/photo-1551434678-e076c223a692?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80",
-      benefits: ["Stock options", "Flexibilité", "Innovation"],
-      lastActive: "Il y a 1 jour"
-    },
-    {
-      id: 3,
-      name: "DesignStudio",
-      industry: "Design",
-      location: "Remote",
-      size: "20-50 employés",
-      description: "Studio de design créatif et innovant",
-      rating: 4.7,
-      jobsAvailable: 1,
-      founded: "2018",
-      website: "designstudio.com",
-      logo: "https://images.unsplash.com/photo-1552664730-d307ca884978?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80",
-      benefits: ["Remote", "Créativité", "Autonomie"],
-      lastActive: "Il y a 30 min"
-    },
-    {
-      id: 4,
-      name: "DataCorp",
-      industry: "Data & Analytics",
-      location: "Marseille, France",
-      size: "200-500 employés",
-      description: "Expert en analyse de données et intelligence artificielle",
-      rating: 4.6,
-      jobsAvailable: 1,
-      founded: "2012",
-      website: "datacorp.fr",
-      logo: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80",
-      benefits: ["R&D", "Formation", "Projets innovants"],
-      lastActive: "Il y a 3 heures"
-    },
-    {
-      id: 5,
-      name: "CloudTech",
-      industry: "Cloud Computing",
-      location: "Toulouse, France",
-      size: "100-300 employés",
-      description: "Solutions cloud sécurisées pour entreprises",
-      rating: 4.8,
-      jobsAvailable: 1,
-      founded: "2016",
-      website: "cloudtech.com",
-      logo: "https://images.unsplash.com/photo-1519389950473-47ba0277781c?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80",
-      benefits: ["Sécurité", "Évolution", "Technologies"],
-      lastActive: "Il y a 1 heure"
-    }
-  ];
+  // Récupérer les entreprises depuis l'API
+  const { data: apiCompanies, loading: companiesLoading, error: companiesError } = useCompanies({
+    search: searchTerm || undefined,
+    industry: selectedFilter !== "all" ? selectedFilter : undefined,
+    city: selectedLocation !== "all" ? selectedLocation : undefined,
+  });
+
+  // Debug: Afficher la structure des données
+  console.log('🔍 apiCompanies:', apiCompanies);
+  console.log('🔍 apiCompanies?.data:', apiCompanies?.data);
+
+  // Fonction pour transformer les données de l'API en format Company
+  const transformApiCompany = (apiCompany: any): Company => {
+    return {
+      id: apiCompany.Id_company || apiCompany.id_company,
+      name: apiCompany.name || "Nom non disponible",
+      industry: apiCompany.industry || "Secteur non spécifié",
+      location: apiCompany.city && apiCompany.country 
+        ? `${apiCompany.city}, ${apiCompany.country}`
+        : "Localisation non disponible",
+      size: apiCompany.employees_number || "Taille non spécifiée",
+      description: apiCompany.description || "Description non disponible",
+      rating: 4.5, // TODO: Implémenter le système de notation
+      jobsAvailable: 0, // TODO: Récupérer le nombre d'offres actives
+      founded: apiCompany.created_at 
+        ? new Date(apiCompany.created_at).getFullYear().toString()
+        : "Année non disponible",
+      website: apiCompany.website || "",
+      logo: "https://via.placeholder.com/150/6c757d/ffffff?text=" + (apiCompany.name?.charAt(0) || "?"),
+      benefits: [], // TODO: Récupérer les avantages depuis les offres d'emploi
+      lastActive: "Récemment" // TODO: Calculer la dernière activité
+    };
+  };
+
+  // Utiliser les données de l'API
+  const companies: Company[] = apiCompanies?.data 
+    ? apiCompanies.data.map(transformApiCompany)
+    : [];
+
 
   const filters = [
     { id: "all", label: "Toutes les entreprises" },
@@ -385,9 +365,60 @@ function CompaniesContent() {
           </CardContent>
         </Card>
 
+        {/* États de chargement et d'erreur */}
+        {companiesLoading && (
+          <Card className="backdrop-blur-sm border-0 shadow-lg">
+            <CardContent className="p-8 text-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-600 mx-auto mb-4"></div>
+              <Typography variant="h4" className="text-xl font-semibold mb-2">
+                Chargement des entreprises...
+              </Typography>
+              <Typography variant="muted">
+                Veuillez patienter pendant que nous récupérons les données.
+              </Typography>
+            </CardContent>
+          </Card>
+        )}
+
+        {companiesError && !companiesLoading && (
+          <Card className="backdrop-blur-sm border-0 shadow-lg">
+            <CardContent className="p-8 text-center">
+              <X className="h-12 w-12 text-red-500 mx-auto mb-4" />
+              <Typography variant="h4" className="text-xl font-semibold mb-2 text-red-600">
+                Erreur de chargement
+              </Typography>
+              <Typography variant="muted" className="mb-4">
+                {companiesError}
+              </Typography>
+              <Button 
+                onClick={() => window.location.reload()} 
+                variant="outline"
+              >
+                Réessayer
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Liste des entreprises */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
-          {filteredCompanies.map((company, index) => (
+        {!companiesLoading && !companiesError && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+            {filteredCompanies.length === 0 ? (
+              <div className="col-span-full">
+                <Card className="backdrop-blur-sm border-0 shadow-lg">
+                  <CardContent className="p-8 text-center">
+                    <Building2 className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                    <Typography variant="h4" className="text-xl font-semibold mb-2">
+                      Aucune entreprise trouvée
+                    </Typography>
+                    <Typography variant="muted">
+                      Ajustez vos filtres ou essayez une autre recherche.
+                    </Typography>
+                  </CardContent>
+                </Card>
+              </div>
+            ) : (
+              filteredCompanies.map((company, index) => (
             <motion.div
               key={company.id}
               initial={{ opacity: 0, y: 20 }}
@@ -522,20 +553,11 @@ function CompaniesContent() {
                 </CardContent>
               </Card>
             </motion.div>
-          ))}
-        </div>
-
-        {filteredCompanies.length === 0 && (
-          <Card className="backdrop-blur-sm border-0 shadow-lg">
-            <CardContent className="p-12 text-center">
-              <Building2 className="h-16 w-16 text-slate-400 mx-auto mb-4" />
-              <Typography variant="h3" className="mb-2">Aucune entreprise trouvée</Typography>
-              <Typography variant="muted">
-                Essayez de modifier vos critères de recherche
-              </Typography>
-            </CardContent>
-          </Card>
+              ))
+            )}
+          </div>
         )}
+
       </Container>
 
       {/* Modal de détails de l'entreprise */}

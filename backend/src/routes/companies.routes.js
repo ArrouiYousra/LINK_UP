@@ -6,12 +6,12 @@ const router = express.Router();
 
 /**
  * GET /companies
- * Query: page, limit, search
+ * Query: page, limit, search, industry, city
  */
 router.get("/", async (req, res) => {
 	try {
-		const { page, limit, search } = req.query;
-		const result = await getAllCompanies({ page, limit, search });
+		const { page, limit, search, industry, city } = req.query;
+		const result = await getAllCompanies({ page, limit, search, industry, city });
 		res.json(result);
 	} catch (error) {
 		console.error("GET /companies error:", error);

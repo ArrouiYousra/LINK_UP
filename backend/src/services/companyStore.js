@@ -216,16 +216,34 @@ async function removeCompany(id_company) {
 // Cette fonction récupère toutes les entreprises avec la possibilité de paginer et de faire une recherche,
 // Voici ce qu'elle fait ligne par ligne :
 
-async function getAllCompanies({ page = 1, limit = 20, search = null } = {}) {
+async function getAllCompanies({ page = 1, limit = 20, search = null, industry = null, city = null } = {}) {
 	try {
 		page = Number(page) || 1;
 		limit = Number(limit) || 20;
 		const offset = (page - 1) * limit;
 
-		let query = supabase.from("company").select("*", { count: "exact" });
+		// Requête enrichie avec calcul du nombre d'offres actives
+		let query = supabase
+			.from("company")
+			.select(`
+				*,
+				job_offer!inner(
+					id_job_offer,
+					published_at
+				)
+			`, { count: "exact" });
 
+		// Filtres de recherche
 		if (search) {
 			query = query.or(`name.ilike.%${search}%,description.ilike.%${search}%`);
+		}
+
+		if (industry) {
+			query = query.eq("industry", industry);
+		}
+
+		if (city) {
+			query = query.eq("city", city);
 		}
 
 		query = query.order("created_at", { ascending: false }).range(offset, offset + limit - 1);
@@ -237,7 +255,29 @@ async function getAllCompanies({ page = 1, limit = 20, search = null } = {}) {
 			throw error;
 		}
 
-		return { items: data || [], page, limit, total: count || 0 };
+		// Enrichir les données avec les calculs nécessaires
+		const enrichedData = (data || []).map(company => {
+			// Compter les offres actives (avec published_at non null)
+			const activeJobs = company.job_offer?.filter(job => job.published_at)?.length || 0;
+			
+			// Extraire l'année de création
+			const foundedYear = company.created_at ? new Date(company.created_at).getFullYear() : null;
+			
+			// Créer la localisation
+			const location = [company.city, company.country].filter(Boolean).join(", ") || "Non spécifié";
+
+			return {
+				...company,
+				// Données calculées pour le frontend
+				jobsAvailable: activeJobs,
+				founded: foundedYear?.toString() || "Non spécifié",
+				location: location,
+				// Nettoyer les données
+				job_offer: undefined // Retirer les données brutes
+			};
+		});
+
+		return { items: enrichedData, page, limit, total: count || 0 };
 	} catch (err) {
 		console.error("getAllCompanies error:", err);
 		throw err;

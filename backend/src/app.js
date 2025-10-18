@@ -1,12 +1,14 @@
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import performanceMiddleware from "./middlewares/performance.js";
 
 import authUserRoutes from "./routes/auth.users.routes.js";
 import usersRoutes from "./routes/users.routes.js";
 import jobsRoutes from "./routes/jobs.routes.js";
 import companiesRoutes from "./routes/companies.routes.js";
 import applicationsRoutes from "./routes/applications.routes.js";
+import applicationDocumentsRoutes from "./routes/applicationDocuments.routes.js";
 import messagesRoutes from "./routes/messages.routes.js";
 import filtersRoutes from "./routes/filters.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
@@ -20,9 +22,13 @@ import resetPasswordRoutes from "./routes/resetPassword.routes.js";
 
 const app = express();
 
-app.use(cors({ origin: "*" }));
+app.use(cors({ 
+  origin: ["http://localhost:3001", "http://localhost:3002"], // Frontend URLs
+  credentials: true // Permettre les cookies
+}));
 app.use(express.json());
 app.use(cookieParser());
+app.use(performanceMiddleware); // Monitoring des performances
 
 // Santé
 app.get("/health", (req, res) => {
@@ -49,6 +55,7 @@ app.use("/users", usersRoutes);
 app.use("/jobs", jobsRoutes);
 app.use("/companies", companiesRoutes);
 app.use("/applications", applicationsRoutes);
+app.use("/application-documents", applicationDocumentsRoutes);
 app.use("/messages", messagesRoutes);
 app.use("/filters", filtersRoutes);
 app.use("/admin", adminRoutes);

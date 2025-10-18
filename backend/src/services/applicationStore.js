@@ -108,6 +108,10 @@ export async function getApplicationsByUser(id_user) {
 					contract_duration,
 					working_time,
 					formation_required,
+					urgency,
+					benefits,
+					requirements,
+					education,
 					company (
 						id_company,
 						name,
@@ -115,7 +119,9 @@ export async function getApplicationsByUser(id_user) {
 						industry,
 						city,
 						country,
-						logo
+						logo,
+						recruiter_name,
+						recruiter_email
 					)
 				)
 			`)

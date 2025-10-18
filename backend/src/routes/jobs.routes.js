@@ -6,11 +6,63 @@ const router = express.Router();
 /**
  * GET /jobs
  * Query: q, location, contractType, page, limit
+ * 
+ * MODIFICATION POUR /jobs PAGE:
+ * - Ajout de JOIN avec table company pour récupérer name, logo, industry, city, country
+ * - Enrichissement des données pour correspondre au format frontend
+ * - Mapping des champs: id_job_offer → id, contract_type → type, published_at → postedAt
+ * - Création d'objet salary depuis salary_min/salary_max
+ * - Formatage des arrays requirements et benefits
+ * 
+ * Réponse enrichie:
+ * {
+ *   items: [
+ *     {
+ *       id: number,                    // id_job_offer
+ *       title: string,
+ *       description: string,
+ *       location: string,
+ *       type: string,                  // contract_type
+ *       remote: boolean,
+ *       salary: { min: number, max: number, currency: "EUR" } | null,
+ *       postedAt: string,              // "Il y a X jours"
+ *       requirements: string[],        // Array des exigences
+ *       benefits: string[],            // Array des avantages
+ *       company: string,               // Nom de l'entreprise
+ *       companyId: number,             // ID de l'entreprise
+ *       companyLogo: string | null,    // Logo de l'entreprise
+ *       experience: string,
+ *       industry: string,
+ *       contract_duration: string,
+ *       working_time: string,
+ *       formation_required: string,
+ *       urgency: string,
+ *       education: string
+ *     }
+ *   ],
+ *   page: number,
+ *   limit: number,
+ *   total: number
+ * }
  */
 router.get("/", async (req, res) => {
 	try {
-		const { q, location, contractType, page, limit } = req.query;
-		const result = await searchJobs({ q, location, contractType, page, limit });
+		const { q, location, contract_type, page, limit } = req.query;
+		console.log("🔍 GET /jobs - Paramètres reçus:", { q, location, contract_type, page, limit });
+		
+		// Mapping des paramètres pour correspondre au frontend
+		const result = await searchJobs({ q, location, contractType: contract_type, page, limit });
+		console.log("🔍 GET /jobs - Résultat:", { 
+			total: result.total, 
+			itemsCount: result.items?.length || 0,
+			firstJob: result.items?.[0] ? {
+				id: result.items[0].id,
+				title: result.items[0].title,
+				type: result.items[0].type,
+				location: result.items[0].location
+			} : null
+		});
+		
 		res.json(result); // { items, page, limit, total }
 	} catch (error) {
 		console.error("GET /jobs error:", error);
@@ -68,6 +120,37 @@ router.post("/", auth(), async (req, res) => {
 /**
  * GET /jobs/:id
  * Détail + incrémente compteur de vues
+ * 
+ * MODIFICATION POUR /jobs PAGE:
+ * - Utilise la même logique enrichie que GET /jobs
+ * - Retourne les données au format frontend avec JOIN company
+ * - Mapping des champs identique à la liste des jobs
+ * 
+ * Réponse enrichie:
+ * {
+ *   data: {
+ *     id: number,                    // id_job_offer
+ *     title: string,
+ *     description: string,
+ *     location: string,
+ *     type: string,                  // contract_type
+ *     remote: boolean,
+ *     salary: { min: number, max: number, currency: "EUR" } | null,
+ *     postedAt: string,              // "Il y a X jours"
+ *     requirements: string[],        // Array des exigences
+ *     benefits: string[],            // Array des avantages
+ *     company: string,               // Nom de l'entreprise
+ *     companyId: number,             // ID de l'entreprise
+ *     companyLogo: string | null,    // Logo de l'entreprise
+ *     experience: string,
+ *     industry: string,
+ *     contract_duration: string,
+ *     working_time: string,
+ *     formation_required: string,
+ *     urgency: string,
+ *     education: string
+ *   }
+ * }
  */
 router.get("/:id", async (req, res) => {
 	try {

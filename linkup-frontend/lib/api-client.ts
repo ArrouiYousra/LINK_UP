@@ -3,6 +3,8 @@
  * Gère toutes les requêtes vers le backend
  */
 
+import Cookies from 'js-cookie';
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
 export interface ApiResponse<T = any> {
@@ -26,7 +28,7 @@ class ApiClient {
 
   constructor(baseURL: string) {
     this.baseURL = baseURL;
-    this.token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    this.token = null; // Token géré par js-cookie
   }
 
   private async request<T>(
@@ -35,10 +37,14 @@ class ApiClient {
   ): Promise<ApiResponse<T>> {
     const url = `${this.baseURL}${endpoint}`;
     
+    // Récupérer le token depuis localStorage
+    const token = localStorage.getItem('token');
+    console.log(`🌐 Request to ${endpoint}, token:`, token ? 'présent' : 'manquant');
+    
     const config: RequestInit = {
       headers: {
         'Content-Type': 'application/json',
-        ...(this.token && { Authorization: `Bearer ${this.token}` }),
+        ...(token && { Authorization: `Bearer ${token}` }),
         ...options.headers,
       },
       ...options,
@@ -46,9 +52,19 @@ class ApiClient {
 
     try {
       const response = await fetch(url, config);
+      
+      // Vérifier le Content-Type avant de parser
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        const text = await response.text();
+        console.error('Non-JSON response:', text);
+        throw new Error(`Le serveur a retourné du HTML au lieu de JSON. Vérifiez que le backend est démarré sur ${this.baseURL}`);
+      }
+      
       const data = await response.json();
 
       if (!response.ok) {
+        console.error(`Error response from ${endpoint}:`, data);
         throw new Error(data.error || data.message || `HTTP error! status: ${response.status}`);
       }
 
@@ -65,20 +81,26 @@ class ApiClient {
     }
   }
 
-  // Méthodes utilitaires
+  // Méthodes utilitaires avec localStorage (temporaire)
   setToken(token: string | null) {
-    this.token = token;
-    if (typeof window !== 'undefined') {
-      if (token) {
-        localStorage.setItem('token', token);
-      } else {
-        localStorage.removeItem('token');
-      }
+    console.log('🔧 setToken appelé avec:', token ? 'token présent' : 'token null');
+    if (token) {
+      // Stocker le token dans localStorage
+      localStorage.setItem('token', token);
+      console.log('✅ Token stocké dans localStorage');
+    } else {
+      // Supprimer le token
+      localStorage.removeItem('token');
+      console.log('🗑️ Token supprimé de localStorage');
     }
+    this.token = token;
   }
 
   getToken() {
-    return this.token;
+    // Récupérer le token depuis localStorage
+    const token = localStorage.getItem('token') || null;
+    console.log('🔍 getToken retourne:', token ? 'token présent' : 'token null');
+    return token;
   }
 
   // Auth - Users
@@ -99,13 +121,21 @@ class ApiClient {
   }
 
   async loginUser(credentials: { email: string; password: string }) {
+    console.log('🚀 Tentative de connexion avec:', credentials.email);
     const response = await this.request('/auth/users/login', {
       method: 'POST',
       body: JSON.stringify(credentials),
     });
 
+    console.log('🔍 Login response complète:', JSON.stringify(response, null, 2));
+
+    // Gérer le token avec js-cookie
     if (response.success && response.data?.token) {
+      console.log('🔑 Token reçu:', response.data.token);
       this.setToken(response.data.token);
+      console.log('💾 Token stocké, vérification:', this.getToken());
+    } else {
+      console.log('❌ Pas de token dans la réponse:', response);
     }
 
     return response;
@@ -131,6 +161,7 @@ class ApiClient {
       body: JSON.stringify(credentials),
     });
 
+    // Gérer le token avec js-cookie
     if (response.success && response.data?.token) {
       this.setToken(response.data.token);
     }
@@ -163,7 +194,10 @@ class ApiClient {
     // Récupérer l'ID de l'entreprise depuis le token JWT
     const token = this.getToken();
     if (!token) {
-      throw new Error('Token manquant');
+      return {
+        success: false,
+        error: 'Token manquant'
+      };
     }
     
     try {
@@ -173,7 +207,10 @@ class ApiClient {
       
       return this.request(`/companies/${companyId}`);
     } catch (error) {
-      throw new Error('Token invalide');
+      return {
+        success: false,
+        error: 'Token invalide'
+      };
     }
   }
 

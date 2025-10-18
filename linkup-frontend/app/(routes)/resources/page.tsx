@@ -7,7 +7,7 @@
 
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { motion } from "framer-motion";
 import { Container } from "@/components/layout/container";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,8 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { useToast } from "@/hooks/use-toast";
+import { useDebounce } from "@/hooks/use-debounce";
+import { ResourceCard } from "@/components/resources/resource-card";
 import { 
   Search,
   Filter,
@@ -26,13 +28,14 @@ import {
   Eye,
   User,
   Heart,
-  Bookmark,
   ChevronDown,
   SortAsc,
   SortDesc,
   X,
   ArrowRight,
-  ArrowLeft
+  ArrowLeft,
+  Clock,
+  ExternalLink
 } from "lucide-react";
 
 function ResourcesContent() {
@@ -43,26 +46,35 @@ function ResourcesContent() {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [favoriteResources, setFavoriteResources] = useState<number[]>([]);
-  const [bookmarkedResources, setBookmarkedResources] = useState<number[]>([]);
   const [viewedResources, setViewedResources] = useState<number[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [resourcesPerPage] = useState(9);
+  const [isLoading, setIsLoading] = useState(false);
+  const [previewResource, setPreviewResource] = useState<any>(null);
+  const [showPreview, setShowPreview] = useState(false);
   const { toast } = useToast();
+
+  // Debounce pour la recherche (300ms de délai)
+  const debouncedSearchTerm = useDebounce(searchTerm, 300);
 
   // Charger les données depuis localStorage
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      try {
-        const savedFavorites = localStorage.getItem('favoriteResources');
-        const savedBookmarks = localStorage.getItem('bookmarkedResources');
-        const savedViewed = localStorage.getItem('viewedResources');
-        
-        if (savedFavorites) setFavoriteResources(JSON.parse(savedFavorites));
-        if (savedBookmarks) setBookmarkedResources(JSON.parse(savedBookmarks));
-        if (savedViewed) setViewedResources(JSON.parse(savedViewed));
-      } catch (error) {
-        // Erreur lors du chargement des données
-      }
+      setIsLoading(true);
+      // Simuler un chargement pour améliorer l'UX
+             setTimeout(() => {
+               try {
+                 const savedFavorites = localStorage.getItem('favoriteResources');
+                 const savedViewed = localStorage.getItem('viewedResources');
+                 
+                 if (savedFavorites) setFavoriteResources(JSON.parse(savedFavorites));
+                 if (savedViewed) setViewedResources(JSON.parse(savedViewed));
+               } catch (error) {
+                 console.error('Erreur lors du chargement des données:', error);
+               } finally {
+                 setIsLoading(false);
+               }
+             }, 800); // Simulation d'un chargement de 800ms
     }
   }, []);
 
@@ -206,8 +218,8 @@ function ResourcesContent() {
   ];
 
 
-  // Fonctions de gestion des interactions
-  const toggleFavorite = (resourceId: number) => {
+  // Fonctions de gestion des interactions optimisées avec useCallback
+  const toggleFavorite = useCallback((resourceId: number) => {
     const newFavorites = favoriteResources.includes(resourceId)
       ? favoriteResources.filter(id => id !== resourceId)
       : [...favoriteResources, resourceId];
@@ -218,32 +230,16 @@ function ResourcesContent() {
       localStorage.setItem('favoriteResources', JSON.stringify(newFavorites));
     }
     
+    const isCurrentlyFavorite = favoriteResources.includes(resourceId);
     toast({
-      title: favoriteResources.includes(resourceId) ? "Favori supprimé" : "Ajouté aux favoris",
-      description: `Ressource ${favoriteResources.includes(resourceId) ? "retirée de" : "ajoutée à"} vos favoris`,
+      title: isCurrentlyFavorite ? "Favori supprimé" : "Ajouté aux favoris",
+      description: `Ressource ${isCurrentlyFavorite ? "retirée de" : "ajoutée à"} vos favoris`,
       variant: "default"
     });
-  };
+  }, [favoriteResources, toast]);
 
-  const toggleBookmark = (resourceId: number) => {
-    const newBookmarks = bookmarkedResources.includes(resourceId)
-      ? bookmarkedResources.filter(id => id !== resourceId)
-      : [...bookmarkedResources, resourceId];
-    
-    setBookmarkedResources(newBookmarks);
-    
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('bookmarkedResources', JSON.stringify(newBookmarks));
-    }
-    
-    toast({
-      title: bookmarkedResources.includes(resourceId) ? "Bookmark supprimé" : "Ajouté aux bookmarks",
-      description: `Ressource ${bookmarkedResources.includes(resourceId) ? "retirée de" : "ajoutée à"} vos bookmarks`,
-      variant: "default"
-    });
-  };
 
-  const markAsViewed = (resourceId: number) => {
+  const markAsViewed = useCallback((resourceId: number) => {
     if (!viewedResources.includes(resourceId)) {
       const newViewed = [...viewedResources, resourceId];
       setViewedResources(newViewed);
@@ -252,71 +248,121 @@ function ResourcesContent() {
         localStorage.setItem('viewedResources', JSON.stringify(newViewed));
       }
     }
-  };
+  }, [viewedResources]);
 
 
 
-  const viewResource = (resource: any) => {
+  const viewResource = useCallback((resource: any) => {
     markAsViewed(resource.id);
     
-    if (resource.type === "Article") {
-      // Rediriger vers la page de l'article
-      window.open(resource.url, '_blank');
-    } else {
-      // Ouvrir dans un modal ou nouvelle page
-      toast({
-        title: "Ouverture de la ressource",
-        description: `Ouverture de "${resource.title}"...`,
-        variant: "default"
-      });
-    }
-  };
+    toast({
+      title: "Ouverture de la ressource",
+      description: `Ouverture de "${resource.title}" dans un nouvel onglet...`,
+      variant: "default"
+    });
+    
+    // Ouvrir dans un nouvel onglet
+    window.open(resource.url, '_blank');
+  }, [markAsViewed, toast]);
 
-  const filteredResources = resources.filter(resource => {
-    const matchesSearch = resource.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         resource.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         resource.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         resource.author.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         resource.tags.some((tag: string) => tag.toLowerCase().includes(searchTerm.toLowerCase()));
+  const handlePreviewResource = useCallback((resource: any) => {
+    setPreviewResource(resource);
+    setShowPreview(true);
+    markAsViewed(resource.id);
     
-    const matchesFilter = selectedFilter === "all" || 
-                         resource.type.toLowerCase() === selectedFilter.toLowerCase();
-    
-    const matchesCategory = selectedCategory === "all" || 
-                           resource.category === selectedCategory;
-    
-    return matchesSearch && matchesFilter && matchesCategory;
-  });
+    toast({
+      title: "Aperçu de la ressource",
+      description: `Affichage de l'aperçu de "${resource.title}"`,
+      variant: "default"
+    });
+  }, [markAsViewed, toast]);
 
-  // Tri des ressources
-  const sortedResources = [...filteredResources].sort((a, b) => {
-    let comparison = 0;
-    
-    switch (sortBy) {
-      case "popularity":
-        comparison = b.views - a.views;
-        break;
-      case "rating":
-        comparison = b.rating - a.rating;
-        break;
-      case "date":
-        comparison = new Date(b.publishedDate).getTime() - new Date(a.publishedDate).getTime();
-        break;
-      case "title":
-        comparison = a.title.localeCompare(b.title);
-        break;
-      default:
-        comparison = 0;
-    }
-    
-    return sortOrder === "asc" ? comparison : -comparison;
-  });
+  // Filtrage optimisé avec useMemo et debouncedSearchTerm
+  const filteredResources = useMemo(() => {
+    return resources.filter(resource => {
+      const matchesSearch = resource.title.toLowerCase().includes(debouncedSearchTerm.toLowerCase()) ||
+                           resource.description.toLowerCase().includes(debouncedSearchTerm.toLowerCase()) ||
+                           resource.category.toLowerCase().includes(debouncedSearchTerm.toLowerCase()) ||
+                           resource.author.toLowerCase().includes(debouncedSearchTerm.toLowerCase()) ||
+                           resource.tags.some((tag: string) => tag.toLowerCase().includes(debouncedSearchTerm.toLowerCase()));
+      
+      const matchesFilter = selectedFilter === "all" || 
+                           resource.type.toLowerCase() === selectedFilter.toLowerCase();
+      
+      const matchesCategory = selectedCategory === "all" || 
+                             resource.category === selectedCategory;
+      
+      return matchesSearch && matchesFilter && matchesCategory;
+    });
+  }, [resources, debouncedSearchTerm, selectedFilter, selectedCategory]);
 
-  // Pagination
-  const totalPages = Math.ceil(sortedResources.length / resourcesPerPage);
-  const startIndex = (currentPage - 1) * resourcesPerPage;
-  const endIndex = startIndex + resourcesPerPage;
-  const paginatedResources = sortedResources.slice(startIndex, endIndex);
+  // Tri optimisé avec useMemo
+  const sortedResources = useMemo(() => {
+    return [...filteredResources].sort((a, b) => {
+      let comparison = 0;
+      
+      switch (sortBy) {
+        case "popularity":
+          comparison = b.views - a.views;
+          break;
+        case "rating":
+          comparison = b.rating - a.rating;
+          break;
+        case "date":
+          comparison = new Date(b.publishedDate).getTime() - new Date(a.publishedDate).getTime();
+          break;
+        case "title":
+          comparison = a.title.localeCompare(b.title);
+          break;
+        default:
+          comparison = 0;
+      }
+      
+      return sortOrder === "asc" ? comparison : -comparison;
+    });
+  }, [filteredResources, sortBy, sortOrder]);
+
+  // Pagination optimisée avec useMemo
+  const paginationData = useMemo(() => {
+    const totalPages = Math.ceil(sortedResources.length / resourcesPerPage);
+    const startIndex = (currentPage - 1) * resourcesPerPage;
+    const endIndex = startIndex + resourcesPerPage;
+    const paginatedResources = sortedResources.slice(startIndex, endIndex);
+    
+    return { totalPages, paginatedResources };
+  }, [sortedResources, currentPage, resourcesPerPage]);
+
+  const { totalPages, paginatedResources } = paginationData;
+
+  // Fonctions de pagination optimisées
+  const goToPreviousPage = useCallback(() => {
+    const newPage = Math.max(1, currentPage - 1);
+    setCurrentPage(newPage);
+    toast({
+      title: "Page précédente",
+      description: `Page ${newPage} sur ${totalPages}`,
+      variant: "default"
+    });
+  }, [currentPage, totalPages, toast]);
+
+  const goToNextPage = useCallback(() => {
+    const newPage = Math.min(totalPages, currentPage + 1);
+    setCurrentPage(newPage);
+    toast({
+      title: "Page suivante",
+      description: `Page ${newPage} sur ${totalPages}`,
+      variant: "default"
+    });
+  }, [currentPage, totalPages, toast]);
+
+  const goToPage = useCallback((pageNum: number) => {
+    setCurrentPage(pageNum);
+    toast({
+      title: "Changement de page",
+      description: `Page ${pageNum} sur ${totalPages}`,
+      variant: "default"
+    });
+  }, [totalPages, toast]);
 
   const getTypeIcon = (type: string) => {
     switch (type.toLowerCase()) {
@@ -452,20 +498,27 @@ function ResourcesContent() {
                     <div className="flex-1"></div>
                     
                     <div className="flex items-end">
-                      <Button
-                        variant="outline"
-                        onClick={() => {
-                          setSearchTerm("");
-                          setSelectedFilter("all");
-                          setSelectedCategory("all");
-                          setSortBy("popularity");
-                          setSortOrder("desc");
-                        }}
-                        className="flex items-center gap-2"
-                      >
-                        <X className="h-4 w-4" />
-                        Effacer les filtres
-                      </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setSearchTerm("");
+                      setSelectedFilter("all");
+                      setSelectedCategory("all");
+                      setSortBy("popularity");
+                      setSortOrder("desc");
+                      setCurrentPage(1);
+                      
+                      toast({
+                        title: "Filtres réinitialisés",
+                        description: "Tous les filtres ont été effacés",
+                        variant: "default"
+                      });
+                    }}
+                    className="flex items-center gap-2"
+                  >
+                    <X className="h-4 w-4" />
+                    Effacer les filtres
+                  </Button>
                     </div>
                   </div>
                 </motion.div>
@@ -493,100 +546,78 @@ function ResourcesContent() {
           )}
         </div>
 
+        {/* État de chargement */}
+        {isLoading && (
+          <Card className="backdrop-blur-sm border-0 shadow-lg">
+            <CardContent className="p-12 text-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-600 mx-auto mb-4"></div>
+              <Typography variant="h4" className="text-xl font-semibold mb-2">
+                Chargement des ressources...
+              </Typography>
+              <Typography variant="muted">
+                Veuillez patienter pendant que nous récupérons vos ressources.
+              </Typography>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Liste des ressources */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
-          {paginatedResources.map((resource, index) => {
-            const IconComponent = resource.icon;
-            const isFavorite = favoriteResources.includes(resource.id);
-            const isBookmarked = bookmarkedResources.includes(resource.id);
-            const isViewed = viewedResources.includes(resource.id);
-            
-            return (
-              <motion.div
-                key={resource.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
+        {!isLoading && paginatedResources.length === 0 ? (
+          <Card className="backdrop-blur-sm border-0 shadow-lg">
+            <CardContent className="p-12 text-center">
+              <FileText className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
+              <Typography variant="h3" className="mb-2">
+                Aucune ressource trouvée
+              </Typography>
+              <Typography variant="muted" className="mb-6">
+                Essayez de modifier vos critères de recherche ou vos filtres
+              </Typography>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setSearchTerm("");
+                  setSelectedFilter("all");
+                  setSelectedCategory("all");
+                  setSortBy("popularity");
+                  setSortOrder("desc");
+                  setCurrentPage(1);
+                  
+                  toast({
+                    title: "Filtres réinitialisés",
+                    description: "Tous les filtres ont été effacés",
+                    variant: "default"
+                  });
+                }}
+                className="flex items-center gap-2"
               >
-                <Card className={`backdrop-blur-sm border-0 shadow-lg hover:shadow-xl transition-all duration-300 group ${isViewed ? 'ring-2 ring-primary/20' : ''}`}>
-                  <CardContent className="p-6">
-                    {/* Header ultra-simplifié */}
-                    <div className="flex items-start justify-between mb-4">
-                      <div className="flex items-center space-x-3">
-                        <div className={`h-12 w-12 rounded-lg ${resource.bgColor} flex items-center justify-center`}>
-                          <IconComponent className={`h-6 w-6 ${resource.color}`} />
-                        </div>
-                        <div className="flex-1">
-                          <Typography variant="h4" className="font-semibold mb-1">
-                            {resource.title}
-                          </Typography>
-                          <Typography variant="muted" className="text-sm">
-                            {resource.category}
-                          </Typography>
-                        </div>
-                      </div>
-                      <div className="flex items-center space-x-1">
-                        <Star className="h-4 w-4 text-primary fill-current" />
-                        <span className="text-sm font-medium">{resource.rating}</span>
-                      </div>
-                    </div>
-                    
-                    {/* Description */}
-                    <Typography variant="muted" className="text-sm mb-4 line-clamp-2">
-                      {resource.description}
-                    </Typography>
-                    
-                    {/* Métadonnées minimales */}
-                    <div className="flex items-center text-sm text-muted-foreground mb-4">
-                      <User className="h-4 w-4 mr-1" />
-                      {resource.author}
-                    </div>
-                    
-                    {/* Actions minimales */}
-                    <div className="flex items-center justify-between">
-                      <Button 
-                        variant="outline" 
-                        size="sm"
-                        onClick={() => viewResource(resource)}
-                        className="flex-1"
-                      >
-                        <Eye className="h-4 w-4 mr-2" />
-                        Consulter
-                      </Button>
-                      
-                      <div className="flex space-x-1 ml-3">
-                        <Button 
-                          variant="ghost" 
-                          size="sm"
-                          onClick={() => toggleFavorite(resource.id)}
-                          className={isFavorite ? "text-destructive" : ""}
-                        >
-                          <Heart className={`h-4 w-4 ${isFavorite ? "fill-current" : ""}`} />
-                        </Button>
-                        
-                        <Button 
-                          variant="ghost" 
-                          size="sm"
-                          onClick={() => toggleBookmark(resource.id)}
-                          className={isBookmarked ? "text-primary" : ""}
-                        >
-                          <Bookmark className={`h-4 w-4 ${isBookmarked ? "fill-current" : ""}`} />
-                        </Button>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            );
-          })}
-        </div>
+                <X className="h-4 w-4" />
+                Effacer tous les filtres
+              </Button>
+            </CardContent>
+          </Card>
+        ) : !isLoading && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+            {paginatedResources.map((resource, index) => (
+              <ResourceCard
+                key={resource.id}
+                resource={resource}
+                index={index}
+                isFavorite={favoriteResources.includes(resource.id)}
+                isViewed={viewedResources.includes(resource.id)}
+                onToggleFavorite={toggleFavorite}
+                onPreview={handlePreviewResource}
+                onView={viewResource}
+              />
+            ))}
+          </div>
+        )}
 
         {/* Pagination */}
         {totalPages > 1 && (
           <div className="flex items-center justify-center gap-2 mt-8">
             <Button
               variant="outline"
-              onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+              onClick={goToPreviousPage}
               disabled={currentPage === 1}
               className="flex items-center gap-2"
             >
@@ -612,7 +643,7 @@ function ResourcesContent() {
                     key={pageNum}
                     variant={currentPage === pageNum ? "default" : "outline"}
                     size="sm"
-                    onClick={() => setCurrentPage(pageNum)}
+                    onClick={() => goToPage(pageNum)}
                     className="w-10 h-10"
                   >
                     {pageNum}
@@ -623,7 +654,7 @@ function ResourcesContent() {
             
             <Button
               variant="outline"
-              onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+              onClick={goToNextPage}
               disabled={currentPage === totalPages}
               className="flex items-center gap-2"
             >
@@ -658,6 +689,95 @@ function ResourcesContent() {
         )}
       </Container>
 
+      {/* Modal de prévisualisation */}
+      {showPreview && previewResource && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            className="bg-background rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-hidden"
+          >
+            <div className="flex items-center justify-between p-6 border-b border-border">
+              <div className="flex items-center space-x-3">
+                <div className={`h-10 w-10 rounded-lg ${previewResource.bgColor} flex items-center justify-center`}>
+                  <previewResource.icon className={`h-5 w-5 ${previewResource.color}`} />
+                </div>
+                <div>
+                  <Typography variant="h3" className="text-lg font-semibold">
+                    {previewResource.title}
+                  </Typography>
+                  <Typography variant="muted" className="text-sm">
+                    {previewResource.category} • {previewResource.author}
+                  </Typography>
+                </div>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowPreview(false)}
+              >
+                <X className="h-5 w-5" />
+              </Button>
+            </div>
+            
+            <div className="p-6 overflow-y-auto max-h-[calc(90vh-120px)]">
+              <div className="space-y-4">
+                <Typography variant="muted" className="text-sm">
+                  {previewResource.description}
+                </Typography>
+                
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div>
+                    <span className="font-medium">Format:</span> {previewResource.format}
+                  </div>
+                  <div>
+                    <span className="font-medium">Taille:</span> {previewResource.fileSize}
+                  </div>
+                  <div>
+                    <span className="font-medium">Vues:</span> {previewResource.views.toLocaleString()}
+                  </div>
+                  <div>
+                    <span className="font-medium">Note:</span> {previewResource.rating}/5
+                  </div>
+                </div>
+                
+                <div>
+                  <span className="font-medium text-sm">Tags:</span>
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {previewResource.tags.map((tag: string, index: number) => (
+                      <Badge key={index} variant="secondary" className="text-xs">
+                        {tag}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div className="flex items-center justify-between p-6 border-t border-border">
+              <div className="flex items-center space-x-2">
+                <Button
+                  variant="outline"
+                  onClick={() => setShowPreview(false)}
+                >
+                  Fermer
+                </Button>
+                <Button
+                  variant="default"
+                  onClick={() => {
+                    setShowPreview(false);
+                    viewResource(previewResource);
+                  }}
+                >
+                  <ExternalLink className="h-4 w-4 mr-2" />
+                  Ouvrir la ressource
+                </Button>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      )}
 
       {/* Section recommandations */}
       {favoriteResources.length > 0 && (

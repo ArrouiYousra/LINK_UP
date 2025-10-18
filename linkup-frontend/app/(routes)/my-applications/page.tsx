@@ -1,3 +1,4 @@
+
 /**
  * Page Mes Candidatures - LinkUp
  * Respect des principes SOLID :
@@ -46,6 +47,7 @@ import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { Toaster } from "@/components/ui/toaster";
 import { ConfirmationModal } from "@/components/ui/confirmation-modal";
+import { useMyApplications } from "@/hooks/use-api";
 
 // Interface pour une candidature
 interface Application {
@@ -114,293 +116,60 @@ function MyApplicationsContent() {
     onConfirm: () => {},
     variant: "default",
   });
-  const [applications, setApplications] = useState<Application[]>([
-    {
-      id: "app-1",
-      jobTitle: "Développeur Frontend React",
-      company: "TechCorp",
-      companyLogo: "https://via.placeholder.com/40/007bff/ffffff?text=TC",
-      location: "Paris, France",
-      status: "pending",
-      salaryRange: "45-65k€",
-      contractType: "CDI",
-      appliedDate: "15-01-2024",
-      isBookmarked: true,
-      recruiterName: "Marie Dubois",
-      recruiterEmail: "marie.dubois@techcorp.com",
-      jobDescription: "Nous recherchons un développeur Frontend React passionné pour rejoindre notre équipe dynamique.",
-      requirements: ["React", "TypeScript", "CSS", "Git"],
-      benefits: ["Télétravail", "Mutuelle", "Tickets restaurant"],
-      experience: "3-5 ans",
-      education: "Bac+3 minimum",
-      remote: true,
-      urgency: "medium",
-      isArchived: false,
+
+  // Récupérer les candidatures depuis l'API
+  const { data: apiApplications, loading: applicationsLoading, error: applicationsError } = useMyApplications();
+
+  // Debug: Afficher la structure des données
+  console.log('🔍 apiApplications:', apiApplications);
+  console.log('🔍 apiApplications?.data:', apiApplications?.data);
+
+  // Fonction pour transformer les données de l'API en format Application
+  const transformApiApplication = (apiApp: any): Application => {
+    const jobOffer = apiApp.job_offer;
+    const company = jobOffer?.company;
+    
+    return {
+      id: apiApp.id_apply?.toString() || apiApp.id?.toString(),
+      jobTitle: jobOffer?.title || "Titre non disponible",
+      company: company?.name || "Entreprise non disponible",
+      companyLogo: company?.logo || "https://via.placeholder.com/40/6c757d/ffffff?text=?",
+      location: jobOffer?.location || "Localisation non disponible",
+      status: apiApp.status || "pending",
+      isArchived: apiApp.is_archived || false,
+      salaryRange: jobOffer?.salary_min && jobOffer?.salary_max 
+        ? `${jobOffer.salary_min}-${jobOffer.salary_max}k€`
+        : "Salaire non spécifié",
       documents: {
-        cv: {
-          name: "CV_Jean_Dupont_2024.pdf",
-          url: "/documents/cv_jean_dupont_2024.pdf",
-          uploadedAt: "10-01-2024"
-        },
-        coverLetter: {
-          name: "Lettre_Motivation_TechCorp.pdf",
-          url: "/documents/lettre_motivation_techcorp.pdf",
-          uploadedAt: "15-01-2024"
-        },
-        portfolio: null
-      }
-    },
-    {
-      id: "app-2",
-      jobTitle: "Product Manager",
-      company: "StartupX",
-      companyLogo: "https://via.placeholder.com/40/28a745/ffffff?text=SX",
-      location: "Lyon, France",
-      status: "interview",
-      salaryRange: "55-75k€",
-      contractType: "CDI",
-      appliedDate: "10-01-2024",
-      interviewDate: "25-01-2024",
-      isBookmarked: false,
-      recruiterName: "Jean Martin",
-      recruiterEmail: "jean.martin@startupx.com",
-      jobDescription: "Gérer le développement de nos produits innovants dans le secteur fintech.",
-      requirements: ["Product Management", "Agile", "Analytics", "Communication"],
-      benefits: ["Équipe jeune", "Formations", "Stock options"],
-      experience: "5-7 ans",
-      education: "Bac+5",
-      remote: false,
-      urgency: "high",
-      isArchived: false,
-      documents: {
-        cv: {
-          name: "CV_Jean_Dupont_2024.pdf",
-          url: "/documents/cv_jean_dupont_2024.pdf",
-          uploadedAt: "10-01-2024"
-        },
-        coverLetter: {
-          name: "Lettre_Motivation_StartupX.pdf",
-          url: "/documents/lettre_motivation_startupx.pdf",
-          uploadedAt: "12-01-2024"
-        },
-        portfolio: null
-      }
-    },
-    {
-      id: "app-3",
-      jobTitle: "UX Designer",
-      company: "DesignStudio",
-      companyLogo: "https://via.placeholder.com/40/ffc107/ffffff?text=DS",
-      location: "Remote",
-      status: "rejected",
-      salaryRange: "40-60k€",
-      contractType: "Freelance",
-      appliedDate: "05-01-2024",
-      isBookmarked: false,
-      recruiterName: "Sophie Chen",
-      recruiterEmail: "sophie.chen@designstudio.com",
-      jobDescription: "Créer des expériences utilisateur exceptionnelles pour nos clients.",
-      requirements: ["Figma", "Adobe Creative Suite", "Prototyping", "User Research"],
-      benefits: ["Télétravail total", "Matériel fourni", "Workshops créatifs"],
-      experience: "2-4 ans",
-      education: "Design ou équivalent",
-      remote: true,
-      urgency: "low",
-      isArchived: false,
-      documents: {
-        cv: {
-          name: "CV_Jean_Dupont_2024.pdf",
-          url: "/documents/cv_jean_dupont_2024.pdf",
-          uploadedAt: "10-01-2024"
-        },
-        coverLetter: {
-          name: "Lettre_Motivation_DesignStudio.pdf",
-          url: "/documents/lettre_motivation_designstudio.pdf",
-          uploadedAt: "13-01-2024"
-        },
-        portfolio: {
-          name: "Portfolio_UX_Design.pdf",
-          url: "/documents/portfolio_ux_design.pdf",
-          uploadedAt: "13-01-2024"
-        }
-      }
-    },
-    {
-      id: "app-4",
-      jobTitle: "Data Scientist",
-      company: "DataCorp",
-      companyLogo: "https://via.placeholder.com/40/17a2b8/ffffff?text=DC",
-      location: "Nantes, France",
-      status: "accepted",
-      salaryRange: "60-80k€",
-      contractType: "CDI",
-      appliedDate: "01-01-2024",
-      isBookmarked: true,
-      recruiterName: "Pierre Leroy",
-      recruiterEmail: "pierre.leroy@datacorp.com",
-      jobDescription: "Analyser des données complexes pour optimiser nos processus métier.",
-      requirements: ["Python", "Machine Learning", "SQL", "Statistics"],
-      benefits: ["Mutuelle premium", "Salle de sport", "Cantine bio"],
-      experience: "4-6 ans",
-      education: "Master en Data Science",
-      remote: false,
-      urgency: "medium",
-      isArchived: false,
-      documents: {
-        cv: {
-          name: "CV_Jean_Dupont_2024.pdf",
-          url: "/documents/cv_jean_dupont_2024.pdf",
-          uploadedAt: "10-01-2024"
-        },
-        coverLetter: {
-          name: "Lettre_Motivation_DataCorp.pdf",
-          url: "/documents/lettre_motivation_datacorp.pdf",
-          uploadedAt: "14-01-2024"
-        },
-        portfolio: null
-      }
-    },
-    {
-      id: "app-5",
-      jobTitle: "DevOps Engineer",
-      company: "CloudTech",
-      companyLogo: "https://via.placeholder.com/40/6f42c1/ffffff?text=CT",
-      location: "Bordeaux, France",
-      status: "pending",
-      salaryRange: "50-70k€",
-      contractType: "CDI",
-      appliedDate: "12-01-2024",
-      isBookmarked: false,
-      recruiterName: "Alexandre Moreau",
-      recruiterEmail: "alexandre.moreau@cloudtech.com",
-      jobDescription: "Maintenir et optimiser notre infrastructure cloud.",
-      requirements: ["AWS", "Docker", "Kubernetes", "Terraform"],
-      benefits: ["Transports verts", "Bonus écologiques", "Projets à impact"],
-      experience: "3-5 ans",
-      education: "Bac+3 minimum",
-      remote: true,
-      urgency: "low",
-      isArchived: false,
-      documents: {
-        cv: {
-          name: "CV_Jean_Dupont_2024.pdf",
-          url: "/documents/cv_jean_dupont_2024.pdf",
-          uploadedAt: "10-01-2024"
-        },
-        coverLetter: {
-          name: "Lettre_Motivation_CloudTech.pdf",
-          url: "/documents/lettre_motivation_cloudtech.pdf",
-          uploadedAt: "15-01-2024"
-        },
-        portfolio: null
-      }
-    },
-    {
-      id: "app-6",
-      jobTitle: "Ingénieur Logiciel",
-      company: "Innovate Solutions",
-      companyLogo: "https://via.placeholder.com/40/fd7e14/ffffff?text=IS",
-      location: "Lille, France",
-      status: "pending",
-      salaryRange: "40-60k€",
-      contractType: "CDI",
-      appliedDate: "18-01-2024",
-      isBookmarked: true,
-      recruiterName: "Camille Rousseau",
-      recruiterEmail: "camille.rousseau@innovate.com",
-      jobDescription: "Développer des solutions logicielles innovantes pour nos clients.",
-      requirements: ["Java", "Spring", "Microservices", "PostgreSQL"],
-      benefits: ["Formation continue", "Équipe internationale", "Projets variés"],
-      experience: "2-4 ans",
-      education: "Bac+3 minimum",
-      remote: false,
-      urgency: "medium",
-      isArchived: false,
-      documents: {
-        cv: {
-          name: "CV_Jean_Dupont_2024.pdf",
-          url: "/documents/cv_jean_dupont_2024.pdf",
-          uploadedAt: "10-01-2024"
-        },
-        coverLetter: {
-          name: "Lettre_Motivation_CloudTech.pdf",
-          url: "/documents/lettre_motivation_cloudtech.pdf",
-          uploadedAt: "15-01-2024"
-        },
-        portfolio: null
-      }
-    },
-    {
-      id: "app-7",
-      jobTitle: "Développeur Backend",
-      company: "OldTech",
-      companyLogo: "https://via.placeholder.com/40/6c757d/ffffff?text=OT",
-      location: "Marseille, France",
-      status: "rejected",
-      salaryRange: "35-50k€",
-      contractType: "CDI",
-      appliedDate: "01-12-2023",
-      isBookmarked: false,
-      recruiterName: "Marc Durand",
-      recruiterEmail: "marc.durand@oldtech.com",
-      jobDescription: "Développement d'APIs et services backend.",
-      requirements: ["Node.js", "MongoDB", "Express", "Docker"],
-      benefits: ["Mutuelle", "Tickets restaurant"],
-      experience: "2-3 ans",
-      education: "Bac+3 minimum",
-      remote: false,
-      urgency: "low",
-      isArchived: true,
-      documents: {
-        cv: {
-          name: "CV_Jean_Dupont_2023.pdf",
-          url: "/documents/cv_jean_dupont_2023.pdf",
-          uploadedAt: "28-11-2023"
-        },
-        coverLetter: {
-          name: "Lettre_Motivation_OldTech.pdf",
-          url: "/documents/lettre_motivation_oldtech.pdf",
-          uploadedAt: "01-12-2023"
-        },
-        portfolio: null
-      }
-    },
-    {
-      id: "app-8",
-      jobTitle: "Chef de Projet",
-      company: "LegacyCorp",
-      companyLogo: "https://via.placeholder.com/40/495057/ffffff?text=LC",
-      location: "Toulouse, France",
-      status: "accepted",
-      salaryRange: "55-70k€",
-      contractType: "CDI",
-      appliedDate: "15-11-2023",
-      isBookmarked: true,
-      recruiterName: "Isabelle Blanc",
-      recruiterEmail: "isabelle.blanc@legacycorp.com",
-      jobDescription: "Gestion de projets IT et coordination d'équipes.",
-      requirements: ["Gestion de projet", "Agile", "Communication", "Leadership"],
-      benefits: ["Mutuelle premium", "Voiture de fonction", "Formations"],
-      experience: "5-8 ans",
-      education: "Bac+5",
-      remote: false,
-      urgency: "medium",
-      isArchived: true,
-      documents: {
-        cv: {
-          name: "CV_Jean_Dupont_2023.pdf",
-          url: "/documents/cv_jean_dupont_2023.pdf",
-          uploadedAt: "10-11-2023"
-        },
-        coverLetter: {
-          name: "Lettre_Motivation_LegacyCorp.pdf",
-          url: "/documents/lettre_motivation_legacycorp.pdf",
-          uploadedAt: "15-11-2023"
-        },
-        portfolio: null
-      }
-    }
-  ]);
+        cv: null, // TODO: Récupérer depuis application_documents
+        coverLetter: null, // TODO: Récupérer depuis application_documents
+        portfolio: null // TODO: Récupérer depuis application_documents
+      },
+      contractType: jobOffer?.contract_type || "Type non spécifié",
+      appliedDate: apiApp.application_date 
+        ? new Date(apiApp.application_date).toLocaleDateString('fr-FR')
+        : "Date non disponible",
+      interviewDate: apiApp.interview_date 
+        ? new Date(apiApp.interview_date).toLocaleDateString('fr-FR')
+        : undefined,
+      notes: apiApp.notes || undefined,
+      isBookmarked: false, // TODO: Implémenter le système de favoris
+      recruiterName: company?.recruiter_name || undefined,
+      recruiterEmail: company?.recruiter_email || undefined,
+      jobDescription: jobOffer?.description || "Description non disponible",
+      requirements: jobOffer?.requirements ? JSON.parse(jobOffer.requirements) : [],
+      benefits: jobOffer?.benefits ? JSON.parse(jobOffer.benefits) : [],
+      experience: jobOffer?.experience || "Non spécifié",
+      education: jobOffer?.education || "Non spécifié",
+      remote: jobOffer?.remote || false,
+      urgency: jobOffer?.urgency || "low"
+    };
+  };
+
+  // Utiliser les données de l'API
+  const applications: Application[] = apiApplications?.data 
+    ? apiApplications.data.map(transformApiApplication)
+    : [];
 
   // Filtres disponibles
   const filters = [
@@ -547,14 +316,7 @@ function MyApplicationsContent() {
     
     // TODO: Implémenter l'API call pour toggle bookmark
     // API: PUT /api/applications/:id/bookmark
-    setApplications(prevApplications => 
-      prevApplications.map(app => 
-        app.id === applicationId 
-          ? { ...app, isBookmarked: !app.isBookmarked }
-          : app
-      )
-    );
-
+    // Pour l'instant, on affiche juste un message
     toast({
       title: isBookmarked ? "Candidature retirée des favoris" : "Candidature ajoutée aux favoris",
       description: isBookmarked 
@@ -576,15 +338,7 @@ function MyApplicationsContent() {
         // API: PUT /api/applications/:id/withdraw
         // await api.withdrawApplication(applicationId);
         
-        // Simulation du retrait local - change le statut vers "withdrawn"
-        setApplications(prevApplications => 
-          prevApplications.map(app => 
-            app.id === applicationId 
-              ? { ...app, status: "withdrawn" as const }
-              : app
-          )
-        );
-
+        // Pour l'instant, on affiche juste un message
         toast({
           title: "Candidature retirée",
           description: `Votre candidature pour "${application?.jobTitle}" chez ${application?.company} a été retirée avec succès.`,
@@ -652,14 +406,7 @@ function MyApplicationsContent() {
         // API: PUT /api/applications/:id/archive
         // await api.toggleArchive(applicationId);
         
-        setApplications(prevApplications => 
-          prevApplications.map(app => 
-            app.id === applicationId 
-              ? { ...app, isArchived: !app.isArchived }
-              : app
-          )
-        );
-
+        // Pour l'instant, on affiche juste un message
         toast({
           title: application?.isArchived ? "Candidature désarchivée" : "Candidature archivée",
           description: `Votre candidature pour "${application?.jobTitle}" chez ${application?.company} a été ${actionPast} avec succès.`,
@@ -793,7 +540,44 @@ function MyApplicationsContent() {
               transition={{ duration: 0.5, delay: 0.2 }}
               className="lg:col-span-3"
             >
-              {paginatedApplications.length === 0 ? (
+              {/* État de chargement */}
+              {applicationsLoading && (
+                <Card className="backdrop-blur-sm border-0 shadow-lg">
+                  <CardContent className="p-8 text-center">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-600 mx-auto mb-4"></div>
+                    <Typography variant="h4" className="text-xl font-semibold mb-2">
+                      Chargement de vos candidatures...
+                    </Typography>
+                    <Typography variant="muted">
+                      Veuillez patienter pendant que nous récupérons vos données.
+                    </Typography>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* État d'erreur */}
+              {applicationsError && !applicationsLoading && (
+                <Card className="backdrop-blur-sm border-0 shadow-lg">
+                  <CardContent className="p-8 text-center">
+                    <CircleX className="h-12 w-12 text-red-500 mx-auto mb-4" />
+                    <Typography variant="h4" className="text-xl font-semibold mb-2 text-red-600">
+                      Erreur de chargement
+                    </Typography>
+                    <Typography variant="muted" className="mb-4">
+                      {applicationsError}
+                    </Typography>
+                    <Button 
+                      onClick={() => window.location.reload()} 
+                      variant="outline"
+                    >
+                      Réessayer
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Liste des candidatures ou message vide */}
+              {!applicationsLoading && !applicationsError && paginatedApplications.length === 0 ? (
                 <Card className="backdrop-blur-sm border-0 shadow-lg">
                   <CardContent className="p-8 text-center">
                     <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />

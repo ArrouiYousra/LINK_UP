@@ -3,7 +3,7 @@
  * Gestion des états de chargement, erreurs et données
  */
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { apiClient, ApiResponse } from '@/lib/api-client';
 import { useToast } from './use-toast';
 import { useAuth } from '@/contexts/AuthContext';
@@ -159,9 +159,19 @@ export function useJobs(filters?: {
   industry?: string;
   contract_type?: string;
 }) {
+  // Mémoriser les filtres pour éviter les re-renders inutiles
+  const memoizedFilters = useMemo(() => filters, [
+    filters?.page, 
+    filters?.limit, 
+    filters?.search, 
+    filters?.location, 
+    filters?.industry, 
+    filters?.contract_type
+  ]);
+
   return useApi(
-    () => apiClient.getJobs(filters),
-    [filters?.page, filters?.limit, filters?.search, filters?.location, filters?.industry, filters?.contract_type]
+    () => apiClient.getJobs(memoizedFilters),
+    [memoizedFilters]
   );
 }
 
@@ -206,7 +216,7 @@ export function useMyApplications() {
   return useApi(
     () => apiClient.getMyApplications(),
     [],
-    isAuthenticated // Ne faire l'appel que si l'utilisateur est authentifié
+    isAuthenticated
   );
 }
 
@@ -219,15 +229,7 @@ export function useApplyToJob() {
   );
 }
 
-export function useUpdateApplicationStatus() {
-  return useMutation(
-    ({ jobId, status }: { jobId: number; status: string }) => 
-      apiClient.updateApplicationStatus(jobId, status),
-    {
-      showToast: true,
-    }
-  );
-}
+// useUpdateApplicationStatus supprimé - doublon (voir ligne 461)
 
 // Hook pour les entreprises
 export function useCompanies(filters?: {

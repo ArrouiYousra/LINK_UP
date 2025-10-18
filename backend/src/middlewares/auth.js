@@ -3,8 +3,11 @@ import { isRevoked } from "../services/tokenRevokeStore.js";
 
 function auth(allowedRoles = null) {
 	return (req, res, next) => {
-		// Récupérer le token depuis les cookies uniquement
-		const token = req.cookies?.token;
+		// Récupérer le token depuis Authorization header (pour js-cookie)
+		const authHeader = req.headers.authorization;
+		const token = authHeader && authHeader.startsWith('Bearer ') 
+			? authHeader.slice(7) 
+			: null;
 
 		if (!token) {
 			return res.status(401).json({ error: "Token manquant" });

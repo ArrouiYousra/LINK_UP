@@ -43,8 +43,12 @@ CREATE TABLE company (
     city VARCHAR(50),
     zip_code VARCHAR(50),
     country VARCHAR(50),
-    -- NOUVELLE COLONNE AJOUTÉE
-    logo VARCHAR(255)                    -- Logo entreprise
+    -- NOUVELLES COLONNES AJOUTÉES
+    logo VARCHAR(255),                   -- Logo entreprise
+    recruiter_name VARCHAR(100),         -- Nom du recruteur principal
+    recruiter_email VARCHAR(100),        -- Email du recruteur principal
+    rating DECIMAL(2,1) DEFAULT 4.0 CHECK (rating >= 0 AND rating <= 5), -- Note de l'entreprise (0.0 à 5.0)
+    benefits TEXT[]                      -- Liste des avantages proposés par l'entreprise
 );
 
 -- TABLE OFFRES D'EMPLOI
@@ -64,7 +68,12 @@ CREATE TABLE job_offer (
     contract_duration VARCHAR(50),
     working_time VARCHAR(255),
     formation_required VARCHAR(255),
-    id_company INT NOT NULL REFERENCES company (id_company) ON DELETE CASCADE
+    id_company INT NOT NULL REFERENCES company (id_company) ON DELETE CASCADE,
+    -- NOUVELLES COLONNES AJOUTÉES POUR /my-applications
+    urgency VARCHAR(10) DEFAULT 'medium' CHECK (urgency IN ('low', 'medium', 'high')),
+    benefits TEXT[],
+    requirements TEXT[],
+    education VARCHAR(255)
 );
 
 -- TABLE MESSAGES
@@ -106,6 +115,22 @@ CREATE TABLE save (
     PRIMARY KEY (id_user, id_job_offer)
 );
 
+-- TABLE DOCUMENTS DE CANDIDATURE
+CREATE TABLE application_documents (
+    id_document SERIAL PRIMARY KEY,
+    id_user INT NOT NULL REFERENCES user_ (id_user) ON DELETE CASCADE,
+    id_job_offer INT NOT NULL REFERENCES job_offer (id_job_offer) ON DELETE CASCADE,
+    document_type VARCHAR(50) NOT NULL CHECK (document_type IN ('cv', 'cover_letter', 'portfolio')),
+    file_name VARCHAR(255) NOT NULL,
+    file_url VARCHAR(500) NOT NULL,
+    uploaded_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    UNIQUE(id_user, id_job_offer, document_type)
+);
+
+-- INDEX POUR OPTIMISER LES REQUÊTES
+CREATE INDEX IF NOT EXISTS idx_application_documents_user_job 
+ON application_documents(id_user, id_job_offer);
+
 -- ========================================
 -- MODIFICATIONS AJOUTÉES EN BASE DE DONNÉES
 -- ========================================
@@ -125,4 +150,22 @@ CREATE TABLE save (
 -- Colonnes ajoutées à la table apply :
 -- - notes TEXT                          -- Notes candidature
 -- - interview_date TIMESTAMP            -- Date d'entretien
+-- - is_archived BOOLEAN DEFAULT FALSE   -- Candidature archivée-- Index pour optimiser les performances
+CREATE INDEX IF NOT EXISTS idx_job_offer_title ON job_offer(title);
+CREATE INDEX IF NOT EXISTS idx_job_offer_location ON job_offer(location);
+CREATE INDEX IF NOT EXISTS idx_job_offer_contract_type ON job_offer(contract_type);
+CREATE INDEX IF NOT EXISTS idx_job_offer_published_at ON job_offer(published_at);
+CREATE INDEX IF NOT EXISTS idx_job_offer_company ON job_offer(id_company);
+
+-- Index composites pour optimiser les requêtes complexes
+CREATE INDEX IF NOT EXISTS idx_job_offer_search ON job_offer USING gin(to_tsvector('french', title || ' ' || description));
+CREATE INDEX IF NOT EXISTS idx_job_offer_location_type ON job_offer(location, contract_type);
+CREATE INDEX IF NOT EXISTS idx_job_offer_published_company ON job_offer(published_at DESC, id_company);
+
+-- Index pour les entreprises
+CREATE INDEX IF NOT EXISTS idx_company_name ON company(name);
+CREATE INDEX IF NOT EXISTS idx_company_industry ON company(industry);
+CREATE INDEX IF NOT EXISTS idx_company_city ON company(city);
+
+
 -- - is_archived BOOLEAN DEFAULT FALSE   -- Candidature archivée
