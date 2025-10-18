@@ -107,9 +107,8 @@ async function findById(id) {
 
 	if (data) {
 		// Ajouter les champs supplémentaires pour la compatibilité
-		data.views = 0;
-		data.created_by = null;
-		data.skills = [];
+		data.created_by = data.id_company; // L'entreprise qui a créé l'offre
+		data.skills = data.requirements ? data.requirements.split(',').map(s => s.trim()) : [];
 		// Ajouter le temps écoulé depuis publication
 		data.timeAgo = getTimeAgo(data.published_at);
 	}
@@ -149,23 +148,14 @@ async function searchJobs({ q, location, contractType, page = 1, limit = 20 }) {
 	// Ajouter les champs supplémentaires pour la compatibilité
 	const items = (data || []).map((job) => ({
 		...job,
-		views: 0,
-		created_by: null,
-		skills: [],
-		salary_min: null,
-		salary_max: null,
+		created_by: job.id_company, // L'entreprise qui a créé l'offre
+		skills: job.requirements ? job.requirements.split(',').map(s => s.trim()) : [],
 		timeAgo: getTimeAgo(job.published_at),
 	}));
 
 	return { items, page, limit, total: count || 0 };
 }
 
-// Increment views
-async function incrementViews(id) {
-	// Pour l'instant, on ne stocke pas les vues en base
-	// Cette fonction est maintenue pour la compatibilité
-	return true;
-}
 
 // Update job
 async function updateJob(id, changes = {}) {
@@ -190,11 +180,8 @@ async function updateJob(id, changes = {}) {
 
 	if (data) {
 		// Ajouter les champs supplémentaires pour la compatibilité
-		data.views = 0;
-		data.created_by = null;
-		data.skills = [];
-		data.salary_min = null;
-		data.salary_max = null;
+		data.created_by = data.id_company; // L'entreprise qui a créé l'offre
+		data.skills = data.requirements ? data.requirements.split(',').map(s => s.trim()) : [];
 	}
 
 	return data || null;
@@ -247,4 +234,4 @@ async function getAllJobs({ page = 1, limit = 20, search = null } = {}) {
 }
 
 // Export
-export { createJob, findById, searchJobs, incrementViews, updateJob, removeJob, getAllJobs };
+export { createJob, findById, searchJobs, updateJob, removeJob, getAllJobs };

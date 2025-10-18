@@ -84,7 +84,15 @@ router.post("/login", async (req, res) => {
 			{ expiresIn: "7d" }
 		);
 
-		res.json({ token });
+		res.json({
+			message: "Connexion entreprise réussie",
+			token: token,
+			company: {
+				id: company.id_company,
+				name: company.name,
+				recruiter_mail: company.recruiter_mail
+			}
+		});
 	} catch (error) {
 		console.error("Login company error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
@@ -94,24 +102,21 @@ router.post("/login", async (req, res) => {
 /**
  * POST /auth/companies/logout
  */
-router.post("/logout", (req, res) => {
-	const header = req.headers.authorization || "";
-	const [type, token] = header.split(" ");
-	if (type !== "Bearer" || !token) {
-		return res.status(400).json({ error: "Token manquant" });
-	}
+router.post("/logout", auth(), (req, res) => {
 	try {
+		const authHeader = req.headers.authorization;
+		const token = authHeader && authHeader.startsWith('Bearer ') 
+			? authHeader.slice(7) 
+			: null;
+		
 		const decoded = jwt.decode(token);
 		const exp = decoded && decoded.exp ? decoded.exp : null;
+		// revoke token server-side (non-blocking)
 		import("../services/tokenRevokeStore.js")
 			.then(({ revokeToken }) => {
 				revokeToken(token, exp);
 			})
 			.catch((e) => console.warn("revoke import err", e));
-
-		if (res.clearCookie) {
-			res.clearCookie("token", { httpOnly: true, secure: process.env.NODE_ENV === "production" });
-		}
 
 		return res.json({ ok: true });
 	} catch (err) {

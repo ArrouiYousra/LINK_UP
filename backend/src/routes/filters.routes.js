@@ -1,6 +1,6 @@
 import express from "express";
 import { auth } from "../middlewares/auth.js";
-import { createFilter, getAllFilters, findById, findByName, updateFilter, removeFilter } from "../services/filterStore.js";
+import { createFilter, getAllFilters, findById, updateFilter, removeFilter } from "../services/filterStore.js";
 
 const router = express.Router();
 
@@ -8,7 +8,7 @@ const router = express.Router();
  * GET /filters
  * Récupère tous les filtres disponibles
  */
-router.get("/", async (req, res) => {
+router.get("/", async (_, res) => {
 	try {
 		const filters = await getAllFilters();
 		res.json({ data: filters });
@@ -23,8 +23,9 @@ router.get("/", async (req, res) => {
  * Récupère un filtre par son ID
  */
 router.get("/:id", async (req, res) => {
+	const { id } = req.params;
 	try {
-		const filter = await findById(req.params.id);
+		const filter = await findById(id);
 		if (!filter) {
 			return res.status(404).json({ error: "Filtre introuvable" });
 		}
@@ -40,8 +41,8 @@ router.get("/:id", async (req, res) => {
  * Body: { filter_name }
  */
 router.post("/", auth(["admin"]), async (req, res) => {
+	const { filter_name } = req.body || {};
 	try {
-		const { filter_name } = req.body || {};
 
 		if (!filter_name) {
 			return res.status(400).json({ error: "filter_name est requis" });
@@ -65,13 +66,14 @@ router.post("/", auth(["admin"]), async (req, res) => {
  */
 router.put("/:id", auth(["admin"]), async (req, res) => {
 	try {
+		const { id } = req.params;
 		const { filter_name } = req.body || {};
 
 		if (!filter_name) {
 			return res.status(400).json({ error: "filter_name est requis" });
 		}
 
-		const updated = await updateFilter(req.params.id, filter_name);
+		const updated = await updateFilter(id, filter_name);
 		if (!updated) {
 			return res.status(404).json({ error: "Filtre introuvable" });
 		}

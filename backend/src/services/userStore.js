@@ -1,5 +1,4 @@
 import supabase from "../database/db.js";
-import bcrypt from "bcryptjs";
 
 // Find user by email
 async function findByEmail(email) {
@@ -51,45 +50,6 @@ async function createUser({ email, password_hash, firstname, lastname, role = "u
 
 	return data;
 }
-
-// Create default admin
-async function createDefaultAdmin() {
-	try {
-		const { data: adminExists, error } = await supabase
-			.from('user_')
-			.select('*')
-			.eq('role', 'admin')
-			.single();
-
-		if (error && error.code !== 'PGRST116') {
-			console.error("createDefaultAdmin error:", error);
-			return null;
-		}
-
-		if (!adminExists) {
-			const hashed = await bcrypt.hash("admin123", 10);
-			const admin = await createUser({
-				email: "admin@example.com",
-				password_hash: hashed,
-				firstname: "Admin",
-				lastname: "User",
-				role: "admin",
-				phone: "0000000000"
-			});
-			console.log("👤 Admin créé:", admin.email, "Mot de passe: admin123");
-			return admin;
-		}
-		return adminExists;
-	} catch (err) {
-		console.error("createDefaultAdmin error:", err);
-		return null;
-	}
-}
-
-// NOTE: we do NOT call createDefaultAdmin() at module load anymore because
-// that will attempt DB queries during import and can crash the server if the
-// database is unreachable at startup. Call createDefaultAdmin() manually from
-// a maintenance script or during a controlled bootstrap step.
 
 // Get all users
 async function getAllUsers() {

@@ -1,11 +1,11 @@
 import supabase from "../database/db.js";
 import { getGlobalStats, getCompanyStats, getIndustryStats, getApplicationStatusStats } from "./statsStore.js";
 import { createUser, updateUser, deleteUser, getAllUsers } from "./userStore.js";
-import { createCompany, updateCompany, removeCompany, getAllCompanies } from "./companyStore.js";
-import { createJob, updateJob, removeJob, getAllJobs } from "./jobStore.js";
+import { createCompany, updateCompany, removeCompany } from "./companyStore.js";
+import { createJob, updateJob, removeJob } from "./jobStore.js";
 import { createApplication, updateApplicationStatus, removeApplication } from "./applicationStore.js";
 import { createMessage, deleteMessage } from "./messageStore.js";
-import { createFilter, updateFilter, removeFilter, getAllFilters } from "./filterStore.js";
+import { createFilter, updateFilter, removeFilter } from "./filterStore.js";
 
 // ===== STATS ADMIN =====
 

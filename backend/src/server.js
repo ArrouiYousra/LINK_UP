@@ -6,24 +6,31 @@ import { createUser } from "./services/adminStore.js";
 
 const PORT = process.env.PORT || 3000;
 
-// Debug des variables d'environnement
-console.log("🔍 Variables d'environnement:");
-console.log("📊 SUPABASE_URL:", process.env.SUPABASE_URL ? "✅ Configuré" : "❌ Manquant");
-console.log("📊 JWT_SECRET:", process.env.JWT_SECRET ? "✅ Configuré" : "❌ Manquant");
-console.log("📊 PORT:", PORT);
+// Affichage des variables d'environnement importantes
+console.log("===== Vérification des variables d'environnement =====");
+console.log(`SUPABASE_URL: ${process.env.SUPABASE_URL ? "[CONFIGURÉE]" : "[MANQUANTE]"}`);
+console.log(`JWT_SECRET: ${process.env.JWT_SECRET ? "[CONFIGURÉ]" : "[MANQUANT]"}`);
+console.log(`PORT: ${PORT}`);
 
 // Initialiser la connexion à la base de données
 initDB();
 
-// Créer un admin par défaut au démarrage
+// Crée un administrateur par défaut au démarrage
 async function createDefaultAdmin() {
 	try {
-		console.log('🔧 Création de l\'admin par défaut...');
-		
+		const { findByEmail } = await import("./services/userStore.js");
+		const existingAdmin = await findByEmail('admin@test.com');
+		if (existingAdmin) {
+			console.log('L\'administrateur par défaut existe déjà.');
+			return;
+		}
+
+		console.log('Création de l\'administrateur par défaut en cours...');
+
 		// Hasher le mot de passe avant de l'envoyer
 		const bcrypt = await import("bcryptjs");
 		const password_hash = await bcrypt.hash('admin123', 10);
-		
+
 		await createUser({
 			email: 'admin@test.com',
 			password_hash: password_hash,
@@ -32,20 +39,16 @@ async function createDefaultAdmin() {
 			role: 'admin',
 			phone: '0123456789'
 		});
-		
-		console.log('✅ Admin par défaut créé: admin@test.com / admin123');
+
+		console.log('Administrateur par défaut créé : admin@test.com / admin123');
 	} catch (error) {
-		if (error.code === '23505') {
-			console.log('ℹ️  Admin par défaut existe déjà');
-		} else {
-			console.error('❌ Erreur création admin par défaut:', error.message);
-		}
+		console.error('Erreur lors de la création de l\'administrateur par défaut:', error.message);
 	}
 }
 
 app.listen(PORT, async () => {
-	console.log(`🚀 API running on http://localhost:${PORT}`);
+	console.log(`--- API démarrée sur http://localhost:${PORT} ---`);
 	
-	// Créer l'admin par défaut
+	// Création de l'administrateur par défaut
 	await createDefaultAdmin();
 });

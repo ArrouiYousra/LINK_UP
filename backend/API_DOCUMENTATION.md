@@ -1,6 +1,6 @@
-# API Documentation - Plateforme de Recrutement
+# Documentation API – Plateforme de Recrutement
 
-### Authentification
+## Authentification & Sécurité
 
 - POST /auth/users/signup
 - POST /auth/users/login
@@ -21,6 +21,8 @@
 ### Users
 
 - GET /users/me
+- PUT /users/me
+- DELETE /users/me (suppression de compte)
 - GET /users
 
 ### Companies
@@ -29,7 +31,8 @@
 - GET /companies/:id
 - POST /companies
 - PUT /companies/:id
-- DELETE /companies/:id
+- DELETE /companies/me (suppression de compte entreprise)
+- DELETE /companies/:id (admin seulement)
 
 ### Jobs (Offres)
 
@@ -78,13 +81,15 @@
 - POST /admin/users/:userId/ban
 - POST /admin/companies/:companyId/ban
 
-### Auth header
+### Authentification
 
-Toutes les routes protégées attendent le header:
+L'authentification se fait via des **cookies sécurisés** :
 
-```
-Authorization: Bearer <jwt_token>
-```
+- **Login** : Crée automatiquement un cookie `token` sécurisé
+- **Accès** : Le cookie est envoyé automatiquement par le navigateur
+- **Logout** : Supprime le cookie et révoque le token
+
+**Note** : Plus besoin de gérer manuellement les tokens côté client !
 
 ## Exemples d'utilisation (curl)
 
@@ -106,7 +111,7 @@ curl -X POST http://localhost:3000/auth/users/login \
 	-d '{"email":"user@example.com","password":"password123"}'
 ```
 
-#### Déconnexion utilisateur :
+#### Déconnexion utilisateur :
 
 ```bash
 curl -X POST http://localhost:3000/auth/users/logout \
@@ -131,7 +136,7 @@ curl -X POST http://localhost:3000/auth/companies/login \
 	-d '{"recruiter_mail":"recruiter@maboite.com","password":"secret"}'
 ```
 
-#### Déconnexion entreprise :
+#### Déconnexion entreprise :
 
 ```bash
 curl -X POST http://localhost:3000/auth/companies/logout \
@@ -170,6 +175,21 @@ curl -X POST http://localhost:3000/password/forgot \
 curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/users/me
 ```
 
+#### Modifier profil :
+
+```bash
+curl -X PUT http://localhost:3000/users/me \
+	-H "Content-Type: application/json" \
+	-H "Authorization: Bearer $TOKEN" \
+	-d '{"firstname":"John","lastname":"Doe","phone":"0612345678"}'
+```
+
+#### Supprimer mon compte :
+
+```bash
+curl -X DELETE -H "Authorization: Bearer $TOKEN" http://localhost:3000/users/me
+```
+
 ### Offres (Jobs)
 
 #### Lister / rechercher offres :
@@ -191,6 +211,12 @@ curl -X POST http://localhost:3000/jobs \
 
 ```bash
 curl http://localhost:3000/jobs/1
+```
+
+#### Incrémenter les vues manuellement :
+
+```bash
+curl -X POST http://localhost:3000/jobs/1/view
 ```
 
 #### Mettre à jour (auth, owner/admin) :
@@ -229,6 +255,12 @@ curl -X POST http://localhost:3000/companies \
 	-H "Content-Type: application/json" \
 	-H "Authorization: Bearer $TOKEN" \
 	-d '{"name":"MaBoite","description":"Desc","industry":"IT"}'
+```
+
+#### Supprimer mon compte entreprise :
+
+```bash
+curl -X DELETE -H "Authorization: Bearer $TOKEN" http://localhost:3000/companies/me
 ```
 
 ### Candidatures
@@ -349,7 +381,7 @@ curl -X DELETE -H "Authorization: Bearer $TOKEN" http://localhost:3000/user-file
 curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/admin/dashboard
 ```
 
-#### Ban user :
+#### Ban user : 
 
 ```bash
 curl -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" http://localhost:3000/admin/users/4/ban -d '{"reason":"spam","duration":"7d"}'

@@ -3,7 +3,6 @@ import { auth } from "../middlewares/auth.js";
 import {
 	createMessage,
 	getMessagesBetweenUsers,
-	getMessagesByUser,
 	getConversationsForUser,
 	markAsRead,
 	deleteMessage,

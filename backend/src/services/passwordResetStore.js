@@ -6,7 +6,7 @@ import dotenv from "dotenv";
 dotenv.config();
 
 export async function requestPasswordReset(email) {
-	const { data: user, error } = await supabase.from("user_").select("*").eq("email", email).single();
+	const { data: user } = await supabase.from("user_").select("*").eq("email", email).single();
 	if (!user) return { error: "Aucun utilisateur trouvé avec cet email" };
 
 	const token = jwt.sign({ id_user: user.id_user }, process.env.JWT_SECRET, { expiresIn: "15m" });
