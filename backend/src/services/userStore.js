@@ -1,4 +1,5 @@
 import supabase from "../database/db.js";
+import bcrypt from "bcryptjs";
 
 // Find user by email
 async function findByEmail(email) {
@@ -60,8 +61,6 @@ async function createUser({ email, password_hash, firstname, lastname, role = "u
 	return data;
 }
 
-<<<<<<< HEAD
-=======
 // Create default admin
 async function createDefaultAdmin() {
 	try {
@@ -96,8 +95,6 @@ async function createDefaultAdmin() {
 // that will attempt DB queries during import and can crash the server if the
 // database is unreachable at startup. Call createDefaultAdmin() manually from
 // a maintenance script or during a controlled bootstrap step.
-
->>>>>>> main
 // Get all users
 async function getAllUsers() {
 	try {

@@ -1,13 +1,8 @@
 import express from "express";
-<<<<<<< HEAD
-import { auth } from "../middlewares/auth.js";
-import { findById, getAllUsers, updateUser, deleteUser } from "../services/userStore.js";
-=======
 import auth from "../middlewares/auth.js";
-import { findById, getAllUsers, updateUser } from "../services/userStore.js";
+import { findById, getAllUsers, updateUser, deleteUser } from "../services/userStore.js";
 import { getUserTrends, getUserDetailedStats } from "../services/userStatsStore.js";
 import { getProfilePicture } from "../services/userFilesStore.js";
->>>>>>> main
 
 const router = express.Router();
 

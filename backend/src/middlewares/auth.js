@@ -34,11 +34,7 @@ function auth(allowedRoles = null) {
 			// Could log e.message for debugging in dev
 			return res.status(401).json({ error: "Token invalide ou expiré" });
 		}
-	};
-<<<<<<< HEAD
-}
-=======
+		};
 }
 
 export default auth;
->>>>>>> main
