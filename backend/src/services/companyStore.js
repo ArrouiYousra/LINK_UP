@@ -165,10 +165,12 @@ async function updateCompany(id_company, changes = {}) {
 		const updateData = {};
 
 		for (const [key, value] of Object.entries(changes)) {
-			if (["name", "description", "website", "password"].includes(key)) {
+			if (["name", "description", "website", "password", "industry", "employees_number", "recruiter_firstname", "recruiter_lastname", "recruiter_phone", "recruiter_mail", "city", "zip_code", "country", "logo"].includes(key)) {
 				if (key === "password") {
 					const hash = await bcrypt.hash(String(value), 10);
 					updateData[key] = hash;
+				} else if (key === "recruiter_mail") {
+					updateData[key] = value !== null ? String(value).trim().toLowerCase() : null;
 				} else {
 					updateData[key] = value !== null ? String(value).trim() : null;
 				}

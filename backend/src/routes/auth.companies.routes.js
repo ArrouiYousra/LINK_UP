@@ -1,5 +1,6 @@
 import express from "express";
 import jwt from "jsonwebtoken";
+import auth from "../middlewares/auth.js";
 import { createCompany, verifyCompanyCredentials } from "../services/companyStore.js";
 
 const router = express.Router();

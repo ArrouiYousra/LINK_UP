@@ -159,13 +159,22 @@ async function searchJobs({ q, location, contractType, page = 1, limit = 20 }) {
 
 // Update job
 async function updateJob(id, changes = {}) {
-	const allowedFields = ["title", "description", "location", "contract_type", "id_company"];
+	const allowedFields = [
+		"title", "description", "location", "contract_type", "id_company",
+		"salary_min", "salary_max", "salary", "remote", "experience", 
+		"industry", "contract_duration", "working_time", "formation_required"
+	];
 	const updateData = {};
 
 	// Filtrer les champs autorisés
 	Object.keys(changes).forEach((key) => {
 		if (allowedFields.includes(key) && changes[key] !== undefined) {
-			updateData[key] = changes[key];
+			// Traitement spécial pour les champs numériques
+			if (["salary_min", "salary_max", "salary"].includes(key)) {
+				updateData[key] = numOrNull(changes[key]);
+			} else {
+				updateData[key] = changes[key];
+			}
 		}
 	});
 

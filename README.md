@@ -35,22 +35,15 @@ L'API sera disponible sur `http://localhost:3000`
 
 ## 🧪 Tests
 
-```bash
-cd backend
-node test.js
-```
+Les tests peuvent être effectués manuellement via les endpoints de l'API :
 
-### Test d'authentification par cookies
 ```bash
-cd backend
-node test-hybrid-auth.js
-```
+# Démarrer le serveur
+npm run dev
 
-### Test du scénario réaliste complet
-```bash
-# Scénario réaliste : Utilisateurs, entreprises, offres, candidatures, vues
-cd backend
-node test-realistic-scenario.js
+# Tester les endpoints avec curl
+curl http://localhost:3000/jobs
+curl http://localhost:3000/companies
 ```
 
 ## 🏗️ Architecture
@@ -65,9 +58,7 @@ backend/
 │   ├── types/           # Déclarations TypeScript
 │   ├── app.js          # Configuration Express
 │   └── server.js       # Point d'entrée
-├── API_DOCUMENTATION.md # Documentation complète
-├── test.js             # Tests de l'API
-├── test-hybrid-auth.js  # Tests d'authentification
+├── API_DOCUMENTATION.md # Documentation API complète
 └── bdd.sql             # Schéma de base de données
 ```
 
