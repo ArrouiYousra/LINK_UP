@@ -47,29 +47,9 @@ const router = express.Router();
  */
 router.get("/", async (req, res) => {
 	try {
-<<<<<<< HEAD
-		const { q, location, contract_type, page, limit } = req.query;
-		console.log("🔍 GET /jobs - Paramètres reçus:", { q, location, contract_type, page, limit });
-		
-		// Mapping des paramètres pour correspondre au frontend
-		const result = await searchJobs({ q, location, contractType: contract_type, page, limit });
-		console.log("🔍 GET /jobs - Résultat:", { 
-			total: result.total, 
-			itemsCount: result.items?.length || 0,
-			firstJob: result.items?.[0] ? {
-				id: result.items[0].id,
-				title: result.items[0].title,
-				type: result.items[0].type,
-				location: result.items[0].location
-			} : null
-		});
-		
-		res.json(result); // { items, page, limit, total }
-=======
 		const { q, location, contractType, page, limit } = req.query;
 		const result = await searchJobs({ q, location, contractType, page, limit });
 		res.json({ data: result }); // { data: { items, page, limit, total } }
->>>>>>> main
 	} catch (error) {
 		console.error("GET /jobs error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
@@ -142,7 +122,6 @@ router.post("/", auth(), async (req, res) => {
 
 /**
  * GET /jobs/:id
-<<<<<<< HEAD
  * Détail + incrémente compteur de vues
  * 
  * MODIFICATION POUR /jobs PAGE:
@@ -175,9 +154,6 @@ router.post("/", auth(), async (req, res) => {
  *     education: string
  *   }
  * }
-=======
- * Détail de l'offre
->>>>>>> main
  */
 router.get("/:id", async (req, res) => {
 	try {

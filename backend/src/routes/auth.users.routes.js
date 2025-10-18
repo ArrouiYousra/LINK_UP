@@ -1,11 +1,7 @@
 import express from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-<<<<<<< HEAD
-import { auth } from "../middlewares/auth.js";
-=======
 import auth from "../middlewares/auth.js";
->>>>>>> main
 import { findByEmail, createUser } from "../services/userStore.js";
 
 const router = express.Router();
@@ -102,7 +98,6 @@ router.post("/login", async (req, res) => {
 			{ expiresIn: process.env.JWT_EXPIRES_IN || "7d" }
 		);
 
-<<<<<<< HEAD
 		return res.json({
 			message: "Connexion réussie",
 			token: token,
@@ -111,33 +106,6 @@ router.post("/login", async (req, res) => {
 				email: user.email,
 				role: user.role
 			}
-=======
-		// Créer un cookie sécurisé avec le token
-		const cookieOptions = {
-			httpOnly: true, // Empêche l'accès JavaScript côté client
-			secure: process.env.NODE_ENV === "production", // HTTPS en production
-			sameSite: "strict", // Protection CSRF
-			maxAge: 7 * 24 * 60 * 60 * 1000, // 7 jours en millisecondes
-			path: "/", // Accessible sur tout le site
-		};
-
-		// Pour le développement local, retourner le token dans la réponse
-		// (les cookies HTTP-Only sont désactivés en local)
-		return res.json({
-			message: "Connexion réussie",
-			token: token, // Token pour js-cookie
-			user: {
-				id_user: user.id_user,
-				email: user.email,
-				firstname: user.firstname,
-				lastname: user.lastname,
-				role: user.role,
-				phone: user.phone,
-				bio_pro: user.bio_pro,
-				city: user.city,
-				country: user.country,
-			},
->>>>>>> main
 		});
 	} catch (error) {
 		console.error("Login error:", error);
@@ -151,23 +119,12 @@ router.post("/login", async (req, res) => {
  */
 router.post("/logout", auth(), (req, res) => {
 	try {
-<<<<<<< HEAD
-		// Récupérer le token depuis Authorization header
-=======
-<<<<<<< HEAD
->>>>>>> main
+		// Récupérer le token depuis Authorization header (priorité) ou cookies (fallback)
 		const authHeader = req.headers.authorization;
 		const token = authHeader && authHeader.startsWith('Bearer ') 
 			? authHeader.slice(7) 
-			: null;
-<<<<<<< HEAD
-			
-=======
+			: req.cookies?.token;
 		
-=======
-		const token = req.cookies?.token;
->>>>>>> main
->>>>>>> main
 		const decoded = jwt.decode(token);
 		const exp = decoded && decoded.exp ? decoded.exp : null;
 		// revoke token server-side (non-blocking)
@@ -177,6 +134,9 @@ router.post("/logout", auth(), (req, res) => {
 			})
 			.catch((e) => console.warn("revoke import err", e));
 
+		// Nettoyer les cookies côté serveur
+		res.clearCookie('token');
+		
 		return res.json({ ok: true });
 	} catch (err) {
 		console.error("Logout error:", err);

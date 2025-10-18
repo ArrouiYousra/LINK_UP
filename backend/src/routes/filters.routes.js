@@ -1,11 +1,6 @@
 import express from "express";
-<<<<<<< HEAD
-import { auth } from "../middlewares/auth.js";
-import { createFilter, getAllFilters, findById, updateFilter, removeFilter } from "../services/filterStore.js";
-=======
 import auth from "../middlewares/auth.js";
 import { createFilter, getAllFilters, findById, findByName, updateFilter, removeFilter } from "../services/filterStore.js";
->>>>>>> main
 
 const router = express.Router();
 

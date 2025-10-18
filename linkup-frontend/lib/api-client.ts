@@ -37,8 +37,8 @@ class ApiClient {
   ): Promise<ApiResponse<T>> {
     const url = `${this.baseURL}${endpoint}`;
     
-    // Récupérer le token depuis localStorage
-    const token = localStorage.getItem('token');
+    // Récupérer le token depuis cookies
+    const token = Cookies.get('token');
     // Debug logs supprimés pour la production
     
     const config: RequestInit = {
@@ -81,26 +81,21 @@ class ApiClient {
     }
   }
 
-  // Méthodes utilitaires avec localStorage (temporaire)
+  // Méthodes utilitaires avec cookies
   setToken(token: string | null) {
-    // setToken appelé - debug supprimé
     if (token) {
-      // Stocker le token dans localStorage
-      localStorage.setItem('token', token);
-      // Token stocké dans localStorage
+      // Stocker le token dans les cookies avec expiration
+      Cookies.set('token', token, { expires: 7 }); // 7 jours
     } else {
-      // Supprimer le token
-      localStorage.removeItem('token');
-      // Token supprimé de localStorage
+      // Supprimer le token des cookies
+      Cookies.remove('token');
     }
     this.token = token;
   }
 
   getToken() {
-    // Récupérer le token depuis localStorage
-    const token = localStorage.getItem('token') || null;
-    // getToken retourne le token ou null
-    return token;
+    // Récupérer le token depuis les cookies
+    return Cookies.get('token') || null;
   }
 
   // Auth - Users

@@ -1,12 +1,8 @@
 import express from "express";
-<<<<<<< HEAD
 import bcrypt from "bcryptjs";
-import { auth } from "../middlewares/auth.js";
-import supabase from "../database/db.js";
-=======
 import auth from "../middlewares/auth.js";
+import supabase from "../database/db.js";
 import { findByEmail, findById } from "../services/userStore.js";
->>>>>>> main
 import { getAllCompanies } from "../services/companyStore.js";
 import { searchJobs, getAllJobs } from "../services/jobStore.js";
 import { getAllApplications } from "../services/applicationStore.js";
