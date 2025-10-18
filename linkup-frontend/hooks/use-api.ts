@@ -175,40 +175,19 @@ export function useJobs(filters?: {
   );
 }
 
-export function useJob(id: number) {
+// Hook pour un job spécifique
+export function useJob(jobId: number | null) {
   return useApi(
-    () => apiClient.getJob(id),
-    [id],
-    !!id
+    () => jobId ? apiClient.getJob(jobId) : Promise.resolve({ success: false, error: 'ID manquant' }),
+    [jobId],
+    !!jobId
   );
 }
 
-export function useCreateJob() {
-  return useMutation(
-    (jobData: any) => apiClient.createJob(jobData),
-    {
-      showToast: true,
-    }
-  );
-}
-
-export function useUpdateJob() {
-  return useMutation(
-    ({ id, jobData }: { id: number; jobData: any }) => apiClient.updateJob(id, jobData),
-    {
-      showToast: true,
-    }
-  );
-}
-
-export function useDeleteJob() {
-  return useMutation(
-    (id: number) => apiClient.deleteJob(id),
-    {
-      showToast: true,
-    }
-  );
-}
+// Hooks pour les emplois supprimés car inutilisés :
+// - useCreateJob (fonctionnalité non implémentée)
+// - useUpdateJob (fonctionnalité non implémentée)  
+// - useDeleteJob (fonctionnalité non implémentée)
 
 // Hook pour les candidatures
 export function useMyApplications() {
@@ -408,15 +387,7 @@ export function useMatchingJobs(options?: {
 }
 
 // MODIFICATION FRONTEND: Hook pour calculer le score de matching d'une offre spécifique
-export function useJobMatchingScore(jobId: number) {
-  return useApi(
-    () => apiClient.request(`/matching/jobs/${jobId}/score`, {
-      method: 'GET'
-    }),
-    [jobId],
-    !!jobId
-  );
-}
+// Hook useJobMatchingScore supprimé car inutilisé
 
 // MODIFICATION FRONTEND: Hook pour récupérer les insights de matching
 export function useMatchingInsights(userId?: number) {

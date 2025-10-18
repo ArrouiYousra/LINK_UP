@@ -20,6 +20,7 @@ import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { useToast } from "@/hooks/use-toast";
 import { Toaster } from "@/components/ui/toaster";
 import { useCompanies } from "@/hooks/use-api";
+import { Company } from "@/types/api";
 import { 
   Search,
   Filter,
@@ -44,21 +45,7 @@ import {
 } from "lucide-react";
 
 // Interface pour une entreprise (format frontend)
-interface Company {
-  id: number;
-  name: string;
-  industry: string;
-  location: string;
-  size: string;
-  description: string;
-  rating: number;
-  jobsAvailable: number;
-  founded: string;
-  website: string;
-  logo: string;
-  benefits: string[];
-  lastActive: string;
-}
+// Interface Company supprimée - utilise le type centralisé de @/types/api
 
 function CompaniesContent() {
   const [searchTerm, setSearchTerm] = useState("");

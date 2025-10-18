@@ -39,7 +39,7 @@ class ApiClient {
     
     // Récupérer le token depuis localStorage
     const token = localStorage.getItem('token');
-    console.log(`🌐 Request to ${endpoint}, token:`, token ? 'présent' : 'manquant');
+    // Debug logs supprimés pour la production
     
     const config: RequestInit = {
       headers: {
@@ -57,14 +57,14 @@ class ApiClient {
       const contentType = response.headers.get('content-type');
       if (!contentType || !contentType.includes('application/json')) {
         const text = await response.text();
-        console.error('Non-JSON response:', text);
+        // Erreur de réponse non-JSON gérée silencieusement
         throw new Error(`Le serveur a retourné du HTML au lieu de JSON. Vérifiez que le backend est démarré sur ${this.baseURL}`);
       }
       
       const data = await response.json();
 
       if (!response.ok) {
-        console.error(`Error response from ${endpoint}:`, data);
+        // Erreur de réponse API gérée silencieusement
         throw new Error(data.error || data.message || `HTTP error! status: ${response.status}`);
       }
 
@@ -73,7 +73,7 @@ class ApiClient {
         data: data,
       };
     } catch (error) {
-      console.error('API Error:', error);
+      // Erreur API gérée silencieusement
       return {
         success: false,
         error: error instanceof Error ? error.message : 'Une erreur est survenue',
@@ -83,15 +83,15 @@ class ApiClient {
 
   // Méthodes utilitaires avec localStorage (temporaire)
   setToken(token: string | null) {
-    console.log('🔧 setToken appelé avec:', token ? 'token présent' : 'token null');
+    // setToken appelé - debug supprimé
     if (token) {
       // Stocker le token dans localStorage
       localStorage.setItem('token', token);
-      console.log('✅ Token stocké dans localStorage');
+      // Token stocké dans localStorage
     } else {
       // Supprimer le token
       localStorage.removeItem('token');
-      console.log('🗑️ Token supprimé de localStorage');
+      // Token supprimé de localStorage
     }
     this.token = token;
   }
@@ -99,7 +99,7 @@ class ApiClient {
   getToken() {
     // Récupérer le token depuis localStorage
     const token = localStorage.getItem('token') || null;
-    console.log('🔍 getToken retourne:', token ? 'token présent' : 'token null');
+    // getToken retourne le token ou null
     return token;
   }
 
@@ -121,21 +121,21 @@ class ApiClient {
   }
 
   async loginUser(credentials: { email: string; password: string }) {
-    console.log('🚀 Tentative de connexion avec:', credentials.email);
+    // Tentative de connexion
     const response = await this.request('/auth/users/login', {
       method: 'POST',
       body: JSON.stringify(credentials),
     });
 
-    console.log('🔍 Login response complète:', JSON.stringify(response, null, 2));
+    // Login response reçue
 
     // Gérer le token avec js-cookie
     if (response.success && response.data?.token) {
-      console.log('🔑 Token reçu:', response.data.token);
+      // Token reçu et stocké
       this.setToken(response.data.token);
-      console.log('💾 Token stocké, vérification:', this.getToken());
+      // Token stocké et vérifié
     } else {
-      console.log('❌ Pas de token dans la réponse:', response);
+      // Pas de token dans la réponse
     }
 
     return response;
@@ -288,50 +288,14 @@ class ApiClient {
     return this.request(endpoint);
   }
 
-  async getJob(id: number) {
-    return this.request(`/jobs/${id}`);
+  async getJob(jobId: number) {
+    return this.request(`/jobs/${jobId}`);
   }
 
-  async createJob(jobData: {
-    title: string;
-    description: string;
-    location: string;
-    contract_type: string;
-    id_company: number;
-    salary_min?: number;
-    salary_max?: number;
-    remote?: string;
-    experience?: string;
-    industry?: string;
-  }) {
-    return this.request('/jobs', {
-      method: 'POST',
-      body: JSON.stringify(jobData),
-    });
-  }
-
-  async updateJob(id: number, jobData: Partial<{
-    title: string;
-    description: string;
-    location: string;
-    contract_type: string;
-    salary_min: number;
-    salary_max: number;
-    remote: string;
-    experience: string;
-    industry: string;
-  }>) {
-    return this.request(`/jobs/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(jobData),
-    });
-  }
-
-  async deleteJob(id: number) {
-    return this.request(`/jobs/${id}`, {
-      method: 'DELETE',
-    });
-  }
+  // Méthodes pour les emplois supprimées car inutilisées :
+  // - createJob (fonctionnalité non implémentée)
+  // - updateJob (fonctionnalité non implémentée)
+  // - deleteJob (fonctionnalité non implémentée)
 
   // Applications
   async applyToJob(jobId: number) {
@@ -345,9 +309,7 @@ class ApiClient {
     return this.request('/applications/my');
   }
 
-  async getJobApplications(jobId: number) {
-    return this.request(`/applications/job/${jobId}`);
-  }
+  // getJobApplications supprimé car inutilisé
 
   async updateApplicationStatus(jobId: number, status: string) {
     return this.request(`/applications/${jobId}/status`, {

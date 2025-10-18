@@ -25,6 +25,17 @@ export interface Job {
   requirements?: string[];
   benefits?: string[];
   companyLogo?: string;
+  // Champs supplémentaires pour compatibilité API
+  id_job_offer?: string;
+  id_company?: string;
+  contract_type?: string;
+  salary_min?: number;
+  salary_max?: number;
+  experience?: string;
+  industry?: string;
+  published_at?: string;
+  views?: number;
+  skills?: string[];
 }
 
 export interface Company {
@@ -134,9 +145,7 @@ export interface JobCardProps {
   onToggleFollowCompany: (companyId: number) => void;
 }
 
-export interface JobSkeletonProps {
-  count?: number;
-}
+// JobSkeletonProps supprimé car inutilisé (le composant JobSkeleton n'utilise pas ce type)
 
 export interface ErrorStateProps {
   error: string;

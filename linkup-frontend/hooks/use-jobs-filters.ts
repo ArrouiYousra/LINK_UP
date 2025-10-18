@@ -21,6 +21,8 @@ export interface JobsFiltersState {
   locationSearch: string;
   showLocationDropdown: boolean;
   showAdvancedFilters: boolean;
+  filteredLocations: string[];
+  jobTypes: string[];
 }
 
 export interface JobsFiltersActions {
@@ -50,6 +52,59 @@ export function useJobsFilters() {
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
   const debouncedLocation = useDebounce(selectedLocation, 300);
 
+  // Données pour les options
+  const locations = useMemo(() => [
+    "Toutes les localisations",
+    "Paris", "Lyon", "Marseille", "Toulouse", "Nice", "Nantes", 
+    "Strasbourg", "Montpellier", "Bordeaux", "Lille", "Rennes",
+    "Reims", "Saint-Étienne", "Le Havre", "Toulon", "Grenoble",
+    "Dijon", "Angers", "Nîmes", "Villeurbanne", "Saint-Denis",
+    "Le Mans", "Aix-en-Provence", "Clermont-Ferrand", "Brest",
+    "Tours", "Limoges", "Amiens", "Annecy", "Perpignan",
+    "Boulogne-Billancourt", "Orléans", "Mulhouse", "Rouen",
+    "Caen", "Nancy", "Saint-Denis", "Argenteuil", "Montreuil",
+    "Île-de-France", "Auvergne-Rhône-Alpes", "Provence-Alpes-Côte d'Azur",
+    "Occitanie", "Nouvelle-Aquitaine", "Hauts-de-France",
+    "Grand Est", "Bretagne", "Normandie", "Centre-Val de Loire",
+    "Bourgogne-Franche-Comté", "Pays de la Loire", "Corse",
+    "Remote", "Télétravail", "Hybride", "Bureau", "Nomade"
+  ], []);
+
+  const jobTypes = useMemo(() => [
+    "Tous les types", "CDI", "CDD", "Freelance", "Stage", 
+    "Contrat pro", "Alternance", "Intérim", "Consultant", "Mission"
+  ], []);
+
+  // Filtrage des localisations
+  const filteredLocations = useMemo(() => {
+    if (!locationSearch) return locations;
+    
+    const lowerQuery = locationSearch.toLowerCase();
+    const results = locations.map(location => {
+      const lowerLocation = location.toLowerCase();
+      
+      if (lowerLocation === lowerQuery) {
+        return { location, priority: 1 };
+      }
+      if (lowerLocation.startsWith(lowerQuery)) {
+        return { location, priority: 2 };
+      }
+      if (lowerLocation.includes(lowerQuery)) {
+        return { location, priority: 3 };
+      }
+      return null;
+    }).filter(Boolean);
+    
+    return results
+      .sort((a, b) => {
+        if (a!.priority !== b!.priority) {
+          return a!.priority - b!.priority;
+        }
+        return a!.location.localeCompare(b!.location);
+      })
+      .map(item => item!.location);
+  }, [locations, locationSearch]);
+
   // Actions des filtres
   const clearAllFilters = useCallback(() => {
     setSearchTerm("");
@@ -74,11 +129,11 @@ export function useJobsFilters() {
     }
   }, []);
 
-  // Filtres pour l'API
-  const apiFilters = useMemo((): JobsFilters => ({
+  // Filtres pour l'API (conversion camelCase vers snake_case pour l'API)
+  const apiFilters = useMemo(() => ({
     search: debouncedSearchTerm,
     location: debouncedLocation,
-    contractType: selectedType,
+    contract_type: selectedType, // Conversion vers snake_case pour l'API
     company: companyFilter
   }), [debouncedSearchTerm, debouncedLocation, selectedType, companyFilter]);
 
@@ -90,7 +145,9 @@ export function useJobsFilters() {
     companyFilter,
     locationSearch,
     showLocationDropdown,
-    showAdvancedFilters
+    showAdvancedFilters,
+    filteredLocations,
+    jobTypes
   };
 
   // Actions

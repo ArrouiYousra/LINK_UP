@@ -109,11 +109,11 @@ function DashboardContent() {
     }
   }, [isAuthenticated, authUser?.id_user]); // Se déclenche quand l'utilisateur change
   
-  // Types sûrs pour les données
-  const jobsData = jobs as any;
-  const applicationsData = applications as any;
-  const conversationsData = conversations as any;
-  const savedJobsData = savedJobs as any;
+  // Types sûrs pour les données - utilisation des types API
+  const jobsData = jobs?.data || [];
+  const applicationsData = applications?.data || [];
+  const conversationsData = conversations?.data || [];
+  const savedJobsData = savedJobs?.data || [];
 
   // Debug: Afficher les données utilisateur (temporaire)
   if (authUser && 'id_user' in authUser) {

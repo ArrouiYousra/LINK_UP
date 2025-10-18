@@ -21,22 +21,9 @@ import {
   Plus, 
   Check 
 } from 'lucide-react';
+import { Job } from '@/types/jobs'; // Import du type Job centralisé
 
-interface Job {
-  id: number;
-  title: string;
-  company: string;
-  companyId: number;
-  location: string;
-  type: string;
-  remote: boolean;
-  salary?: { min: number; max: number; currency: string };
-  postedAt: string;
-  description: string;
-  requirements?: string[];
-  benefits?: string[];
-  companyLogo?: string;
-}
+// Interface Job supprimée - utilise le type centralisé de @/types/jobs
 
 interface JobCardProps {
   job: Job;

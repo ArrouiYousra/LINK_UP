@@ -46,28 +46,8 @@ export interface Education {
   current: boolean;
 }
 
-// Types pour les offres d'emploi
-export interface Job {
-  id_job_offer: string;
-  title: string;
-  id_company: string;
-  location: string;
-  contract_type: string;
-  salary_min?: number;
-  salary_max?: number;
-  salary?: number;
-  remote?: boolean;
-  experience?: string;
-  industry?: string;
-  contract_duration?: string;
-  working_time?: string;
-  formation_required?: string;
-  description: string;
-  published_at: string;
-  views?: number;
-  created_by?: string;
-  skills?: string[];
-}
+// Types pour les offres d'emploi - Interface Job supprimée
+// Utilise maintenant le type centralisé de @/types/jobs
 
 // Types pour les posts/réseau
 export interface Post {
