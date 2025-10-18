@@ -1,8 +1,0 @@
-{
-  "dependencies": {
-    "@types/js-cookie": "^3.0.6",
-    "cookie-parser": "^1.4.7",
-    "js-cookie": "^3.0.5",
-    "multer": "^2.0.2"
-  }
-}

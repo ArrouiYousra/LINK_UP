@@ -222,14 +222,15 @@ async function getAllCompanies({ page = 1, limit = 20, search = null, industry =
 		limit = Number(limit) || 20;
 		const offset = (page - 1) * limit;
 
-		// Requête enrichie avec calcul du nombre d'offres actives
+		// Requête enrichie avec calcul du nombre d'offres actives, récupération des avantages et dernière activité
 		let query = supabase
 			.from("company")
 			.select(`
 				*,
 				job_offer!inner(
 					id_job_offer,
-					published_at
+					published_at,
+					benefits
 				)
 			`, { count: "exact" });
 
@@ -266,12 +267,35 @@ async function getAllCompanies({ page = 1, limit = 20, search = null, industry =
 			// Créer la localisation
 			const location = [company.city, company.country].filter(Boolean).join(", ") || "Non spécifié";
 
+			// Agréger les avantages depuis toutes les offres d'emploi
+			const allBenefits = new Set();
+			
+			// Ajouter les avantages de l'entreprise (si existants)
+			if (company.benefits && Array.isArray(company.benefits)) {
+				company.benefits.forEach(benefit => allBenefits.add(benefit));
+			}
+			
+			// Ajouter les avantages des offres d'emploi actives
+			if (company.job_offer && Array.isArray(company.job_offer)) {
+				const activeJobs = company.job_offer.filter(job => job.published_at);
+				
+				// Ajouter les avantages des offres d'emploi actives
+				activeJobs
+					.filter(job => job.benefits) // Seulement les offres avec avantages
+					.forEach(job => {
+						if (Array.isArray(job.benefits)) {
+							job.benefits.forEach(benefit => allBenefits.add(benefit));
+						}
+					});
+			}
+
 			return {
 				...company,
 				// Données calculées pour le frontend
 				jobsAvailable: activeJobs,
 				founded: foundedYear?.toString() || "Non spécifié",
 				location: location,
+				benefits: Array.from(allBenefits), // Convertir Set en Array
 				// Nettoyer les données
 				job_offer: undefined // Retirer les données brutes
 			};
