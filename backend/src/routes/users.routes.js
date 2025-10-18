@@ -1,8 +1,13 @@
 import express from "express";
+<<<<<<< HEAD
+import { auth } from "../middlewares/auth.js";
+import { findById, getAllUsers, updateUser, deleteUser } from "../services/userStore.js";
+=======
 import auth from "../middlewares/auth.js";
 import { findById, getAllUsers, updateUser } from "../services/userStore.js";
 import { getUserTrends, getUserDetailedStats } from "../services/userStatsStore.js";
 import { getProfilePicture } from "../services/userFilesStore.js";
+>>>>>>> main
 
 const router = express.Router();
 
@@ -117,7 +122,27 @@ router.put("/me", auth(), async (req, res) => {
 	}
 });
 
-router.get("/", async (req, res) => {
+/**
+ * DELETE /users/me (protégée)
+ * Supprime le compte de l'utilisateur connecté
+ */
+router.delete("/me", auth(), async (req, res) => {
+	try {
+		const deleted = await deleteUser(req.user.sub);
+		if (!deleted) {
+			return res.status(404).json({ error: "Utilisateur introuvable" });
+		}
+
+		// Token sera révoqué automatiquement
+		
+		res.status(204).send(); // No Content
+	} catch (error) {
+		console.error("DELETE /users/me error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+router.get("/", async (_, res) => {
 	try {
 		const users = await getAllUsers();
 		res.json({ data: users });

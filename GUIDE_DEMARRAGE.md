@@ -23,13 +23,17 @@ L'API est maintenant entièrement connectée à Supabase avec :
 ### ✅ Fonctionnalités implémentées
 
 1. **Authentification complète**
-   - Inscription/Connexion avec JWT
-   - Gestion des rôles (user, admin)
+   - Inscription/Connexion avec cookies sécurisés
+   - Gestion des rôles (user, admin, company)
    - Middleware d'authentification
+   - Déconnexion avec révocation de tokens
+   - Suppression de comptes (users/companies)
 
-2. **Gestion des utilisateurs**
-   - Profil utilisateur
-   - Adaptation au nouveau schéma (firstname, lastname, gender)
+2. **Gestion des utilisateurs et entreprises**
+   - Profil utilisateur (GET/PUT/DELETE /users/me)
+   - Profil entreprise (GET/PUT/DELETE /companies/me)
+   - Adaptation au schéma (firstname, lastname, phone)
+   - Suppression de comptes avec nettoyage des cookies
 
 3. **Système d'offres d'emploi**
    - CRUD complet
@@ -56,37 +60,58 @@ L'API est maintenant entièrement connectée à Supabase avec :
    - Filtres prédéfinis
    - Gestion admin
 
-8. **Administration**
+8. **Upload de fichiers**
+   - Upload CV/Photos avec Supabase Storage
+   - Gestion des fichiers utilisateurs
+   - Suppression sécurisée des fichiers
+
+9. **Administration**
    - Dashboard admin
    - Gestion des utilisateurs/entreprises
    - Système de bannissement
+   - Statistiques complètes
 
 ### 📁 Structure des fichiers
 
 ```
-api/
+backend/
 ├── src/
-│   ├── app.js                 # Configuration Express
+│   ├── app.js                 # Configuration Express + cookies
 │   ├── server.js             # Point d'entrée
-│   ├── bdd.sql              # Schéma de base de données
+│   ├── database/
+│   │   └── db.js            # Configuration Supabase
 │   ├── middlewares/
 │   │   └── auth.js          # Middleware d'authentification
 │   ├── routes/              # Toutes les routes API
-│   │   ├── auth.routes.js
+│   │   ├── auth.users.routes.js
+│   │   ├── auth.companies.routes.js
 │   │   ├── users.routes.js
-│   │   ├── jobs.routes.js
 │   │   ├── companies.routes.js
+│   │   ├── jobs.routes.js
 │   │   ├── applications.routes.js
 │   │   ├── messages.routes.js
 │   │   ├── filters.routes.js
+│   │   ├── userFiles.routes.js
+│   │   ├── jobSave.routes.js
+│   │   ├── stats.routes.js
 │   │   └── admin.routes.js
-│   └── services/            # Logique métier
-│       ├── userStore.js
-│       ├── jobStore.js
-│       ├── companyStore.js
-│       ├── applicationStore.js
-│       ├── messageStore.js
-│       └── filterStore.js
+│   ├── services/            # Logique métier
+│   │   ├── userStore.js
+│   │   ├── companyStore.js
+│   │   ├── jobStore.js
+│   │   ├── applicationStore.js
+│   │   ├── messageStore.js
+│   │   ├── filterStore.js
+│   │   ├── userFilesStore.js
+│   │   ├── jobSaveStore.js
+│   │   ├── statsStore.js
+│   │   ├── adminStore.js
+│   │   └── tokenRevokeStore.js
+│   └── types/               # Déclarations TypeScript
+│       └── module.d.ts
+├── bdd.sql                  # Schéma de base de données
+├── test.js                  # Tests de l'API
+├── test-hybrid-auth.js      # Tests d'authentification
 ├── package.json
 └── API_DOCUMENTATION.md     # Documentation complète
 ```
@@ -105,8 +130,10 @@ Créez un fichier `.env` dans le dossier `backend/` :
 SUPABASE_URL=https://votre-projet.supabase.co
 SUPABASE_ANON_KEY=votre-anon-key-ici
 SUPABASE_SERVICE_ROLE_KEY=votre-service-role-key-ici
+SUPABASE_BUCKET=user_files
 JWT_SECRET=your-super-secret-jwt-key
 JWT_EXPIRES_IN=7d
+NODE_ENV=development
 PORT=3000
 ```
 
@@ -122,15 +149,19 @@ L'API sera disponible sur `http://localhost:3000`
 # Health check
 curl http://localhost:3000/health
 
-# Inscription
+# Inscription utilisateur
 curl -X POST http://localhost:3000/auth/users/signup \
   -H "Content-Type: application/json" \
   -d '{"email":"test@example.com","password":"password123","firstname":"Test","lastname":"User","phone":"0123456789"}'
 
-# Connexion
+# Connexion utilisateur (retourne un cookie sécurisé)
 curl -X POST http://localhost:3000/auth/users/login \
   -H "Content-Type: application/json" \
   -d '{"email":"test@example.com","password":"password123"}'
+
+# Test complet d'authentification
+cd backend
+node test-hybrid-auth.js
 ```
 
 ## 🔗 Intégration avec le Frontend
@@ -138,10 +169,16 @@ curl -X POST http://localhost:3000/auth/users/login \
 ### Endpoints essentiels pour le frontend
 
 1. **Authentification**
-   - `POST /auth/users/signup` - Inscription
-   - `POST /auth/users/login` - Connexion
+   - `POST /auth/users/signup` - Inscription utilisateur
+   - `POST /auth/users/login` - Connexion utilisateur (cookie sécurisé)
+   - `POST /auth/companies/signup` - Inscription entreprise
+   - `POST /auth/companies/login` - Connexion entreprise (cookie sécurisé)
+   - `POST /auth/users/logout` - Déconnexion
+   - `POST /auth/companies/logout` - Déconnexion entreprise
    - `GET /users/me` - Profil utilisateur
    - `PUT /users/me` - Mise à jour du profil
+   - `DELETE /users/me` - Supprimer compte utilisateur
+   - `DELETE /companies/me` - Supprimer compte entreprise
 
 2. **Offres d'emploi**
    - `GET /jobs` - Liste avec filtres
@@ -157,26 +194,35 @@ curl -X POST http://localhost:3000/auth/users/login \
    - `GET /messages/conversations` - Conversations
    - `POST /messages` - Envoyer un message
 
-5. **Filtres**
-   - `GET /filters` - Filtres disponibles
+5. **Fichiers utilisateurs**
+   - `POST /user-files/upload` - Upload CV/Photo
+   - `GET /user-files/me` - Mes fichiers
+   - `DELETE /user-files/:id` - Supprimer fichier
 
-### Headers requis
+6. **Filtres et statistiques**
+   - `GET /filters` - Filtres disponibles
+   - `GET /stats/global` - Statistiques globales
+   - `GET /stats/companies` - Statistiques entreprises
+
+### Authentification par cookies
 ```javascript
-// Pour les routes protégées
-headers: {
-  'Authorization': 'Bearer ' + token,
-  'Content-Type': 'application/json'
-}
+// Plus besoin de gérer les tokens manuellement !
+// Les cookies sont envoyés automatiquement par le navigateur
+fetch('/users/me', {
+  credentials: 'include'  // Important pour envoyer les cookies
+})
 ```
 
 ## 🔄 Prochaines étapes
 
 ### Pour Moi (API)
 1. ✅ **Intégration base de données** : Migration complète vers Supabase terminée
-2. **Système de rôles** : Implémentation des permissions (admin/candidate/company)
-3. **Upload de fichiers** : CV, photos de profil, logos d'entreprises
-4. **Notifications** : Système de notifications en temps réel
-5. **Tests** : Tests unitaires et d'intégration
+2. ✅ **Système de rôles** : Permissions (admin/user/company) implémentées
+3. ✅ **Upload de fichiers** : CV, photos avec Supabase Storage
+4. ✅ **Authentification** : Cookies sécurisés pour app web responsive
+5. ✅ **Suppression de comptes** : RGPD-compliant avec nettoyage des données
+6. **Notifications** : Système de notifications en temps réel
+7. **Tests** : Tests unitaires et d'intégration
 
 ### Pour l'équipe
 1. **Frontend** : Interface utilisateur avec React/Vue/Angular
@@ -220,6 +266,9 @@ headers: {
 
 ✅ **Base de données** : Migration complète vers Supabase  
 ✅ **Backend/API** : CRUD complet, authentification, messagerie  
+✅ **Authentification** : Cookies sécurisés pour app web responsive  
+✅ **Upload de fichiers** : Supabase Storage pour CV/Photos  
+✅ **Suppression de comptes** : RGPD-compliant avec nettoyage  
 ✅ **Connexion temps réel** : Synchronisation avec Supabase  
 ✅ **Admin** : Gestion des données et bannissements  
 ✅ **Documentation** : Guide complet pour l'équipe  

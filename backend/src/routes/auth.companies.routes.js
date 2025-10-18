@@ -84,6 +84,7 @@ router.post("/login", async (req, res) => {
 			{ expiresIn: process.env.JWT_EXPIRES_IN || "7d" }
 		);
 
+<<<<<<< HEAD
 		// Créer un cookie sécurisé avec le token (comme pour les users)
 		const cookieOptions = {
 			httpOnly: true, // Empêche l'accès JavaScript côté client
@@ -106,6 +107,16 @@ router.post("/login", async (req, res) => {
 				city: company.city,
 				country: company.country,
 			},
+=======
+		res.json({
+			message: "Connexion entreprise réussie",
+			token: token,
+			company: {
+				id: company.id_company,
+				name: company.name,
+				recruiter_mail: company.recruiter_mail
+			}
+>>>>>>> main
 		});
 	} catch (error) {
 		console.error("Login company error:", error);
@@ -117,14 +128,23 @@ router.post("/login", async (req, res) => {
  * POST /auth/companies/logout
  * Cookie: token=<token>
  */
+<<<<<<< HEAD
 router.post("/logout", (req, res) => {
 	try {
 		// Récupérer le token depuis Authorization header
+=======
+router.post("/logout", auth(), (req, res) => {
+	try {
+>>>>>>> main
 		const authHeader = req.headers.authorization;
 		const token = authHeader && authHeader.startsWith('Bearer ') 
 			? authHeader.slice(7) 
 			: null;
+<<<<<<< HEAD
 			
+=======
+		
+>>>>>>> main
 		const decoded = jwt.decode(token);
 		const exp = decoded && decoded.exp ? decoded.exp : null;
 		// revoke token server-side (non-blocking)

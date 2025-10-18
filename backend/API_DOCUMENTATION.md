@@ -8,31 +8,24 @@
 - POST /auth/companies/signup
 - POST /auth/companies/login
 
-## Mot de passe
+### Mot de passe oublié
 
-### Oublié
+- POST /password/reset
+- POST /password/forgot
 
-- POST /forgotten-password/mail
-- POST /forgotten-password/update
-
-### Modifier
-
-- POST /reset-password/verify
-- PUT /reset-password/update
-
-## Déconnexion
+### Déconnexion
 
 - POST /auth/users/logout
 - POST /auth/companies/logout
 
-## Users
+### Users
 
 - GET /users/me
 - PUT /users/me
 - DELETE /users/me (suppression de compte)
 - GET /users
 
-## Companies
+### Companies
 
 - GET /companies
 - GET /companies/:id
@@ -41,7 +34,7 @@
 - DELETE /companies/me (suppression de compte entreprise)
 - DELETE /companies/:id (admin seulement)
 
-## Jobs (Offres)
+### Jobs (Offres)
 
 - GET /jobs
 - POST /jobs
@@ -49,7 +42,7 @@
 - PUT /jobs/:id
 - DELETE /jobs/:id
 
-## Applications (Candidatures)
+### Applications (Candidatures)
 
 - POST /applications
 - GET /applications/my
@@ -58,7 +51,7 @@
 - DELETE /applications/:jobId
 - GET /applications/stats
 
-## Messages
+### Messages
 
 - POST /messages
 - GET /messages/conversations
@@ -66,19 +59,19 @@
 - PUT /messages/:messageId/read
 - DELETE /messages/:messageId
 
-## Saved Jobs
+### Saved Jobs
 
 - GET /saved-jobs
 - POST /saved-jobs
 - DELETE /saved-jobs/:id_job_offer
 
-## User Files (CV / Photo)
+### User Files (CV / Photo)
 
 - POST /user-files/upload (form-data file + file_type)
 - GET /user-files/me
 - DELETE /user-files/:id
 
-## Admin
+### Admin
 
 - GET /admin/dashboard
 - GET /admin/users
@@ -88,7 +81,7 @@
 - POST /admin/users/:userId/ban
 - POST /admin/companies/:companyId/ban
 
-## Authentification
+### Authentification
 
 L'authentification se fait via des **cookies sécurisés** :
 
@@ -98,11 +91,11 @@ L'authentification se fait via des **cookies sécurisés** :
 
 **Note** : Plus besoin de gérer manuellement les tokens côté client !
 
-# Exemples d'utilisation (curl)
+## Exemples d'utilisation (curl)
 
-## Auth - Users
+### Auth - Users
 
-### Inscription utilisateur :
+#### Inscription utilisateur :
 
 ```bash
 curl -X POST http://localhost:3000/auth/users/signup \
@@ -110,7 +103,7 @@ curl -X POST http://localhost:3000/auth/users/signup \
 	-d '{"email":"user@example.com","password":"password123","phone":"0612345678","firstname":"John","lastname":"Doe"}'
 ```
 
-### Login utilisateur :
+#### Login utilisateur :
 
 ```bash
 curl -X POST http://localhost:3000/auth/users/login \
@@ -118,16 +111,16 @@ curl -X POST http://localhost:3000/auth/users/login \
 	-d '{"email":"user@example.com","password":"password123"}'
 ```
 
-### Déconnexion utilisateur :
+#### Déconnexion utilisateur :
 
 ```bash
 curl -X POST http://localhost:3000/auth/users/logout \
-  	-H "Cookie: token=$TOKEN"
+  	-H "Authorization: Bearer $TOKEN"
 ```
 
-## Auth - Companies
+### Auth - Companies
 
-### Inscription entreprise :
+#### Inscription entreprise :
 
 ```bash
 curl -X POST http://localhost:3000/auth/companies/signup \
@@ -135,7 +128,7 @@ curl -X POST http://localhost:3000/auth/companies/signup \
 	-d '{"name":"MaBoite","description":"Société","industry":"IT","password":"secret", "recruiter_mail":"recruiter@maboite.com"}'
 ```
 
-### Login entreprise :
+#### Login entreprise :
 
 ```bash
 curl -X POST http://localhost:3000/auth/companies/login \
@@ -143,75 +136,24 @@ curl -X POST http://localhost:3000/auth/companies/login \
 	-d '{"recruiter_mail":"recruiter@maboite.com","password":"secret"}'
 ```
 
-### Déconnexion entreprise :
+#### Déconnexion entreprise :
 
 ```bash
 curl -X POST http://localhost:3000/auth/companies/logout \
-	-H "Cookie: token=$TOKEN"
+	-H "Authorization: Bearer $TOKEN"
 ```
 
-## Utilisateur
+### Mot de passe oublié
 
-### Récupérer profil connecté :
-
-```bash
-curl -H "Cookie: token=$TOKEN" http://localhost:3000/users/me
-```
-
-### Modifier profil :
+#### Envoi d'un mail pour réinitialiser :
 
 ```bash
-curl -X PUT http://localhost:3000/users/me \
-	-H "Content-Type: application/json" \
-	-H "Cookie: token=$TOKEN" \
-	-d '{"firstname":"John","lastname":"Doe","phone":"0612345678"}'
-```
-
-### Supprimer mon compte :
-
-```bash
-curl -X DELETE -H "Cookie: token=$TOKEN" http://localhost:3000/users/me
-```
-
-## Mot de passe
-
-### Mot de passe oublié - Envoi d'un mail pour réinitialiser :
-
-```bash
-curl -X POST http://localhost:3000/forgotten-password/mail \
+curl -X POST http://localhost:3000/password/forgot \
 	-H "Content-Type: application/json" \
 	-d '{"email":"email@gmail.com"}'
 ```
 
-### Mot de passe oublié - Modifier le mot de passe en bdd :
-
-<!-- Le token à inscrire est celui dans le lien de la page pour réinitialiser le mdp -->
-<!-- C'est un token spécial qui dure 15 min, ce n'est pas celui de connexion -->
-
-```bash
-	curl -X POST http://localhost:3000/forgotten-password/reset \
-	-H "Content-Type: application/json" \
-	-d '{
-		"token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-		"newPassword": "nouveaumdp123"
-	}'
-```
-
-### Modifier son mot de passe - Vérifier que le mot de passe entré est le même qu'en bdd
-
-```bash
-	curl -X POST http://localhost:3000/reset-password/verify \
-	-H "Content-Type: application/json" \
-	-d '{"currentPassword":"oldpassword"}'
-```
-
-### Modifier son mot de passe - Modifier le mot de passe inscrit en bdd
-
-```bash
-curl -X PUT http://localhost:3000/reset-password/update \
- -H "Content-Type: application/json" \
- -d '{"currentPassword":"oldpassword","newPassword":"newpassword123"}'
-```
+#### Modifier le mot de passe en bdd :
 
 <!-- Le token à inscrire est celui dans le lien de la page pour réinitialiser le mdp -->
 <!-- C'est un token spécial qui dure 15 min -->
@@ -225,195 +167,224 @@ curl -X PUT http://localhost:3000/reset-password/update \
 	}'
 ```
 
-## Offres (Jobs)
+### Utilisateur
 
-### Lister / rechercher offres :
+#### Récupérer profil connecté :
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/users/me
+```
+
+#### Modifier profil :
+
+```bash
+curl -X PUT http://localhost:3000/users/me \
+	-H "Content-Type: application/json" \
+	-H "Authorization: Bearer $TOKEN" \
+	-d '{"firstname":"John","lastname":"Doe","phone":"0612345678"}'
+```
+
+#### Supprimer mon compte :
+
+```bash
+curl -X DELETE -H "Authorization: Bearer $TOKEN" http://localhost:3000/users/me
+```
+
+### Offres (Jobs)
+
+#### Lister / rechercher offres :
 
 ```bash
 curl "http://localhost:3000/jobs?q=dev&location=Paris&page=1&limit=10"
 ```
 
-### Créer une offre (auth) :
+#### Créer une offre (auth) :
 
 ```bash
 curl -X POST http://localhost:3000/jobs \
 	-H "Content-Type: application/json" \
-	-H "Cookie: token=$TOKEN" \
+	-H "Authorization: Bearer $TOKEN" \
 	-d '{"title":"Dev Fullstack","description":"Description...","location":"Paris","id_company":1}'
 ```
 
-### Voir détail :
+#### Voir détail :
 
 ```bash
 curl http://localhost:3000/jobs/1
 ```
 
-### Mettre à jour (auth, owner/admin) :
+#### Incrémenter les vues manuellement :
+
+```bash
+curl -X POST http://localhost:3000/jobs/1/view
+```
+
+#### Mettre à jour (auth, owner/admin) :
 
 ```bash
 curl -X PUT http://localhost:3000/jobs/1 \
 	-H "Content-Type: application/json" \
-	-H "Cookie: token=$TOKEN" \
+	-H "Authorization: Bearer $TOKEN" \
 	-d '{"title":"Titre mis à jour"}'
 ```
 
-### Supprimer (auth, owner/admin) :
+#### Supprimer (auth, owner/admin) :
 
 ```bash
-curl -X DELETE -H "Cookie: token=$TOKEN" http://localhost:3000/jobs/1
+curl -X DELETE -H "Authorization: Bearer $TOKEN" http://localhost:3000/jobs/1
 ```
 
-## Entreprises
+### Entreprises
 
-### Lister :
+#### Lister :
 
 ```bash
 curl http://localhost:3000/companies
 ```
 
-### Détail :
+#### Détail :
 
 ```bash
 curl http://localhost:3000/companies/1
 ```
 
-### Créer (auth) :
+#### Créer (auth) :
 
 ```bash
 curl -X POST http://localhost:3000/companies \
 	-H "Content-Type: application/json" \
-	-H "Cookie: token=$TOKEN" \
+	-H "Authorization: Bearer $TOKEN" \
 	-d '{"name":"MaBoite","description":"Desc","industry":"IT"}'
 ```
 
-### Supprimer mon compte entreprise :
+#### Supprimer mon compte entreprise :
 
 ```bash
-curl -X DELETE -H "Cookie: token=$TOKEN" http://localhost:3000/companies/me
+curl -X DELETE -H "Authorization: Bearer $TOKEN" http://localhost:3000/companies/me
 ```
 
-## Candidatures
+### Candidatures
 
-### Postuler (auth) :
+#### Postuler (auth) :
 
 ```bash
 curl -X POST http://localhost:3000/applications \
 	-H "Content-Type: application/json" \
-	-H "Cookie: token=$TOKEN" \
+	-H "Authorization: Bearer $TOKEN" \
 	-d '{"id_job_offer":1}'
 ```
 
-### Mes candidatures :
+#### Mes candidatures :
 
 ```bash
-curl -H "Cookie: token=$TOKEN" http://localhost:3000/applications/my
+curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/applications/my
 ```
 
-### Stats (admin) :
+#### Stats (admin) :
 
 ```bash
-curl -H "Cookie: token=$TOKEN" http://localhost:3000/applications/stats
+curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/applications/stats
 ```
 
-## Messagerie
+### Messagerie
 
 ```bash
 curl -X POST http://localhost:3000/messages \
 	-H "Content-Type: application/json" \
-	-H "Cookie: token=$TOKEN" \
+	-H "Authorization: Bearer $TOKEN" \
 	-d '{"id_receiver":2,"content":"Salut"}'
 ```
 
-### Conversations :
+#### Conversations :
 
 ```bash
-curl -H "Cookie: token=$TOKEN" http://localhost:3000/messages/conversations
+curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/messages/conversations
 ```
 
-### Messages avec un user :
+#### Messages avec un user :
 
 ```bash
-curl -H "Cookie: token=$TOKEN" http://localhost:3000/messages/2
+curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/messages/2
 ```
 
-### Marquer comme lu :
+#### Marquer comme lu :
 
 ```bash
-curl -X PUT -H "Cookie: token=$TOKEN" http://localhost:3000/messages/123/read
+curl -X PUT -H "Authorization: Bearer $TOKEN" http://localhost:3000/messages/123/read
 ```
 
-## Saved Jobs
+### Saved Jobs
 
-### Sauvegarder :
+#### Sauvegarder :
 
 ```bash
 curl -X POST http://localhost:3000/saved-jobs \
 	-H "Content-Type: application/json" \
-	-H "Cookie: token=$TOKEN" \
+	-H "Authorization: Bearer $TOKEN" \
 	-d '{"id_job_offer":1}'
 ```
 
-### Lister sauvegardés :
+#### Lister sauvegardés :
 
 ```bash
-curl -H "Cookie: token=$TOKEN" http://localhost:3000/saved-jobs
+curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/saved-jobs
 ```
 
-### Supprimer sauvegarde :
+#### Supprimer sauvegarde :
 
 ```bash
-curl -X DELETE -H "Cookie: token=$TOKEN" http://localhost:3000/saved-jobs/1
+curl -X DELETE -H "Authorization: Bearer $TOKEN" http://localhost:3000/saved-jobs/1
 ```
 
-## User Files (CV / Photo)
+### User Files (CV / Photo)
 
 Form fields (upload) — champs requis :
 
 - file (fichier) — requis
 - file_type (string) — pdf ou photo
 
-### Upload CV (multipart/form-data) :
+#### Upload CV (multipart/form-data) :
 
 ```bash
 curl -X POST http://localhost:3000/user-files/upload \
-	-H "Cookie: token=$TOKEN" \
+	-H "Authorization: Bearer $TOKEN" \
 	-F "file=@/chemin/vers/cv.pdf" \
 	-F "file_type=pdf"
 ```
 
-### Upload photo :
+#### Upload photo :
 
 ```bash
 curl -X POST http://localhost:3000/user-files/upload \
-	-H "Cookie: token=$TOKEN" \
+	-H "Authorization: Bearer $TOKEN" \
 	-F "file=@/chemin/vers/photo.jpg" \
 	-F "file_type=photo"
 ```
 
-### Lister mes fichiers :
+#### Lister mes fichiers :
 
 ```bash
-curl -H "Cookie: token=$TOKEN" http://localhost:3000/user-files/me
+curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/user-files/me
 ```
 
-### Supprimer un fichier :
+#### Supprimer un fichier :
 
 ```bash
-curl -X DELETE -H "Cookie: token=$TOKEN" http://localhost:3000/user-files/12
+curl -X DELETE -H "Authorization: Bearer $TOKEN" http://localhost:3000/user-files/12
 ```
 
-## Admin
+### Admin
 
-### Dashboard admin :
+#### Dashboard admin :
 
 ```bash
-curl -H "Cookie: token=$TOKEN" http://localhost:3000/admin/dashboard
+curl -H "Authorization: Bearer $TOKEN" http://localhost:3000/admin/dashboard
 ```
 
-### Ban user :
+#### Ban user : 
 
 ```bash
-curl -X POST -H "Content-Type: application/json" -H "Cookie: token=$TOKEN" http://localhost:3000/admin/users/4/ban -d '{"reason":"spam","duration":"7d"}'
+curl -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" http://localhost:3000/admin/users/4/ban -d '{"reason":"spam","duration":"7d"}'
 ```
 
 ---

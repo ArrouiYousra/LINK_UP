@@ -13,7 +13,7 @@ const supabase = createClient(supabaseUrl, supabaseKey);
 export async function initDB() {
 	try {
 		// Test de connexion avec une requête simple
-		const { data, error } = await supabase.from('user_').select('count').limit(1);
+		const { error } = await supabase.from('user_').select('count').limit(1);
 		if (error) {
 			throw error;
 		}
