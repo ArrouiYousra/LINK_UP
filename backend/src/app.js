@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import cookieParser from "cookie-parser";
 
 import authUserRoutes from "./routes/auth.users.routes.js";
 import usersRoutes from "./routes/users.routes.js";
@@ -11,13 +12,20 @@ import filtersRoutes from "./routes/filters.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 import authCompanyRoutes from "./routes/auth.companies.routes.js";
 import userFilesRoutes from "./routes/userFiles.routes.js";
+import matchingRoutes from "./routes/matching.routes.js";
 import jobSaveRoutes from "./routes/jobSave.routes.js";
 import statsRoutes from "./routes/stats.routes.js";
+<<<<<<< HEAD
+=======
+import forgottenPasswordRoutes from "./routes/forgottenPassword.routes.js";
+import resetPasswordRoutes from "./routes/resetPassword.routes.js";
+>>>>>>> main
 
 const app = express();
 
 app.use(cors({ origin: "*" }));
 app.use(express.json());
+app.use(cookieParser());
 
 // Santé
 app.get("/health", (req, res) => {
@@ -35,8 +43,14 @@ app.use("/auth/users", authUserRoutes);
 app.use("/auth/companies", authCompanyRoutes);
 
 // Entités principales
+<<<<<<< HEAD
+=======
+app.use("/reset-password", resetPasswordRoutes);
+app.use("/forgotten-password", forgottenPasswordRoutes);
+>>>>>>> main
 app.use("/saved-jobs", jobSaveRoutes);
 app.use("/user-files", userFilesRoutes);
+app.use("/matching", matchingRoutes);
 app.use("/users", usersRoutes);
 app.use("/jobs", jobsRoutes);
 app.use("/companies", companiesRoutes);

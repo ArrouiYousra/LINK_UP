@@ -7,7 +7,7 @@
 
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { Container } from "@/components/layout/container";
@@ -20,6 +20,7 @@ import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { useToast } from "@/hooks/use-toast";
 import { Toaster } from "@/components/ui/toaster";
 import { BackButton } from "@/components/ui/back-button";
+import { useSavedJobs } from "@/hooks/use-api";
 import { 
   Bookmark, 
   Search, 
@@ -42,8 +43,26 @@ function SavedJobsContent() {
   const [activeFilter, setActiveFilter] = useState("all");
   const { toast } = useToast();
 
-  // Offres sauvegardées
-  const savedJobs = [
+  // Récupération des emplois sauvegardés depuis l'API
+  const { data: savedJobsData, loading: savedJobsLoading, error: savedJobsError } = useSavedJobs();
+
+  // Debug: Afficher les données reçues de l'API
+  useEffect(() => {
+    if (savedJobsData) {
+      console.log('🔍 Saved Jobs Page - Emplois sauvegardés reçus de l\'API:', savedJobsData);
+      console.log('🔍 Saved Jobs Page - Nombre d\'emplois sauvegardés:', savedJobsData.length || 0);
+    }
+    if (savedJobsError) {
+      console.error('❌ Saved Jobs Page - Erreur API:', savedJobsError);
+    }
+  }, [savedJobsData, savedJobsError]);
+
+  // Utiliser les données de l'API ou des données statiques en fallback
+  const savedJobs = Array.isArray(savedJobsData?.data) 
+    ? savedJobsData.data 
+    : Array.isArray(savedJobsData) 
+    ? savedJobsData 
+    : [
     {
       id: 1,
       title: "Développeur Frontend React",
@@ -147,6 +166,23 @@ function SavedJobsContent() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-cyan-50/30 dark:from-slate-900 dark:via-slate-800 dark:to-cyan-900/20">
+      
+      {/* Indicateur de chargement */}
+      {savedJobsLoading && (
+        <div className="fixed top-4 right-4 z-50 bg-white p-4 rounded-lg shadow-lg">
+          <Typography variant="muted">Chargement des emplois sauvegardés...</Typography>
+        </div>
+      )}
+
+      {/* Gestion d'erreur */}
+      {savedJobsError && (
+        <div className="fixed top-4 right-4 z-50 bg-red-50 p-4 rounded-lg shadow-lg border border-red-200">
+          <Typography variant="muted" className="text-red-500">
+            Erreur: {savedJobsError}
+          </Typography>
+        </div>
+      )}
+
       {/* Header */}
       <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/50 dark:border-slate-700/50 sticky top-0 z-40">
         <Container>
@@ -258,7 +294,7 @@ function SavedJobsContent() {
 
           {/* Contenu principal */}
           <div className="lg:col-span-3 space-y-6">
-            {savedJobs.length === 0 ? (
+            {!Array.isArray(savedJobs) || savedJobs.length === 0 ? (
               <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg">
                 <CardContent className="text-center py-12">
                   <div className="h-16 w-16 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center mx-auto mb-4">
@@ -280,7 +316,7 @@ function SavedJobsContent() {
               </Card>
             ) : (
               <div className="space-y-4">
-                {savedJobs.map((job, index) => (
+                {Array.isArray(savedJobs) && savedJobs.map((job, index) => (
                   <motion.div
                     key={job.id}
                     initial={{ opacity: 0, y: 20 }}

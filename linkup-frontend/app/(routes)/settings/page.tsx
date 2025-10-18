@@ -8,7 +8,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { Container } from "@/components/layout/container";
@@ -20,6 +20,10 @@ import { Badge } from "@/components/ui/badge";
 import { BackButton } from "@/components/ui/back-button";
 import { useToast } from "@/hooks/use-toast";
 import { Toaster } from "@/components/ui/toaster";
+import { useUploadFile, useUpdateUser, useMutation } from "@/hooks/use-api";
+import { useProfilePictureContext } from "@/contexts/ProfilePictureContext";
+import { apiClient } from "@/lib/api-client";
+import { useAuth } from "@/contexts/AuthContext";
 import { 
   Settings, 
   User, 
@@ -46,16 +50,31 @@ export default function SettingsPage() {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const { toast } = useToast();
+  const { profilePicture, setProfilePicture } = useProfilePictureContext();
+  const uploadFile = useUploadFile();
+  const updateUser = useUpdateUser();
+  
+  // MODIFICATION FRONTEND: Hook pour supprimer la photo de profil (défini localement)
+  const deleteProfilePicture = useMutation(
+    () => apiClient.deleteProfilePicture(),
+    {
+      showToast: true,
+    }
+  );
+  
+  // MODIFICATION FRONTEND: Récupération des vraies données utilisateur
+  const { user: authUser } = useAuth();
 
+  // MODIFICATION FRONTEND: Remplacement des données statiques par les vraies données
   const [profileData, setProfileData] = useState({
-    firstName: "Jean",
-    lastName: "Dupont",
-    email: "jean.dupont@email.com",
-    phone: "+33 6 12 34 56 78",
-    location: "Paris, France",
-    bio: "Développeur passionné par l'innovation technologique",
-    website: "https://jeandupont.dev",
-    linkedin: "https://linkedin.com/in/jeandupont"
+    firstName: authUser?.firstname || "",
+    lastName: authUser?.lastname || "",
+    email: authUser?.email || "",
+    phone: authUser?.phone || "",
+    location: authUser?.city && authUser?.country ? `${authUser.city}, ${authUser.country}` : "",
+    bio: authUser?.bio_pro || "",
+    website: authUser?.website || "",
+    linkedin: "" // Pas encore dans la DB
   });
 
   const [passwordData, setPasswordData] = useState({
@@ -63,6 +82,125 @@ export default function SettingsPage() {
     newPassword: "",
     confirmPassword: ""
   });
+
+  // MODIFICATION FRONTEND: Mise à jour des données quand l'utilisateur change
+  useEffect(() => {
+    if (authUser) {
+      setProfileData({
+        firstName: authUser.firstname || "",
+        lastName: authUser.lastname || "",
+        email: authUser.email || "",
+        phone: authUser.phone || "",
+        location: authUser.city && authUser.country ? `${authUser.city}, ${authUser.country}` : "",
+        bio: authUser.bio_pro || "",
+        website: authUser.website || "",
+        linkedin: "" // Pas encore dans la DB
+      });
+    }
+  }, [authUser]);
+
+  // MODIFICATION FRONTEND: Fonction pour supprimer la photo de profil
+  const handleDeleteProfilePicture = async () => {
+    try {
+      const result = await deleteProfilePicture.mutate();
+      
+      // Mettre à jour le contexte pour supprimer la photo
+      setProfilePicture(null);
+      
+      // Vérifier le message de réponse
+      const message = result?.data?.message || "Photo supprimée avec succès";
+      
+      toast({
+        title: "Photo supprimée",
+        description: message,
+        variant: "default",
+        duration: 3000,
+      });
+    } catch (error) {
+      console.error('Erreur lors de la suppression de la photo:', error);
+      
+      // Gérer spécifiquement le cas "Aucune photo de profil trouvée"
+      const errorMessage = error instanceof Error ? error.message : 'Erreur inconnue';
+      if (errorMessage.includes('Aucune photo de profil trouvée')) {
+        // Considérer comme un succès si aucune photo n'existe
+        setProfilePicture(null);
+        toast({
+          title: "Photo supprimée",
+          description: "Aucune photo de profil à supprimer",
+          variant: "default",
+          duration: 3000,
+        });
+      } else {
+        toast({
+          title: "Erreur de suppression",
+          description: "Impossible de supprimer votre photo de profil. Veuillez réessayer.",
+          variant: "destructive",
+          duration: 4000,
+        });
+      }
+    }
+  };
+
+  // Fonction pour gérer l'upload de photo
+  const handlePhotoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Vérifier le type de fichier
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: "Type de fichier invalide",
+        description: "Veuillez sélectionner une image (JPG, PNG, GIF)",
+        variant: "destructive",
+        duration: 4000,
+      });
+      return;
+    }
+
+    // Vérifier la taille (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast({
+        title: "Fichier trop volumineux",
+        description: "La taille maximale autorisée est de 5MB",
+        variant: "destructive",
+        duration: 4000,
+      });
+      return;
+    }
+
+    try {
+      toast({
+        title: "Upload en cours...",
+        description: "Votre photo est en cours d'upload",
+        duration: 2000,
+      });
+
+      const result = await uploadFile.mutate({
+        file,
+        fileType: 'photo' as 'pdf' | 'photo'
+      });
+
+      if (result?.data?.publicUrl) {
+        // Mettre à jour le contexte global immédiatement
+        setProfilePicture(result.data.publicUrl);
+        
+        toast({
+          title: "Photo uploadée !",
+          description: "Votre photo de profil a été mise à jour",
+          variant: "default",
+          duration: 3000,
+        });
+      }
+    } catch (error) {
+      console.error('Erreur upload photo:', error);
+      toast({
+        title: "Erreur d'upload",
+        description: "Impossible d'uploader la photo. Veuillez réessayer.",
+        variant: "destructive",
+        duration: 4000,
+      });
+    }
+  };
 
 
 
@@ -72,14 +210,9 @@ export default function SettingsPage() {
     { id: "appearance", label: "Apparence", icon: Palette }
   ];
 
+  // MODIFICATION FRONTEND: Remplacement de la fonction vide par la vraie sauvegarde
   const handleProfileSave = () => {
-    // TODO: Implémenter la sauvegarde
-    toast({
-      title: "Profil mis à jour",
-      description: "Vos informations de profil ont été sauvegardées avec succès",
-      variant: "default",
-      duration: 3000,
-    });
+    handleSaveProfile();
   };
 
   const handlePasswordChange = () => {
@@ -113,6 +246,41 @@ export default function SettingsPage() {
         description: "Votre compte a été supprimé avec succès",
         variant: "default",
         duration: 3000,
+      });
+    }
+  };
+
+  // MODIFICATION FRONTEND: Fonction pour sauvegarder le profil
+  const handleSaveProfile = async () => {
+    try {
+      // Séparer la localisation en city et country
+      const [city, country] = profileData.location.split(',').map(s => s.trim());
+      
+      const result = await updateUser.mutate({
+        firstname: profileData.firstName,
+        lastname: profileData.lastName,
+        phone: profileData.phone,
+        bio_pro: profileData.bio,
+        website: profileData.website,
+        city: city || "",
+        country: country || ""
+      });
+
+      if (result?.data) {
+        toast({
+          title: "Profil mis à jour !",
+          description: "Vos informations ont été sauvegardées avec succès",
+          variant: "default",
+          duration: 3000,
+        });
+      }
+    } catch (error) {
+      console.error('Erreur lors de la sauvegarde:', error);
+      toast({
+        title: "Erreur de sauvegarde",
+        description: "Impossible de sauvegarder vos informations. Veuillez réessayer.",
+        variant: "destructive",
+        duration: 4000,
       });
     }
   };
@@ -193,18 +361,36 @@ export default function SettingsPage() {
                       {/* Photo de profil */}
           <div className="flex items-center space-x-6">
                         <div className="relative">
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handlePhotoUpload}
+                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                            disabled={uploadFile.loading}
+                          />
                           <div className="h-20 w-20 rounded-full overflow-hidden bg-muted">
-                            <img 
-                              src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80"
-                              alt="Photo de profil"
-                              className="h-full w-full object-cover"
-                            />
+                            {profilePicture ? (
+                              <img 
+                                src={profilePicture}
+                                alt="Photo de profil"
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <div className="h-full w-full bg-gradient-to-br from-cyan-500 to-teal-600 flex items-center justify-center">
+                                <User className="h-8 w-8 text-white" />
+                              </div>
+                            )}
                           </div>
                           <Button
                             size="icon"
-                            className="absolute -bottom-1 -right-1 h-8 w-8 rounded-full bg-primary hover:bg-primary/90"
+                            className="absolute -bottom-1 -right-1 h-8 w-8 rounded-full bg-primary hover:bg-primary/90 disabled:opacity-50 z-20"
+                            disabled={uploadFile.loading}
                           >
-                            <Camera className="h-4 w-4 text-primary-foreground" />
+                            {uploadFile.loading ? (
+                              <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                            ) : (
+                              <Camera className="h-4 w-4 text-primary-foreground" />
+                            )}
                           </Button>
             </div>
                         <div>
@@ -212,16 +398,30 @@ export default function SettingsPage() {
                             Photo de profil
                           </Typography>
                           <Typography variant="muted" className="text-sm mb-3 text-muted-foreground">
-                            JPG, PNG ou GIF. Max 2MB.
+                            JPG, PNG ou GIF. Max 5MB.
                           </Typography>
                           <div className="flex space-x-2">
-                            <Button variant="outline" size="sm">
-                <Upload className="h-4 w-4 mr-2" />
-                              Changer
-              </Button>
-              <Button variant="outline" size="sm">
+                            <div className="relative">
+                              <input
+                                type="file"
+                                accept="image/*"
+                                onChange={handlePhotoUpload}
+                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                disabled={uploadFile.loading}
+                              />
+                              <Button variant="outline" size="sm" disabled={uploadFile.loading}>
+                                <Upload className="h-4 w-4 mr-2" />
+                                {uploadFile.loading ? "Upload..." : "Changer"}
+                              </Button>
+                            </div>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={handleDeleteProfilePicture}
+                disabled={deleteProfilePicture.loading || !profilePicture}
+              >
                 <Trash2 className="h-4 w-4 mr-2" />
-                Supprimer
+                {deleteProfilePicture.loading ? "Suppression..." : "Supprimer"}
               </Button>
             </div>
           </div>
@@ -299,9 +499,17 @@ export default function SettingsPage() {
           </div>
 
                       <div className="flex justify-end">
-                        <Button onClick={handleProfileSave} className="bg-primary hover:bg-primary/90">
-                          <Save className="h-4 w-4 mr-2" />
-                          Sauvegarder
+                        <Button 
+                          onClick={handleProfileSave} 
+                          className="bg-primary hover:bg-primary/90"
+                          disabled={updateUser.loading}
+                        >
+                          {updateUser.loading ? (
+                            <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                          ) : (
+                            <Save className="h-4 w-4 mr-2" />
+                          )}
+                          {updateUser.loading ? "Sauvegarde..." : "Sauvegarder"}
                         </Button>
           </div>
         </CardContent>

@@ -1,12 +1,12 @@
 import jwt from "jsonwebtoken";
 import { isRevoked } from "../services/tokenRevokeStore.js";
 
-export function auth(allowedRoles = null) {
+function auth(allowedRoles = null) {
 	return (req, res, next) => {
-		const header = req.headers.authorization || "";
-		const [type, token] = header.split(" ");
+		// Récupérer le token depuis les cookies uniquement
+		const token = req.cookies?.token;
 
-		if (type !== "Bearer" || !token) {
+		if (!token) {
 			return res.status(401).json({ error: "Token manquant" });
 		}
 
@@ -35,4 +35,10 @@ export function auth(allowedRoles = null) {
 			return res.status(401).json({ error: "Token invalide ou expiré" });
 		}
 	};
+<<<<<<< HEAD
 }
+=======
+}
+
+export default auth;
+>>>>>>> main

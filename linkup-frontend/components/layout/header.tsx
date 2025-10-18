@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Container } from "@/components/layout/container";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
+import { useProfilePictureContext } from "@/contexts/ProfilePictureContext";
 import type { NavItem } from "@/types";
 
 interface HeaderProps {
@@ -39,6 +40,7 @@ const Header: React.FC<HeaderProps> = ({
   const pathname = usePathname();
   const { theme, setTheme } = useTheme();
   const { user, isAuthenticated, logout } = useAuth();
+  const { profilePicture } = useProfilePictureContext();
 
   // Éviter l'erreur d'hydratation
   React.useEffect(() => {
@@ -161,7 +163,7 @@ const Header: React.FC<HeaderProps> = ({
                 </Button>
               )}
 
-              {isAuthenticated && user && user.id ? (
+              {isAuthenticated && user && ('id_user' in user ? user.id_user : user.Id_company) ? (
                 <>
                   {/* Paramètres */}
                   <Button
@@ -182,21 +184,21 @@ const Header: React.FC<HeaderProps> = ({
                       className="h-9 px-3 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2"
                       onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
                     >
-                      {user.profile_picture ? (
+                      {profilePicture ? (
                         <img
-                          src={user.profile_picture}
-                          alt={`${user.first_name} ${user.last_name}`}
+                          src={profilePicture}
+                          alt={`${user.firstname} ${user.lastname}`}
                           className="h-6 w-6 rounded-full object-cover"
                         />
                       ) : (
                         <div className="h-6 w-6 rounded-full bg-gradient-to-br from-cyan-500 to-teal-600 flex items-center justify-center">
                           <span className="text-white text-xs font-medium">
-                            {user.first_name.charAt(0)}{user.last_name.charAt(0)}
+                            {user.firstname.charAt(0)}{user.lastname.charAt(0)}
                           </span>
                         </div>
                       )}
                       <span className="hidden sm:block text-sm font-medium text-slate-700 dark:text-slate-300">
-                        {user.first_name}
+                        {user.firstname}
                       </span>
                       <ChevronDown className="h-3 w-3 text-slate-500" />
                     </Button>
@@ -207,22 +209,22 @@ const Header: React.FC<HeaderProps> = ({
                         {/* En-tête du profil */}
                         <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-700">
                           <div className="flex items-center gap-3">
-                            {user.profile_picture ? (
+                            {profilePicture ? (
                               <img
-                                src={user.profile_picture}
-                                alt={`${user.first_name} ${user.last_name}`}
+                                src={profilePicture}
+                                alt={`${user.firstname} ${user.lastname}`}
                                 className="h-10 w-10 rounded-full object-cover"
                               />
                             ) : (
                               <div className="h-10 w-10 rounded-full bg-gradient-to-br from-cyan-500 to-teal-600 flex items-center justify-center">
                                 <span className="text-white text-sm font-medium">
-                                  {user.first_name.charAt(0)}{user.last_name.charAt(0)}
+                                  {user.firstname.charAt(0)}{user.lastname.charAt(0)}
                                 </span>
                               </div>
                             )}
                             <div>
                               <p className="text-sm font-medium text-slate-900 dark:text-white">
-                                {user.first_name} {user.last_name}
+                                {user.firstname} {user.lastname}
                               </p>
                               <p className="text-xs text-slate-500 dark:text-slate-400">
                                 {user.email}

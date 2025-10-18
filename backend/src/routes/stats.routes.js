@@ -1,10 +1,5 @@
 import express from "express";
-import { 
-	getGlobalStats, 
-	getCompanyStats, 
-	getIndustryStats, 
-	getApplicationStatusStats 
-} from "../services/statsStore.js";
+import { getGlobalStats, getCompanyStats, getIndustryStats, getApplicationStatusStats } from "../services/statsStore.js";
 
 const router = express.Router();
 
@@ -70,18 +65,14 @@ router.get("/applications/status", async (_, res) => {
  */
 router.get("/summary", async (_, res) => {
 	try {
-		const [globalStats, industryStats, applicationStats] = await Promise.all([
-			getGlobalStats(),
-			getIndustryStats(),
-			getApplicationStatusStats()
-		]);
+		const [globalStats, industryStats, applicationStats] = await Promise.all([getGlobalStats(), getIndustryStats(), getApplicationStatusStats()]);
 
 		res.json({
 			data: {
 				global: globalStats,
 				industries: industryStats,
-				applications: applicationStats
-			}
+				applications: applicationStats,
+			},
 		});
 	} catch (error) {
 		console.error("GET /stats/summary error:", error);

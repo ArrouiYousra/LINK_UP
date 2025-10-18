@@ -1,7 +1,11 @@
 import express from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+<<<<<<< HEAD
 import { auth } from "../middlewares/auth.js";
+=======
+import auth from "../middlewares/auth.js";
+>>>>>>> main
 import { findByEmail, createUser } from "../services/userStore.js";
 
 const router = express.Router();
@@ -11,7 +15,9 @@ const router = express.Router();
  * Body: { email, password, name }
  */
 router.post("/signup", async (req, res) => {
-	const { email, password, firstname, lastname, role, phone } = req.body || {};
+	const { email, password, firstname, lastname, role, phone, bio_pro, city, country } = req.body || {};
+	
+	console.log("[POST /auth/users/signup] Données reçues:", { email, firstname, lastname, phone, bio_pro, city, country });
 
 	try {
 		// validations
@@ -36,10 +42,14 @@ router.post("/signup", async (req, res) => {
 			lastname,
 			role: role || "user",
 			phone,
+			bio_pro,
+			city,
+			country,
 		});
 
 		// Retour: ne jamais renvoyer le hash du mot de passe
 		return res.status(201).json({
+			token,
 			id_user: user.id_user,
 			email: user.email,
 			firstname: user.firstname,
@@ -92,6 +102,7 @@ router.post("/login", async (req, res) => {
 			{ expiresIn: process.env.JWT_EXPIRES_IN || "7d" }
 		);
 
+<<<<<<< HEAD
 		return res.json({
 			message: "Connexion réussie",
 			token: token,
@@ -100,6 +111,26 @@ router.post("/login", async (req, res) => {
 				email: user.email,
 				role: user.role
 			}
+=======
+		// Créer un cookie sécurisé avec le token
+		const cookieOptions = {
+			httpOnly: true, // Empêche l'accès JavaScript côté client
+			secure: process.env.NODE_ENV === "production", // HTTPS en production
+			sameSite: "strict", // Protection CSRF
+			maxAge: 7 * 24 * 60 * 60 * 1000, // 7 jours en millisecondes
+			path: "/", // Accessible sur tout le site
+		};
+
+		res.cookie("token", token, cookieOptions);
+
+		return res.json({
+			message: "Connexion réussie",
+			user: {
+				id: user.id_user,
+				email: user.email,
+				role: user.role,
+			},
+>>>>>>> main
 		});
 	} catch (error) {
 		console.error("Login error:", error);
@@ -113,11 +144,15 @@ router.post("/login", async (req, res) => {
  */
 router.post("/logout", auth(), (req, res) => {
 	try {
+<<<<<<< HEAD
 		const authHeader = req.headers.authorization;
 		const token = authHeader && authHeader.startsWith('Bearer ') 
 			? authHeader.slice(7) 
 			: null;
 		
+=======
+		const token = req.cookies?.token;
+>>>>>>> main
 		const decoded = jwt.decode(token);
 		const exp = decoded && decoded.exp ? decoded.exp : null;
 		// revoke token server-side (non-blocking)
