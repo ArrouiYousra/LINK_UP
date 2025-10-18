@@ -4,6 +4,10 @@ const BUCKET = process.env.SUPABASE_BUCKET || "user_files";
 
 async function uploadFileToSupabase(id_user, file_type, file) {
 	// file: { originalname, buffer, mimetype }
+<<<<<<< HEAD
+	const filename = `${id_user}/${file_type}_${file.originalname.replace(/\s+/g, "_")}`;
+
+=======
 	let filename;
 	
 	// Pour les photos de profil, utiliser un nom fixe et supprimer l'ancienne
@@ -24,6 +28,7 @@ async function uploadFileToSupabase(id_user, file_type, file) {
 		filename = `${id_user}/${file_type}_${timestamp}_${file.originalname.replace(/\s+/g, "_")}`;
 	}
 	
+>>>>>>> main
 	// upload to storage
 	const { error: uploadError } = await supabase.storage.from(BUCKET).upload(filename, file.buffer, { contentType: file.mimetype });
 
@@ -108,6 +113,9 @@ async function deleteFile(id_user_files, requestingUserId) {
 	return { deleted: true };
 }
 
+<<<<<<< HEAD
+export { uploadFileToSupabase, listFilesForUser, findFileById, deleteFile };
+=======
 /**
  * Get the profile picture URL for a user.
  * Returns the most recent photo uploaded by the user.
@@ -147,3 +155,4 @@ async function getProfilePicture(id_user) {
 }
 
 export { uploadFileToSupabase, listFilesForUser, findFileById, deleteFile, getProfilePicture };
+>>>>>>> main

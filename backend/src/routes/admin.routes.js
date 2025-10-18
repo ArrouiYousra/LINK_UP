@@ -1,9 +1,15 @@
 import express from "express";
+<<<<<<< HEAD
+import bcrypt from "bcryptjs";
+import { auth } from "../middlewares/auth.js";
+import supabase from "../database/db.js";
+=======
 import auth from "../middlewares/auth.js";
 import { findByEmail, findById } from "../services/userStore.js";
+>>>>>>> main
 import { getAllCompanies } from "../services/companyStore.js";
 import { searchJobs, getAllJobs } from "../services/jobStore.js";
-import { getApplicationStats, getAllApplications } from "../services/applicationStore.js";
+import { getAllApplications } from "../services/applicationStore.js";
 import { getAllFilters } from "../services/filterStore.js";
 import {
 	getAdminDashboardStats,
@@ -59,8 +65,7 @@ router.get("/dashboard", async (req, res) => {
  */
 router.get("/users", async (req, res) => {
 	try {
-		const { page = 1, limit = 20, search = null, role = null } = req.query;
-
+		const { page = 1, limit = 20, search = null } = req.query;
 		const result = await getAllUsers();
 
 		res.json({ data: result });
@@ -147,8 +152,16 @@ router.get("/stats/users", async (req, res) => {
  */
 router.get("/stats/companies", async (req, res) => {
 	try {
-		const companiesResult = await getAllCompanies();
-		const companies = companiesResult.items || companiesResult || [];
+		// Utiliser une requête optimisée pour les statistiques
+		const { data: companies, error } = await supabase
+			.from('company')
+			.select('industry, created_at');
+
+		if (error) {
+			console.error("GET /admin/stats/companies error:", error);
+			throw error;
+		}
+
 		const stats = {
 			total: companies.length,
 			byIndustry: companies.reduce((acc, company) => {
@@ -176,8 +189,16 @@ router.get("/stats/companies", async (req, res) => {
  */
 router.get("/stats/jobs", async (req, res) => {
 	try {
-		const jobsResult = await getAllJobs();
-		const jobs = jobsResult.items || jobsResult || [];
+		// Utiliser une requête optimisée pour les statistiques
+		const { data: jobs, error } = await supabase
+			.from('job_offer')
+			.select('contract_type, location, published_at');
+
+		if (error) {
+			console.error("GET /admin/stats/jobs error:", error);
+			throw error;
+		}
+
 		const stats = {
 			total: jobs.length,
 			byContractType: jobs.reduce((acc, job) => {
@@ -219,7 +240,7 @@ router.get("/stats/applications", async (req, res) => {
 				return acc;
 			}, {}),
 			recent: applications.filter((app) => {
-				const created = new Date(app.created_at);
+				const created = new Date(app.application_date);
 				const sevenDaysAgo = new Date();
 				sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 				return created > sevenDaysAgo;
@@ -240,23 +261,21 @@ router.get("/stats/activity", async (req, res) => {
 	try {
 		const yesterday = new Date();
 		yesterday.setDate(yesterday.getDate() - 1);
+		const yesterdayISO = yesterday.toISOString();
 
-		const [usersResult, companiesResult, jobsResult, applications] = await Promise.all([
-			getAllUsers(),
-			getAllCompanies(),
-			getAllJobs(),
-			getAllApplications(),
+		// Requêtes optimisées pour l'activité des 24h
+		const [usersResult, companiesResult, jobsResult, applicationsResult] = await Promise.all([
+			supabase.from('user_').select('created_at').gte('created_at', yesterdayISO),
+			supabase.from('company').select('created_at').gte('created_at', yesterdayISO),
+			supabase.from('job_offer').select('published_at').gte('published_at', yesterdayISO),
+			supabase.from('apply').select('application_date').gte('application_date', yesterdayISO),
 		]);
 
-		const users = usersResult.items || usersResult || [];
-		const companies = companiesResult.items || companiesResult || [];
-		const jobs = jobsResult.items || jobsResult || [];
-
 		const stats = {
-			newUsers: users.filter((user) => new Date(user.created_at) > yesterday).length,
-			newCompanies: companies.filter((company) => new Date(company.created_at) > yesterday).length,
-			newJobs: jobs.filter((job) => new Date(job.published_at) > yesterday).length,
-			newApplications: applications.filter((app) => new Date(app.created_at) > yesterday).length,
+			newUsers: usersResult.data?.length || 0,
+			newCompanies: companiesResult.data?.length || 0,
+			newJobs: jobsResult.data?.length || 0,
+			newApplications: applicationsResult.data?.length || 0,
 			period: "24h",
 		};
 
@@ -277,14 +296,13 @@ router.get("/stats/activity", async (req, res) => {
  */
 router.post("/users", async (req, res) => {
 	try {
-		const { email, password, firstname, lastname, role = "user", phone, gender } = req.body;
+		const { email, password, firstname, lastname, role = "user", phone } = req.body;
 
 		if (!email || !password) {
 			return res.status(400).json({ error: "Email et mot de passe requis" });
 		}
 
 		// Hasher le mot de passe avant de l'envoyer
-		const bcrypt = await import("bcryptjs");
 		const password_hash = await bcrypt.hash(password, 10);
 
 		const user = await createUser({ email, password_hash, firstname, lastname, role, phone });

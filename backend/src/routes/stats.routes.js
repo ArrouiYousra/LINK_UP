@@ -7,7 +7,7 @@ const router = express.Router();
  * GET /stats/global
  * Statistiques globales de la plateforme
  */
-router.get("/global", async (req, res) => {
+router.get("/global", async (_, res) => {
 	try {
 		const stats = await getGlobalStats();
 		res.json({ data: stats });
@@ -21,7 +21,7 @@ router.get("/global", async (req, res) => {
  * GET /stats/companies
  * Statistiques par entreprise
  */
-router.get("/companies", async (req, res) => {
+router.get("/companies", async (_, res) => {
 	try {
 		const stats = await getCompanyStats();
 		res.json({ data: stats });
@@ -35,7 +35,7 @@ router.get("/companies", async (req, res) => {
  * GET /stats/industries
  * Statistiques par industrie
  */
-router.get("/industries", async (req, res) => {
+router.get("/industries", async (_, res) => {
 	try {
 		const stats = await getIndustryStats();
 		res.json({ data: stats });
@@ -49,7 +49,7 @@ router.get("/industries", async (req, res) => {
  * GET /stats/applications/status
  * Statistiques des candidatures par statut
  */
-router.get("/applications/status", async (req, res) => {
+router.get("/applications/status", async (_, res) => {
 	try {
 		const stats = await getApplicationStatusStats();
 		res.json({ data: stats });
@@ -63,7 +63,7 @@ router.get("/applications/status", async (req, res) => {
  * GET /stats/summary
  * Résumé des statistiques globales (accessible à tous)
  */
-router.get("/summary", async (req, res) => {
+router.get("/summary", async (_, res) => {
 	try {
 		const [globalStats, industryStats, applicationStats] = await Promise.all([getGlobalStats(), getIndustryStats(), getApplicationStatusStats()]);
 

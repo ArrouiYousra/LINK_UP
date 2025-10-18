@@ -12,7 +12,7 @@ router.get("/", async (req, res) => {
 	try {
 		const { page, limit, search } = req.query;
 		const result = await getAllCompanies({ page, limit, search });
-		res.json(result);
+		res.json({ data: result });
 	} catch (error) {
 		console.error("GET /companies error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
@@ -87,6 +87,32 @@ router.put("/:id", auth(["company", "admin"]), async (req, res) => {
 });
 
 /**
+ * DELETE /companies/me (protégée - entreprise seulement)
+ * Supprime le compte de l'entreprise connectée
+ */
+router.delete("/me", auth(), async (req, res) => {
+	try {
+		// Vérifier que c'est bien une entreprise connectée
+		const userType = req.user.type || req.user.role;
+		if (userType !== "company") {
+			return res.status(403).json({ error: "Seules les entreprises peuvent supprimer leur compte" });
+		}
+
+		const deleted = await removeCompany(req.user.sub);
+		if (!deleted) {
+			return res.status(404).json({ error: "Entreprise introuvable" });
+		}
+
+		// Token sera révoqué automatiquement
+		
+		res.status(204).send(); // No Content
+	} catch (error) {
+		console.error("DELETE /companies/me error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
  * DELETE /companies/:id (protégée - admin seulement)
  */
 router.delete("/:id", auth(["admin"]), async (req, res) => {
@@ -98,7 +124,7 @@ router.delete("/:id", auth(["admin"]), async (req, res) => {
 
 		const deleted = await removeCompany(req.params.id);
 		if (!deleted) {
-			return res.status(500).json({ error: "Suppression impossible" });
+			return res.status(404).json({ error: "Entreprise introuvable" });
 		}
 
 		res.status(204).send(); // No Content

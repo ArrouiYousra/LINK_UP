@@ -21,10 +21,13 @@ function auth(allowedRoles = null) {
 			// Attach token payload to request for downstream handlers
 			req.user = payload;
 
-			// If allowedRoles is provided (array), ensure the role matches
-			if (allowedRoles && !allowedRoles.includes(payload.role)) {
+		// If allowedRoles is provided (array), ensure the role/type matches
+		if (allowedRoles) {
+			const userRole = payload.role || payload.type; // Support both 'role' (users) and 'type' (companies)
+			if (!userRole || !allowedRoles.includes(userRole)) {
 				return res.status(403).json({ error: "Accès interdit" });
 			}
+		}
 
 			next();
 		} catch (e) {
@@ -32,6 +35,10 @@ function auth(allowedRoles = null) {
 			return res.status(401).json({ error: "Token invalide ou expiré" });
 		}
 	};
+<<<<<<< HEAD
+}
+=======
 }
 
 export default auth;
+>>>>>>> main

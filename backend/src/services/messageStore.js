@@ -1,4 +1,3 @@
-import { randomUUID } from "crypto";
 import supabase from "../database/db.js";
 
 async function createMessage({ id_sender, id_receiver, content }) {
@@ -79,7 +78,7 @@ async function getConversationsForUser(id_user) {
 			throw error;
 		}
 
-		// Grouper par correspondant
+		// Grouper par correspondant et calculer les messages non lus
 		const conversations = {};
 		(messages || []).forEach((msg) => {
 			const other_user_id = msg.id_sender === id_user ? msg.id_receiver : msg.id_sender;
@@ -87,8 +86,13 @@ async function getConversationsForUser(id_user) {
 				conversations[other_user_id] = {
 					other_user_id: other_user_id,
 					last_message: msg,
-					unread_count: 0, // TODO: Calculer les messages non lus
+					unread_count: 0,
 				};
+			}
+			
+			// Compter les messages non lus (messages reçus par l'utilisateur et non lus)
+			if (msg.id_receiver === id_user && !msg.is_read) {
+				conversations[other_user_id].unread_count++;
 			}
 		});
 

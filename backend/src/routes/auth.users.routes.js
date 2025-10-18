@@ -1,15 +1,14 @@
 import express from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+<<<<<<< HEAD
+import { auth } from "../middlewares/auth.js";
+=======
 import auth from "../middlewares/auth.js";
+>>>>>>> main
 import { findByEmail, createUser } from "../services/userStore.js";
 
 const router = express.Router();
-
-// Function to validate email format
-function isValidEmail(email) {
-	return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).toLowerCase());
-}
 
 /**
  * POST /auth/users/signup
@@ -69,12 +68,6 @@ router.post("/signup", async (req, res) => {
  * Body: { email, password }
  */
 router.post("/login", async (req, res) => {
-	// Debug incoming body
-	try {
-		console.debug("POST /auth/users/login body:", JSON.stringify(req.body));
-	} catch (e) {
-		console.debug("POST /auth/users/login body (non-serializable)");
-	}
 
 	const { email, password } = req.body || {};
 	try {
@@ -109,6 +102,16 @@ router.post("/login", async (req, res) => {
 			{ expiresIn: process.env.JWT_EXPIRES_IN || "7d" }
 		);
 
+<<<<<<< HEAD
+		return res.json({
+			message: "Connexion réussie",
+			token: token,
+			user: {
+				id: user.id_user,
+				email: user.email,
+				role: user.role
+			}
+=======
 		// Créer un cookie sécurisé avec le token
 		const cookieOptions = {
 			httpOnly: true, // Empêche l'accès JavaScript côté client
@@ -127,6 +130,7 @@ router.post("/login", async (req, res) => {
 				email: user.email,
 				role: user.role,
 			},
+>>>>>>> main
 		});
 	} catch (error) {
 		console.error("Login error:", error);
@@ -140,7 +144,15 @@ router.post("/login", async (req, res) => {
  */
 router.post("/logout", auth(), (req, res) => {
 	try {
+<<<<<<< HEAD
+		const authHeader = req.headers.authorization;
+		const token = authHeader && authHeader.startsWith('Bearer ') 
+			? authHeader.slice(7) 
+			: null;
+		
+=======
 		const token = req.cookies?.token;
+>>>>>>> main
 		const decoded = jwt.decode(token);
 		const exp = decoded && decoded.exp ? decoded.exp : null;
 		// revoke token server-side (non-blocking)
@@ -149,11 +161,6 @@ router.post("/logout", auth(), (req, res) => {
 				revokeToken(token, exp);
 			})
 			.catch((e) => console.warn("revoke import err", e));
-
-		// clear cookie if present
-		if (res.clearCookie) {
-			res.clearCookie("token", { httpOnly: true, secure: process.env.NODE_ENV === "production" });
-		}
 
 		return res.json({ ok: true });
 	} catch (err) {

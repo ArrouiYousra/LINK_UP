@@ -1,7 +1,5 @@
 import supabase from "../database/db.js";
 
-// Format selon le schéma : { id_filter, filter_name }
-
 async function createFilter(filter_name) {
 	try {
 		// Vérifier si le filtre existe déjà
@@ -178,7 +176,7 @@ async function createDefaultFilters() {
 
 	try {
 		// Vérifier si la table filter_ existe dans la base
-		const { data: tableCheck, error: tableError } = await supabase
+		const { error: tableError } = await supabase
 			.from('filter_')
 			.select('id_filter')
 			.limit(1);
