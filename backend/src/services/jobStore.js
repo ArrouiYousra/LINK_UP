@@ -122,7 +122,6 @@ async function findById(id) {
 	}
 
 	if (data) {
-<<<<<<< HEAD
 		// Créer l'objet salary depuis salary_min et salary_max
 		const salary = data.salary_min && data.salary_max ? {
 			min: data.salary_min,
@@ -166,17 +165,10 @@ async function findById(id) {
 			
 			// Champs de compatibilité (pour éviter les erreurs)
 			views: 0,
-			created_by: null,
-			skills: [],
+			created_by: data.id_company, // L'entreprise qui a créé l'offre
+			skills: data.requirements ? data.requirements.split(',').map(s => s.trim()) : [],
 			timeAgo: getTimeAgo(data.published_at),
 		};
-=======
-		// Ajouter les champs supplémentaires pour la compatibilité
-		data.created_by = data.id_company; // L'entreprise qui a créé l'offre
-		data.skills = data.requirements ? data.requirements.split(',').map(s => s.trim()) : [];
-		// Ajouter le temps écoulé depuis publication
-		data.timeAgo = getTimeAgo(data.published_at);
->>>>>>> main
 	}
 
 	return null;
@@ -241,7 +233,6 @@ async function searchJobs({ q, location, contractType, page = 1, limit = 20 }) {
 		throw error;
 	}
 
-<<<<<<< HEAD
 	// Enrichir les données avec les calculs nécessaires pour le frontend
 	const items = (data || []).map((job) => {
 		// Créer l'objet salary depuis salary_min et salary_max
@@ -250,15 +241,6 @@ async function searchJobs({ q, location, contractType, page = 1, limit = 20 }) {
 			max: job.salary_max,
 			currency: "EUR"
 		} : null;
-=======
-	// Ajouter les champs supplémentaires pour la compatibilité
-	const items = (data || []).map((job) => ({
-		...job,
-		created_by: job.id_company, // L'entreprise qui a créé l'offre
-		skills: job.requirements ? job.requirements.split(',').map(s => s.trim()) : [],
-		timeAgo: getTimeAgo(job.published_at),
-	}));
->>>>>>> main
 
 		// Créer l'objet company depuis les données JOIN
 		const company = job.company ? {

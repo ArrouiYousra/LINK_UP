@@ -17,11 +17,8 @@ import userFilesRoutes from "./routes/userFiles.routes.js";
 import matchingRoutes from "./routes/matching.routes.js";
 import jobSaveRoutes from "./routes/jobSave.routes.js";
 import statsRoutes from "./routes/stats.routes.js";
-<<<<<<< HEAD
-=======
 import forgottenPasswordRoutes from "./routes/forgottenPassword.routes.js";
 import resetPasswordRoutes from "./routes/resetPassword.routes.js";
->>>>>>> main
 
 const app = express();
 
@@ -49,11 +46,8 @@ app.use("/auth/users", authUserRoutes);
 app.use("/auth/companies", authCompanyRoutes);
 
 // Entités principales
-<<<<<<< HEAD
-=======
 app.use("/reset-password", resetPasswordRoutes);
 app.use("/forgotten-password", forgottenPasswordRoutes);
->>>>>>> main
 app.use("/saved-jobs", jobSaveRoutes);
 app.use("/user-files", userFilesRoutes);
 app.use("/matching", matchingRoutes);

@@ -1,23 +1,5 @@
 -- TABLE UTILISATEUR
 CREATE TABLE user_ (
-<<<<<<< HEAD
-   id_user SERIAL PRIMARY KEY,
-   firstname VARCHAR(50) NOT NULL,
-   lastname VARCHAR(50) NOT NULL,
-   email VARCHAR(100) NOT NULL UNIQUE,
-   password VARCHAR(255) NOT NULL,
-   created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-   role VARCHAR(50) NOT NULL,
-   phone VARCHAR(20) NOT NULL,
-   bio_pro VARCHAR(200),
-   city VARCHAR(50),
-   website VARCHAR(255),
-   country VARCHAR(50),
-   connexion_index INT,
-   profile_views INT,
-   applies_index INT,
-   private_visibility BOOLEAN
-=======
     id_user SERIAL PRIMARY KEY,
     firstname VARCHAR(50) NOT NULL,
     lastname VARCHAR(50) NOT NULL,
@@ -42,7 +24,6 @@ CREATE TABLE user_ (
     availability BOOLEAN DEFAULT false,  -- Disponibilité
     portfolio_link VARCHAR(255),         -- Lien portfolio
     linkedin_link VARCHAR(255)           -- Lien LinkedIn
->>>>>>> main
 );
 
 -- TABLE ENTREPRISE

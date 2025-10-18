@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import supabase from "../database/db.js";
 /**
  * Crée une nouvelle candidature
@@ -326,18 +325,6 @@ export async function getAllApplications() {
 		throw err;
 	}
 }
-=======
-import supabase from "../database/db.js";
-/**
- * Crée une nouvelle candidature
- * 
- * AMÉLIORATION FRONTEND: Cette fonction a été améliorée pour :
- * - Gérer les nouvelles colonnes (notes, interview_date, is_archived)
- * - Ajouter des logs détaillés pour le débogage
- * - Valider les données d'entrée
- * 
- * @param {Object} params - Paramètres de la candidature
- * @param {number} params.id_user - ID de l'utilisateur
  * @param {number} params.id_job_offer - ID de l'offre d'emploi
  * @param {string} params.status - Statut de la candidature (défaut: "pending")
  * @param {string} params.notes - Notes optionnelles sur la candidature
@@ -648,4 +635,3 @@ export async function getAllApplications() {
 		throw err;
 	}
 }
->>>>>>> main
