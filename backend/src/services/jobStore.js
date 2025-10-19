@@ -61,28 +61,56 @@ async function createJob({
 	contract_duration,
 	working_time,
 	formation_required,
+	requirements,
+	benefits,
+	urgency,
+	education,
 	id_company,
 }) {
 	// On accepte salaryRange OU (salaryMin + salaryMax)
 	const min = salary !== undefined ? numOrNull(salary) : numOrNull(salary_min);
 	const max = salary !== undefined ? numOrNull(salary) : numOrNull(salary_max);
 
+	console.log("[createJob] Données reçues:", {
+		title,
+		description,
+		location,
+		contract_type,
+		salary_min: min,
+		salary_max: max,
+		remote,
+		experience,
+		industry,
+		contract_duration,
+		working_time,
+		formation_required,
+		requirements,
+		benefits,
+		urgency,
+		education,
+		id_company,
+	});
+
 	const { data, error } = await supabase
 		.from("job_offer")
 		.insert({
-			title,
-			description,
-			location,
+			title: title?.trim(),
+			description: description?.trim(),
+			location: location?.trim(),
 			contract_type,
 			salary_min: min,
 			salary_max: max,
 			salary,
 			remote,
-			experience,
-			industry,
-			contract_duration,
-			working_time,
-			formation_required,
+			experience: experience || 'Non spécifié',
+			industry: industry || 'Non spécifié',
+			contract_duration: contract_duration || 'Non spécifié',
+			working_time: working_time || 'Temps plein',
+			formation_required: formation_required || 'Non spécifié',
+			requirements: requirements || null,
+			benefits: benefits || null,
+			urgency: urgency || 'medium',
+			education: education || 'Non spécifié',
 			id_company,
 		})
 		.select()
@@ -90,9 +118,16 @@ async function createJob({
 
 	if (error) {
 		console.error("[createJob] error:", error);
+		console.error("[createJob] Détails de l'erreur:", {
+			message: error.message,
+			details: error.details,
+			hint: error.hint,
+			code: error.code
+		});
 		throw error;
 	}
 
+	console.log("[createJob] Offre créée avec succès:", data);
 	return data;
 }
 
@@ -100,7 +135,7 @@ async function createJob({
 async function findById(id) {
 	const { data, error } = await supabase.from("job_offer").select(`
 		*,
-		company:company(id_company, name)
+		company!inner(id_company, name, logo, industry, city, country)
 	`).eq("id_job_offer", id).single();
 
 	if (error && error.code !== "PGRST116") {
@@ -134,7 +169,7 @@ async function findById(id) {
 			urgency: data.urgency || 'medium',
 			benefits: data.benefits || [],
 			requirements: data.requirements || [],
-			skills: data.requirements ? data.requirements.split(',').map(s => s.trim()) : [],
+			skills: Array.isArray(data.requirements) ? data.requirements : (data.requirements ? data.requirements.split(',').map(s => s.trim()) : []),
 			timeAgo: getTimeAgo(data.published_at),
 		};
 
@@ -152,7 +187,7 @@ async function searchJobs({ q, location, contractType, minSalary, experience, in
 
 	let query = supabase.from("job_offer").select(`
 		*,
-		company:company(id_company, name)
+		company!inner(id_company, name, logo, industry, city, country)
 	`, { count: "exact" });
 
 	// Appliquer les filtres
@@ -237,7 +272,7 @@ async function searchJobs({ q, location, contractType, minSalary, experience, in
 		urgency: job.urgency || 'medium',
 		benefits: job.benefits || [],
 		requirements: job.requirements || [],
-		skills: job.requirements ? job.requirements.split(',').map(s => s.trim()) : [],
+		skills: Array.isArray(job.requirements) ? job.requirements : (job.requirements ? job.requirements.split(',').map(s => s.trim()) : []),
 		timeAgo: getTimeAgo(job.published_at),
 	}));
 
@@ -325,7 +360,7 @@ async function getAllJobs({ page = 1, limit = 20, search = null } = {}) {
 
 		let query = supabase.from("job_offer").select(`
 			*,
-			company:company(id_company, name)
+			company!inner(id_company, name, logo, industry, city, country)
 		`, { count: "exact" });
 
 		if (search) {

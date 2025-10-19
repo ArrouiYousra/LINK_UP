@@ -147,8 +147,8 @@ router.put("/:id", auth(["company", "admin"]), async (req, res) => {
 router.delete("/me", auth(), async (req, res) => {
 	try {
 		// Vérifier que c'est bien une entreprise connectée
-		const userType = req.user.type || req.user.role;
-		if (userType !== "company") {
+		const userRole = req.user.role;
+		if (userRole !== "company") {
 			return res.status(403).json({ error: "Seules les entreprises peuvent supprimer leur compte" });
 		}
 

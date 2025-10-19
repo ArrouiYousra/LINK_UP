@@ -16,7 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Typography } from "@/components/ui/typography";
 import { useToast } from "@/hooks/use-toast";
 import { useJobsInteractions } from "@/hooks/use-jobs-interactions";
-import { useJob } from "@/hooks/use-api";
+import { useJob, useApplyToJob } from "@/hooks/use-api";
 import { Job } from "@/types/jobs";
 import { 
   ArrowLeft,
@@ -33,7 +33,8 @@ import {
   Search,
   Briefcase,
   GraduationCap,
-  Calendar
+  Calendar,
+  Check
 } from "lucide-react";
 
 export default function JobDetailPage() {
@@ -44,6 +45,9 @@ export default function JobDetailPage() {
   
   // Utiliser le hook centralisé pour les interactions
   const { state: interactionsState, actions: interactionsActions } = useJobsInteractions();
+  
+  // Hook pour postuler à une offre
+  const { mutate: applyToJobMutation, isLoading: isApplying } = useApplyToJob();
 
   // Récupérer le job depuis l'API
   const jobId = parseInt(params.id as string);
@@ -116,12 +120,27 @@ export default function JobDetailPage() {
   };
 
   const submitApplication = () => {
-    toast({
-      title: "Candidature envoyée",
-      description: "Votre candidature a été envoyée avec succès",
-      variant: "default"
+    if (!job) return;
+    
+    applyToJobMutation(job.id, {
+      onSuccess: () => {
+        toast({
+          title: "Candidature envoyée",
+          description: "Votre candidature a été envoyée avec succès",
+          variant: "default"
+        });
+        setShowApplicationModal(false);
+        // Mettre à jour l'état local
+        interactionsActions.applyToJob(job.id);
+      },
+      onError: (error) => {
+        toast({
+          title: "Erreur",
+          description: error.message || "Impossible d'envoyer la candidature",
+          variant: "destructive"
+        });
+      }
     });
-    setShowApplicationModal(false);
   };
 
   if (!job) {
@@ -485,8 +504,8 @@ export default function JobDetailPage() {
                 <Button variant="outline" onClick={() => setShowApplicationModal(false)}>
                   Annuler
                 </Button>
-                <Button onClick={submitApplication}>
-                  Envoyer ma candidature
+                <Button onClick={submitApplication} disabled={isApplying}>
+                  {isApplying ? "Envoi en cours..." : "Envoyer ma candidature"}
                 </Button>
               </div>
             </div>

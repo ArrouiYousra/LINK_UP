@@ -12,21 +12,50 @@ API REST complète pour une plateforme de recrutement avec authentification par 
 
 ### Installation
 ```bash
+# Backend
 cd backend
+npm install
+
+# Frontend
+cd ../linkup-frontend
 npm install
 ```
 
 ### Configuration
-1. Copier `.env.example` vers `.env`
+1. Copier `.env.example` vers `.env` dans le dossier `backend`
 2. Configurer les variables d'environnement Supabase
 3. Importer le schéma de base de données (`bdd.sql`)
 
 ### Lancement
+
+#### Option 1 : Scripts automatiques (Windows)
 ```bash
+# Démarrer le backend
+start-backend.bat
+# ou
+powershell -ExecutionPolicy Bypass -File start-backend.ps1
+
+# Démarrer le frontend (dans un autre terminal)
+start-frontend.bat
+# ou
+powershell -ExecutionPolicy Bypass -File start-frontend.ps1
+```
+
+#### Option 2 : Commandes manuelles
+```bash
+# Terminal 1 - Backend
+cd backend
+npm run dev
+
+# Terminal 2 - Frontend
+cd linkup-frontend
 npm run dev
 ```
 
-L'API sera disponible sur `http://localhost:3000`
+### URLs d'accès
+- **Frontend** : http://localhost:3001
+- **Backend** : http://localhost:3000
+- **Health Check** : http://localhost:3000/health
 
 ## 📚 Documentation
 

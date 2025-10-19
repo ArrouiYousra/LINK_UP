@@ -77,7 +77,7 @@ router.post("/login", async (req, res) => {
 		const token = jwt.sign(
 			{
 				sub: company.id_company,
-				type: "company",
+				role: "company", // Utiliser 'role' pour la cohérence avec les utilisateurs
 				recruiter_mail: company.recruiter_mail,
 				name: company.name,
 			},
@@ -108,7 +108,7 @@ router.post("/logout", auth(), (req, res) => {
 		const authHeader = req.headers.authorization;
 		const token = authHeader && authHeader.startsWith('Bearer ') 
 			? authHeader.slice(7) 
-			: null;
+			: req.cookies?.linkup_token; // Utiliser le bon nom de cookie
 		
 		const decoded = jwt.decode(token);
 		const exp = decoded && decoded.exp ? decoded.exp : null;

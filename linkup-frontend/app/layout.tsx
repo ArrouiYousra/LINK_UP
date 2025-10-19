@@ -15,6 +15,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ProfilePictureProvider } from "@/contexts/ProfilePictureContext";
 import { JobsInteractionsProvider } from "@/contexts/JobsInteractionsContext";
+import { ConditionalLayout } from "@/components/layout/conditional-layout";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -87,13 +88,9 @@ export default function RootLayout({
           <AuthProvider>
             <ProfilePictureProvider>
               <JobsInteractionsProvider>
-                <div className="relative flex min-h-screen flex-col">
-                  <Header />
-                  <main className="flex-1 pt-16">
-                    {children}
-                  </main>
-                  <Footer />
-                </div>
+                <ConditionalLayout>
+                  {children}
+                </ConditionalLayout>
                 <Toaster />
               </JobsInteractionsProvider>
             </ProfilePictureProvider>

@@ -98,7 +98,12 @@ export function useRedirect() {
     // DÉTERMINATION DU CHEMIN DE REDIRECTION
     // ========================================
     
-    const dashboardPath = role === 'company' ? '/company-dashboard' : '/dashboard';
+    let dashboardPath = '/dashboard';
+    if (role === 'admin') {
+      dashboardPath = '/admin-dashboard';
+    } else if (role === 'company') {
+      dashboardPath = '/company-dashboard';
+    }
     const finalPath = fallbackPath || dashboardPath;
     
     console.log(`🐛 DEBUG: Redirection vers: ${finalPath} (rôle: ${role})`);

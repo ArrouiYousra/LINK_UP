@@ -81,6 +81,15 @@ function MyApplicationsContent() {
   // Récupérer les candidatures depuis l'API
   const { data: apiApplications, loading: applicationsLoading, error: applicationsError, refetch: refetchApplications } = useMyApplications();
 
+  // Rafraîchir automatiquement les candidatures toutes les 30 secondes
+  React.useEffect(() => {
+    const interval = setInterval(() => {
+      refetchApplications();
+    }, 30000); // 30 secondes
+
+    return () => clearInterval(interval);
+  }, [refetchApplications]);
+
   // Contexte des interactions jobs
   const { state: interactionsState, actions: jobsInteractionsActions } = useJobsInteractionsContext();
 

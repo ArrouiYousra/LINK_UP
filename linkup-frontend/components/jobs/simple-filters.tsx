@@ -120,7 +120,7 @@ export const SimpleFilters: React.FC<SimpleFiltersProps> = ({
             <div className="flex-1 relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
               <Input
-                placeholder="Rechercher un emploi, une entreprise..."
+                placeholder="Rechercher un emploi..."
                 value={filters.searchTerm}
                 onChange={(e) => actions.setSearchTerm(e.target.value)}
                 className="pl-10 border-0 bg-muted/30 focus:bg-background transition-colors"

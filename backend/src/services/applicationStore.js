@@ -202,6 +202,144 @@ export async function getApplicationsByJob(id_job_offer) {
 }
 
 /**
+ * Récupère toutes les candidatures pour une entreprise donnée
+ * 
+ * AMÉLIORATION FRONTEND: Cette fonction a été créée pour :
+ * - Permettre aux entreprises de voir toutes leurs candidatures
+ * - Inclure les détails complets des candidats et des offres
+ * - Gérer les filtres par statut et par offre
+ * 
+ * @param {number} id_company - ID de l'entreprise
+ * @param {Object} filters - Filtres optionnels
+ * @param {string} filters.status - Statut de la candidature
+ * @param {number} filters.jobId - ID de l'offre spécifique
+ * @returns {Array} Liste des candidatures avec détails complets
+ */
+export async function getApplicationsByCompany(id_company, filters = {}) {
+	try {
+		console.log(`[getApplicationsByCompany] Récupération candidatures pour entreprise: ${id_company}`);
+		
+		// Étape 1: Récupérer toutes les offres de l'entreprise
+		const { data: companyJobs, error: jobsError } = await supabase
+			.from('job_offer')
+			.select('id_job_offer')
+			.eq('id_company', id_company);
+
+		if (jobsError) {
+			console.error("[getApplicationsByCompany] Erreur récupération offres:", jobsError);
+			throw jobsError;
+		}
+
+		if (!companyJobs || companyJobs.length === 0) {
+			console.log(`[getApplicationsByCompany] Aucune offre trouvée pour l'entreprise ${id_company}`);
+			return [];
+		}
+
+		// Étape 2: Récupérer les candidatures pour ces offres
+		const jobIds = companyJobs.map(job => job.id_job_offer);
+		
+		let query = supabase
+			.from('apply')
+			.select(`
+				*,
+				user_!inner (
+					id_user,
+					firstname,
+					lastname,
+					email,
+					phone,
+					city,
+					country,
+					bio_pro,
+					job_title,
+					experience_level,
+					skills,
+					portfolio_link,
+					linkedin_link
+				),
+				job_offer!inner (
+					id_job_offer,
+					title,
+					description,
+					location,
+					contract_type,
+					salary_min,
+					salary_max,
+					published_at,
+					experience,
+					industry,
+					remote,
+					contract_duration,
+					working_time,
+					formation_required,
+					urgency,
+					benefits,
+					requirements,
+					education,
+					id_company
+				)
+			`)
+			.in('id_job_offer', jobIds)
+			.order('application_date', { ascending: false });
+
+		// Appliquer les filtres
+		if (filters.status) {
+			query = query.eq('status', filters.status);
+		}
+		
+		if (filters.jobId) {
+			query = query.eq('id_job_offer', filters.jobId);
+		}
+
+		const { data, error } = await query;
+
+		if (error) {
+			console.error("[getApplicationsByCompany] Erreur Supabase:", error);
+			throw error;
+		}
+
+		if (!data || data.length === 0) {
+			console.log(`[getApplicationsByCompany] Aucune candidature trouvée`);
+			return [];
+		}
+
+		// Étape 3: Récupérer les documents pour ces candidatures
+		// Récupérer tous les IDs d'utilisateurs et d'offres d'emploi
+		const userIds = [...new Set(data.map(app => app.id_user))];
+		const jobOfferIds = [...new Set(data.map(app => app.id_job_offer))];
+		
+		const { data: documents, error: documentsError } = await supabase
+			.from('application_documents')
+			.select('*')
+			.in('id_user', userIds)
+			.in('id_job_offer', jobOfferIds);
+
+		if (documentsError) {
+			console.error("[getApplicationsByCompany] Erreur récupération documents:", documentsError);
+			// Ne pas faire échouer la requête si les documents ne peuvent pas être récupérés
+		}
+
+		// Associer les documents aux candidatures
+		const applicationsWithDocuments = data.map(app => {
+			const appDocuments = (documents || []).filter(doc => 
+				doc.id_user === app.id_user && doc.id_job_offer === app.id_job_offer
+			);
+			
+			return {
+				...app,
+				application_documents: appDocuments
+			};
+		});
+
+		console.log(`[getApplicationsByCompany] ${applicationsWithDocuments.length} candidatures trouvées avec documents`);
+		return applicationsWithDocuments;
+	} catch (err) {
+		console.error("[getApplicationsByCompany] Erreur générale:", err);
+		throw err;
+	}
+}
+
+/**
  * Met à jour le statut d'une candidature et les informations associées
  * 
  * AMÉLIORATION FRONTEND: Cette fonction a été améliorée pour :

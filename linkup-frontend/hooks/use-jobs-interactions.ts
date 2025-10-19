@@ -91,23 +91,31 @@ export function useJobsInteractions() {
       localStorage.removeItem('appliedJobs');
       localStorage.removeItem('savedJobs');
       
-      // Forcer le rafraîchissement des données depuis le backend
-      if (refetchSavedJobs) {
-        refetchSavedJobs();
-      }
-      if (refetchApplications) {
-        refetchApplications();
+      // Vérifier si l'utilisateur est connecté avant de rafraîchir
+      const token = document.cookie.includes('linkup_token=');
+      if (token) {
+        // Forcer le rafraîchissement des données depuis le backend
+        if (refetchSavedJobs) {
+          refetchSavedJobs();
+        }
+        if (refetchApplications) {
+          refetchApplications();
+        }
       }
     }
   }, [refetchSavedJobs, refetchApplications]);
 
   // Fonction pour forcer le rafraîchissement des données
   const refreshData = useCallback(() => {
-    if (refetchSavedJobs) {
-      refetchSavedJobs();
-    }
-    if (refetchApplications) {
-      refetchApplications();
+    // Vérifier si l'utilisateur est connecté avant de rafraîchir
+    const token = document.cookie.includes('linkup_token=');
+    if (token) {
+      if (refetchSavedJobs) {
+        refetchSavedJobs();
+      }
+      if (refetchApplications) {
+        refetchApplications();
+      }
     }
   }, [refetchSavedJobs, refetchApplications]);
 

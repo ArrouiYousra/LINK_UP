@@ -30,7 +30,7 @@ function LoginContent() {
     rememberMe: false
   });
   
-  const { login } = useAuth();
+  const { login, loginCompany } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -58,16 +58,64 @@ function LoginContent() {
     setError("");
 
     try {
-      const success = await login(formData.email, formData.password);
+      let success = false;
+      let userType = 'user';
+      
+      // Essayer d'abord la connexion utilisateur (sans afficher l'erreur 401)
+      try {
+        success = await login(formData.email, formData.password);
+        if (success) {
+          // Vérifier le rôle depuis le token pour déterminer le type d'utilisateur
+          try {
+            const token = localStorage.getItem('linkup_token');
+            if (token) {
+              const payload = JSON.parse(atob(token.split('.')[1]));
+              userType = payload.role || 'user';
+              console.log('🔐 Rôle détecté lors de la connexion:', userType);
+            }
+          } catch (tokenError) {
+            console.error('Erreur lors de la lecture du token:', tokenError);
+            userType = 'user';
+          }
+        }
+      } catch (userError) {
+        // Erreur attendue si ce n'est pas un utilisateur, continuer
+        console.log('Tentative connexion utilisateur échouée, essai entreprise...');
+      }
+      
+      // Si échec utilisateur, essayer la connexion entreprise
+      if (!success) {
+        try {
+          success = await loginCompany(formData.email, formData.password);
+          if (success) {
+            userType = 'company';
+          }
+        } catch (companyError) {
+          // Erreur attendue si ce n'est pas une entreprise
+          console.log('Tentative connexion entreprise échouée');
+        }
+      }
+      
       if (success) {
-        // Redirection simple vers le dashboard utilisateur
-        // Le contexte AuthContext gère déjà la détection du rôle
-        const redirectTo = searchParams.get('redirect') || '/dashboard';
-        router.push(redirectTo);
+        // Laisser le système de redirection automatique s'en charger
+        // Le hook useDashboardRedirect va détecter le rôle et rediriger correctement
+        console.log('✅ Connexion réussie, redirection automatique en cours...');
+        
+        // Petite attente pour laisser le contexte se mettre à jour
+        setTimeout(() => {
+          const redirectTo = searchParams.get('redirect');
+          if (redirectTo) {
+            router.push(redirectTo);
+          } else {
+            // Redirection automatique via le système de redirection
+            window.location.href = '/';
+          }
+        }, 100);
       } else {
         setError("Email ou mot de passe incorrect");
       }
     } catch (error) {
+      console.error('Erreur de connexion:', error);
       setError("Une erreur est survenue lors de la connexion");
     } finally {
       setIsLoading(false);

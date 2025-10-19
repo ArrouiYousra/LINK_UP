@@ -5,6 +5,7 @@ import {
 	createApplication,
 	getApplicationsByUser,
 	getApplicationsByJob,
+	getApplicationsByCompany,
 	updateApplicationStatus,
 	removeApplication,
 	getApplicationStats,
@@ -152,6 +153,48 @@ router.get("/job/:jobId", auth(), async (req, res) => {
 });
 
 /**
+ * GET /applications/company/:companyId (protégée)
+ * 
+ * AMÉLIORATION FRONTEND: Cette route a été créée pour :
+ * - Permettre aux entreprises de récupérer toutes leurs candidatures
+ * - Inclure les détails complets des candidats et des offres
+ * - Gérer les filtres par statut et par offre
+ * 
+ * Query params: status?, jobId?
+ * Récupère les candidatures pour une entreprise
+ */
+router.get("/company/:companyId", auth(), async (req, res) => {
+	try {
+		console.log(`[GET /applications/company/:companyId] Entreprise: ${req.params.companyId}`);
+		
+		// Vérifier que l'utilisateur est bien l'entreprise concernée
+		if (req.user.role !== 'company' || req.user.sub !== parseInt(req.params.companyId)) {
+			console.log(`[GET /applications/company/:companyId] Accès refusé - Role: ${req.user.role}, ID: ${req.user.sub}`);
+			return res.status(403).json({ error: "Accès refusé" });
+		}
+
+		// Récupérer les filtres
+		const { status, jobId } = req.query;
+		const filters = {};
+		if (status) filters.status = status;
+		if (jobId) filters.jobId = parseInt(jobId);
+
+		// Récupérer les candidatures
+		const applications = await getApplicationsByCompany(req.params.companyId, filters);
+		
+		console.log(`[GET /applications/company/:companyId] ${applications.length} candidatures retournées`);
+		res.json({ data: applications });
+	} catch (error) {
+		console.error("[GET /applications/company/:companyId] Erreur serveur:", error);
+		res.status(500).json({ 
+			error: "Erreur serveur", 
+			details: error.message,
+			companyId: req.params.companyId 
+		});
+	}
+});
+
+/**
  * PUT /applications/:jobId/status (protégée)
  * 
  * AMÉLIORATION FRONTEND: Cette route a été améliorée pour :
@@ -219,6 +262,107 @@ router.put("/:jobId/status", auth(), async (req, res) => {
 		res.json({ data: updated });
 	} catch (error) {
 		console.error("[PUT /applications/:jobId/status] Erreur serveur:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * PUT /applications/:jobId/status/company (protégée - entreprises uniquement)
+ * Permet aux entreprises de mettre à jour le statut des candidatures qu'elles reçoivent
+ * Body: { 
+ *   status, 
+ *   notes?, 
+ *   interview_date?, 
+ *   is_archived? 
+ * }
+ */
+router.put("/:jobId/status/company", auth(), async (req, res) => {
+	try {
+		console.log(`[PUT /applications/:jobId/status/company] Mise à jour par entreprise - Entreprise: ${req.user.sub}, Job: ${req.params.jobId}`);
+		console.log(`[PUT /applications/:jobId/status/company] Données reçues:`, req.body);
+
+		// Vérifier que l'utilisateur est une entreprise
+		if (req.user.role !== 'company') {
+			console.log(`[PUT /applications/:jobId/status/company] Erreur: accès refusé - Role: ${req.user.role}`);
+			return res.status(403).json({ error: "Accès refusé - Entreprises uniquement" });
+		}
+
+		// EXTRACTION: Récupérer les données de la requête
+		const { 
+			status, 
+			notes, 
+			interview_date, 
+			is_archived 
+		} = req.body || {};
+
+		// VALIDATION: Vérifier que le statut est fourni
+		if (!status) {
+			console.log(`[PUT /applications/:jobId/status/company] Erreur: status manquant`);
+			return res.status(400).json({ error: "status est requis" });
+		}
+
+		// VALIDATION: Vérifier que le statut est valide
+		const validStatuses = ["pending", "reviewed", "interview", "accepted", "rejected", "withdrawn", "archived"];
+		if (!validStatuses.includes(status)) {
+			console.log(`[PUT /applications/:jobId/status/company] Erreur: statut invalide - ${status}`);
+			return res.status(400).json({
+				error: `Statut invalide. Valeurs acceptées: ${validStatuses.join(", ")}`,
+			});
+		}
+
+		// Vérifier que l'offre d'emploi appartient à l'entreprise
+		const { data: jobOffer, error: jobError } = await supabase
+			.from('job_offer')
+			.select('id_company')
+			.eq('id_job_offer', req.params.jobId)
+			.single();
+
+		if (jobError || !jobOffer) {
+			console.log(`[PUT /applications/:jobId/status/company] Erreur: offre d'emploi introuvable - Job: ${req.params.jobId}`);
+			return res.status(404).json({ error: "Offre d'emploi introuvable" });
+		}
+
+		if (jobOffer.id_company !== req.user.sub) {
+			console.log(`[PUT /applications/:jobId/status/company] Erreur: accès refusé - Entreprise: ${req.user.sub}, Propriétaire: ${jobOffer.id_company}`);
+			return res.status(403).json({ error: "Accès refusé - Cette offre ne vous appartient pas" });
+		}
+
+		// Récupérer l'ID de l'utilisateur depuis le body de la requête
+		const { id_user } = req.body || {};
+		
+		if (!id_user) {
+			console.log(`[PUT /applications/:jobId/status/company] Erreur: id_user manquant`);
+			return res.status(400).json({ error: "id_user est requis" });
+		}
+
+		// Mise à jour du statut pour la candidature spécifique
+		const updateData = { status };
+		if (notes !== undefined) updateData.notes = notes;
+		if (interview_date !== undefined) updateData.interview_date = interview_date;
+		if (is_archived !== undefined) updateData.is_archived = is_archived;
+
+		const { data: updated, error: updateError } = await supabase
+			.from('apply')
+			.update(updateData)
+			.eq('id_job_offer', req.params.jobId)
+			.eq('id_user', id_user)
+			.select('*')
+			.single();
+
+		if (updateError) {
+			console.error(`[PUT /applications/:jobId/status/company] Erreur Supabase:`, updateError);
+			return res.status(500).json({ error: "Erreur lors de la mise à jour" });
+		}
+
+		if (!updated) {
+			console.log(`[PUT /applications/:jobId/status/company] Aucune candidature trouvée - Job: ${req.params.jobId}`);
+			return res.status(404).json({ error: "Aucune candidature trouvée pour cette offre" });
+		}
+
+		console.log(`[PUT /applications/:jobId/status/company] Statut mis à jour avec succès - Job: ${req.params.jobId}, Status: ${status}`);
+		res.json({ data: updated });
+	} catch (error) {
+		console.error("[PUT /applications/:jobId/status/company] Erreur serveur:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });

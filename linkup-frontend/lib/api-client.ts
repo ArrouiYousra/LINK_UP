@@ -58,14 +58,20 @@ class ApiClient {
       const contentType = response.headers.get('content-type');
       if (!contentType || !contentType.includes('application/json')) {
         const text = await response.text();
-        // Erreur de réponse non-JSON gérée silencieusement
+        console.error(`[API Error] Non-JSON response from ${url}:`, text);
+        
+        // Vérifier si c'est une erreur de connexion
+        if (response.status === 0 || text.includes('ERR_CONNECTION_REFUSED') || text.includes('ECONNREFUSED')) {
+          throw new Error(`Impossible de se connecter au backend sur ${this.baseURL}. Vérifiez que le serveur est démarré avec 'npm run dev' dans le dossier backend.`);
+        }
+        
         throw new Error(`Le serveur a retourné du HTML au lieu de JSON. Vérifiez que le backend est démarré sur ${this.baseURL}`);
       }
       
       const data = await response.json();
 
       if (!response.ok) {
-        // Erreur de réponse API gérée silencieusement
+        console.error(`[API Error] ${response.status} from ${url}:`, data);
         throw new Error(data.error || data.message || `HTTP error! status: ${response.status}`);
       }
 
@@ -74,7 +80,7 @@ class ApiClient {
         data: data,
       };
     } catch (error) {
-      // Erreur API gérée silencieusement
+      console.error(`[API Error] Request failed for ${url}:`, error);
       return {
         success: false,
         error: error instanceof Error ? error.message : 'Une erreur est survenue',
@@ -94,9 +100,31 @@ class ApiClient {
     this.token = token;
   }
 
+  clearToken() {
+    this.setToken(null);
+  }
+
   getToken() {
     // Récupérer le token depuis les cookies
     return Cookies.get(TOKEN_COOKIE_KEY) || null;
+  }
+
+  /**
+   * Tester la connectivité du backend
+   */
+  async testConnection(): Promise<boolean> {
+    try {
+      const response = await fetch(`${this.baseURL}/health`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+      return response.ok;
+    } catch (error) {
+      console.error('Backend non accessible:', error);
+      return false;
+    }
   }
 
   // Auth - Users
@@ -310,6 +338,13 @@ class ApiClient {
     return this.request(`/jobs/${jobId}`);
   }
 
+  async updateJob(jobId: number, jobData: any) {
+    return this.request(`/jobs/${jobId}`, {
+      method: 'PUT',
+      body: JSON.stringify(jobData),
+    });
+  }
+
   // Jobs CRUD
   async createJob(jobData: {
     title: string;
@@ -370,10 +405,28 @@ class ApiClient {
     return this.request('/applications/my');
   }
 
+  async getCompanyApplications(companyId: number, filters?: { status?: string; jobId?: number }) {
+    const queryParams = new URLSearchParams();
+    if (filters?.status) queryParams.append('status', filters.status);
+    if (filters?.jobId) queryParams.append('jobId', filters.jobId.toString());
+    
+    const queryString = queryParams.toString();
+    const url = `/applications/company/${companyId}${queryString ? `?${queryString}` : ''}`;
+    
+    return this.request(url);
+  }
+
   // getJobApplications supprimé car inutilisé
 
   async updateApplicationStatus(jobId: number, status: string, additionalData?: any) {
     return this.request(`/applications/${jobId}/status`, {
+      method: 'PUT',
+      body: JSON.stringify({ status, ...additionalData }),
+    });
+  }
+
+  async updateApplicationStatusByCompany(jobId: number, status: string, additionalData?: any) {
+    return this.request(`/applications/${jobId}/status/company`, {
       method: 'PUT',
       body: JSON.stringify({ status, ...additionalData }),
     });
@@ -581,6 +634,78 @@ class ApiClient {
     });
   }
 
+  // ===== STATISTIQUES ENTREPRISE =====
+
+  /**
+   * Récupère les statistiques complètes du dashboard entreprise
+   */
+  async getCompanyDashboardStats() {
+    return this.request('/company-stats/dashboard');
+  }
+
+  /**
+   * Récupère les statistiques des offres d'emploi de l'entreprise
+   */
+  async getCompanyJobsStats() {
+    return this.request('/company-stats/jobs');
+  }
+
+  /**
+   * Récupère les statistiques des candidatures de l'entreprise
+   */
+  async getCompanyApplicationsStats() {
+    return this.request('/company-stats/applications');
+  }
+
+  /**
+   * Récupère les statistiques des entretiens de l'entreprise
+   */
+  async getCompanyInterviewsStats() {
+    return this.request('/company-stats/interviews');
+  }
+
+  /**
+   * Récupère les statistiques des embauches de l'entreprise
+   */
+  async getCompanyHiredStats() {
+    return this.request('/company-stats/hired');
+  }
+
+  /**
+   * Récupère les candidatures récentes de l'entreprise
+   */
+  async getCompanyRecentApplications() {
+    return this.request('/company-stats/recent-applications');
+  }
+
+  /**
+   * Récupère les offres actives de l'entreprise
+   */
+  async getCompanyActiveJobs() {
+    return this.request('/company-stats/active-jobs');
+  }
+
+  /**
+   * Récupère les entretiens à venir de l'entreprise
+   */
+  async getCompanyUpcomingInterviews() {
+    return this.request('/company-stats/upcoming-interviews');
+  }
+
+  /**
+   * Récupère toutes les offres d'emploi de l'entreprise (pour le dashboard - limité)
+   */
+  async getCompanyAllJobs() {
+    return this.request('/company-stats/all-jobs');
+  }
+
+  /**
+   * Récupère toutes les offres d'emploi de l'entreprise pour la page de gestion
+   */
+  async getCompanyAllJobsManagement() {
+    return this.request('/company-stats/all-jobs-management');
+  }
+
   // Logout
   async logout() {
     // Appeler la route de logout du backend
@@ -600,6 +725,174 @@ class ApiClient {
     
     // Nettoyer le token côté client
     this.setToken(null);
+  }
+
+  // Mot de passe oublié
+  async forgotPassword(email: string) {
+    return this.request('/forgotten-password/request', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    });
+  }
+
+  async resetPassword(token: string, newPassword: string) {
+    return this.request('/forgotten-password/reset', {
+      method: 'POST',
+      body: JSON.stringify({ token, newPassword }),
+    });
+  }
+
+  // Vérification du mot de passe actuel (pour les paramètres)
+  async verifyCurrentPassword(currentPassword: string) {
+    return this.request('/reset-password/verify', {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword }),
+    });
+  }
+
+  // Mise à jour du mot de passe (pour les paramètres)
+  async updatePassword(currentPassword: string, newPassword: string) {
+    return this.request('/reset-password/update', {
+      method: 'PUT',
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+  }
+
+  // ========================================
+  // MÉTHODES ADMIN
+  // ========================================
+
+  // Statistiques admin
+  async getAdminStats() {
+    return this.request('/admin/stats/dashboard');
+  }
+
+  async getAdminActivity() {
+    return this.request('/admin/stats/activity');
+  }
+
+  // Gestion des utilisateurs
+  async getAdminUsers(params?: { page?: number; limit?: number; search?: string }) {
+    const queryParams = new URLSearchParams();
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.limit) queryParams.append('limit', params.limit.toString());
+    if (params?.search) queryParams.append('search', params.search);
+    
+    const endpoint = queryParams.toString() ? `/admin/users?${queryParams}` : '/admin/users';
+    return this.request(endpoint);
+  }
+
+  async createAdminUser(userData: any) {
+    return this.request('/admin/users', {
+      method: 'POST',
+      body: JSON.stringify(userData),
+    });
+  }
+
+  async updateAdminUser(userId: number, userData: any) {
+    return this.request(`/admin/users/${userId}`, {
+      method: 'PUT',
+      body: JSON.stringify(userData),
+    });
+  }
+
+  async deleteAdminUser(userId: number) {
+    return this.request(`/admin/users/${userId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async changeUserPassword(userId: number, newPassword: string) {
+    return this.request(`/admin/users/${userId}/password`, {
+      method: 'PUT',
+      body: JSON.stringify({ newPassword }),
+    });
+  }
+
+  // Gestion des entreprises
+  async getAdminCompanies(params?: { page?: number; limit?: number; search?: string }) {
+    const queryParams = new URLSearchParams();
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.limit) queryParams.append('limit', params.limit.toString());
+    if (params?.search) queryParams.append('search', params.search);
+    
+    const endpoint = queryParams.toString() ? `/admin/companies?${queryParams}` : '/admin/companies';
+    return this.request(endpoint);
+  }
+
+  async createAdminCompany(companyData: any) {
+    return this.request('/admin/companies', {
+      method: 'POST',
+      body: JSON.stringify(companyData),
+    });
+  }
+
+  async updateAdminCompany(companyId: number, companyData: any) {
+    return this.request(`/admin/companies/${companyId}`, {
+      method: 'PUT',
+      body: JSON.stringify(companyData),
+    });
+  }
+
+  async deleteAdminCompany(companyId: number) {
+    return this.request(`/admin/companies/${companyId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // Gestion des offres d'emploi
+  async getAdminJobs(params?: { page?: number; limit?: number; search?: string }) {
+    const queryParams = new URLSearchParams();
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.limit) queryParams.append('limit', params.limit.toString());
+    if (params?.search) queryParams.append('search', params.search);
+    
+    const endpoint = queryParams.toString() ? `/admin/jobs?${queryParams}` : '/admin/jobs';
+    return this.request(endpoint);
+  }
+
+  async createAdminJob(jobData: any) {
+    return this.request('/admin/jobs', {
+      method: 'POST',
+      body: JSON.stringify(jobData),
+    });
+  }
+
+  async updateAdminJob(jobId: number, jobData: any) {
+    return this.request(`/admin/jobs/${jobId}`, {
+      method: 'PUT',
+      body: JSON.stringify(jobData),
+    });
+  }
+
+  async deleteAdminJob(jobId: number) {
+    return this.request(`/admin/jobs/${jobId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // Gestion des candidatures
+  async getAdminApplications(params?: { page?: number; limit?: number; search?: string }) {
+    const queryParams = new URLSearchParams();
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.limit) queryParams.append('limit', params.limit.toString());
+    if (params?.search) queryParams.append('search', params.search);
+    
+    const endpoint = queryParams.toString() ? `/admin/applications?${queryParams}` : '/admin/applications';
+    return this.request(endpoint);
+  }
+
+  async updateAdminApplication(applicationId: string, applicationData: any) {
+    return this.request(`/admin/applications/${applicationId}`, {
+      method: 'PUT',
+      body: JSON.stringify(applicationData),
+    });
+  }
+
+  async deleteAdminApplication(applicationId: string) {
+    return this.request(`/admin/applications/${applicationId}`, {
+      method: 'DELETE',
+    });
   }
 }
 

@@ -261,11 +261,8 @@ async function getAllCompanies({ page = 1, limit = 20, search = null, industry =
 			query = query.ilike("city", `%${city}%`);
 		}
 
-		// 📊 TRI ET PAGINATION
-		// Tri par date de création (plus récent en premier) avec pagination
-		query = query.order("created_at", { ascending: false }).range(offset, offset + limit - 1);
-
-		// Exécution de la requête
+		// 📊 EXÉCUTION DE LA REQUÊTE (sans tri final pour l'instant)
+		// On récupère toutes les données d'abord pour pouvoir trier par nombre d'offres
 		const { data, error, count } = await query;
 
 		if (error) {
@@ -279,9 +276,17 @@ async function getAllCompanies({ page = 1, limit = 20, search = null, industry =
 			jobsAvailable: company.job_offers?.[0]?.count || 0 // Nombre d'offres d'emploi actives
 		}));
 
+		// 🎯 TRI PAR NOMBRE D'OFFRES (du plus grand au plus petit)
+		enrichedData.sort((a, b) => b.jobsAvailable - a.jobsAvailable);
+
+		// 📊 PAGINATION APRÈS TRI
+		const startIndex = offset;
+		const endIndex = startIndex + limit;
+		const paginatedData = enrichedData.slice(startIndex, endIndex);
+
 		// Retour des résultats avec métadonnées de pagination
 		return { 
-			items: enrichedData, 
+			items: paginatedData, 
 			page, 
 			limit, 
 			total: count || 0 

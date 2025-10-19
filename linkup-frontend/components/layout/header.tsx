@@ -40,6 +40,16 @@ const Header: React.FC<HeaderProps> = ({
   const pathname = usePathname();
   const { theme, setTheme } = useTheme();
   const { user, isAuthenticated, logout } = useAuth();
+  
+  // Déterminer le bon dashboard selon le type d'utilisateur
+  const getDashboardPath = () => {
+    if (user && ('id_company' in user || 'recruiter_mail' in user)) {
+      return '/company-dashboard';
+    }
+    return '/dashboard';
+  };
+  
+  const dashboardPath = getDashboardPath();
   const { profilePicture } = useProfilePictureContext();
 
   // Éviter l'erreur d'hydratation
@@ -90,16 +100,16 @@ const Header: React.FC<HeaderProps> = ({
             {/* Lien Tableau de bord pour les utilisateurs authentifiés */}
             {isAuthenticated && (
               <Link
-                href="/dashboard"
+                href={dashboardPath}
                 className={cn(
                   "text-sm font-medium transition-all duration-300 hover:text-cyan-600 dark:hover:text-cyan-400 relative whitespace-nowrap",
-                  pathname === "/dashboard"
+                  pathname === dashboardPath
                     ? "text-cyan-600 dark:text-cyan-400"
                     : "text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
                 )}
               >
                 Tableau de bord
-                {pathname === "/dashboard" && (
+                {pathname === dashboardPath && (
                   <span className="absolute -bottom-1 left-0 right-0 h-0.5 bg-cyan-500 dark:bg-cyan-400 rounded-full"></span>
                 )}
               </Link>
@@ -236,7 +246,7 @@ const Header: React.FC<HeaderProps> = ({
                         {/* Options du menu */}
                         <div className="py-2">
                           <Link 
-                            href="/dashboard"
+                            href={dashboardPath}
                             className="flex items-center gap-3 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
                             onClick={() => setIsUserMenuOpen(false)}
                           >

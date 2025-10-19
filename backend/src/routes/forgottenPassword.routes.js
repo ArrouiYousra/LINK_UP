@@ -4,10 +4,10 @@ import { requestPasswordResetMail, tokenUpdatePassword } from "../services/forgo
 const router = express.Router();
 
 /**
- * POST /forgotten-password/mail
+ * POST /forgotten-password/request
  * Envoie un mail avec un lien de réinitialisation
  */
-router.post("/mail", async (req, res) => {
+router.post("/request", async (req, res) => {
 	try {
 		const { email } = req.body;
 		if (!email) return res.status(400).json({ error: "Email requis" });
@@ -26,7 +26,7 @@ router.post("/mail", async (req, res) => {
  * POST /forgotten-password/reset
  * Réinitialise le mot de passe avec le token reçu
  */
-router.post("/update", async (req, res) => {
+router.post("/reset", async (req, res) => {
 	try {
 		const { token, newPassword } = req.body;
 		if (!token || !newPassword) {

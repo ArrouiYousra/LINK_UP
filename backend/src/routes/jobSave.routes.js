@@ -6,10 +6,16 @@ const router = express.Router();
 
 /**
  * GET /saved-jobs
- * Récupère toutes les offres sauvegardées de l’utilisateur connecté
+ * Récupère toutes les offres sauvegardées de l'utilisateur connecté
+ * Note: Les entreprises n'ont pas de jobs sauvegardés, mais on autorise l'accès pour éviter les erreurs 403
  */
-router.get("/", auth(["user", "admin"]), async (req, res) => {
+router.get("/", auth(["user", "admin", "company"]), async (req, res) => {
 	try {
+		// Vérifier si c'est une entreprise (qui n'a pas de jobs sauvegardés)
+		if (req.user.role === 'company') {
+			return res.json({ data: [] }); // Retourner un tableau vide pour les entreprises
+		}
+		
 		const savedJobs = await getSavedJobs(req.user.sub);
 		res.json({ data: savedJobs });
 	} catch (error) {
