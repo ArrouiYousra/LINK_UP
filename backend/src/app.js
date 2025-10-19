@@ -17,6 +17,7 @@ import userFilesRoutes from "./routes/userFiles.routes.js";
 import matchingRoutes from "./routes/matching.routes.js";
 import jobSaveRoutes from "./routes/jobSave.routes.js";
 import statsRoutes from "./routes/stats.routes.js";
+import companyStatsRoutes from "./routes/companyStats.routes.js";
 import forgottenPasswordRoutes from "./routes/forgottenPassword.routes.js";
 import resetPasswordRoutes from "./routes/resetPassword.routes.js";
 
@@ -60,5 +61,6 @@ app.use("/messages", messagesRoutes);
 app.use("/filters", filtersRoutes);
 app.use("/admin", adminRoutes);
 app.use("/stats", statsRoutes);
+app.use("/company-stats", companyStatsRoutes);
 
 export default app;

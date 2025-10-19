@@ -123,7 +123,7 @@ router.post("/logout", auth(), (req, res) => {
 		const authHeader = req.headers.authorization;
 		const token = authHeader && authHeader.startsWith('Bearer ') 
 			? authHeader.slice(7) 
-			: req.cookies?.token;
+			: req.cookies?.linkup_token; // Utiliser le bon nom de cookie
 		
 		const decoded = jwt.decode(token);
 		const exp = decoded && decoded.exp ? decoded.exp : null;
@@ -135,7 +135,7 @@ router.post("/logout", auth(), (req, res) => {
 			.catch((e) => console.warn("revoke import err", e));
 
 		// Nettoyer les cookies côté serveur
-		res.clearCookie('token');
+		res.clearCookie('linkup_token');
 		
 		return res.json({ ok: true });
 	} catch (err) {

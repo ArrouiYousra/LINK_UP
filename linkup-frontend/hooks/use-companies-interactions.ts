@@ -1,31 +1,8 @@
 import { useState, useCallback } from 'react';
 import { useToast } from './use-toast';
-
-// Interface frontend pour les entreprises (format transformé)
-interface Company {
-  id: number;
-  name: string;
-  industry: string;
-  location: string;
-  size: string;
-  description: string;
-  rating: number;
-  jobsAvailable: number;
-  founded: string;
-  website: string;
-  logo: string;
-  benefits: string[];
-  lastActive: string;
-}
-
-interface ContactForm {
-  name: string;
-  email: string;
-  message: string;
-}
+import { Company, ContactForm } from '@/types/company';
 
 export interface CompaniesInteractionsState {
-  followedCompanies: Set<number>;
   selectedCompany: Company | null;
   showCompanyModal: boolean;
   showContactModal: boolean;
@@ -34,9 +11,6 @@ export interface CompaniesInteractionsState {
 }
 
 export interface CompaniesInteractionsActions {
-  toggleFollow: (companyId: number) => void;
-  selectCompany: (company: Company | null) => void;
-  showCompanyDetails: (company: Company) => void;
   showContactForm: (company: Company) => void;
   closeModal: () => void;
   updateContactForm: (field: keyof ContactForm, value: string) => void;
@@ -49,7 +23,6 @@ export function useCompaniesInteractions() {
   const { toast } = useToast();
   
   // États des interactions
-  const [followedCompanies, setFollowedCompanies] = useState<Set<number>>(new Set());
   const [selectedCompany, setSelectedCompany] = useState<Company | null>(null);
   const [showCompanyModal, setShowCompanyModal] = useState(false);
   const [showContactModal, setShowContactModal] = useState(false);
@@ -61,44 +34,7 @@ export function useCompaniesInteractions() {
   const [isSubmittingContact, setIsSubmittingContact] = useState(false);
 
   // Actions des interactions
-  const toggleFollow = useCallback((companyId: number) => {
-    try {
-      setFollowedCompanies(prev => {
-        const newSet = new Set(prev);
-        if (newSet.has(companyId)) {
-          newSet.delete(companyId);
-          toast({
-            title: "Entreprise non suivie",
-            description: "Vous ne suivez plus cette entreprise",
-            variant: "default",
-          });
-        } else {
-          newSet.add(companyId);
-          toast({
-            title: "Entreprise suivie",
-            description: "Vous suivez maintenant cette entreprise",
-            variant: "default",
-          });
-        }
-        return newSet;
-      });
-    } catch (error) {
-      toast({
-        title: "Erreur",
-        description: "Impossible de modifier le suivi de cette entreprise",
-        variant: "destructive",
-      });
-    }
-  }, [toast]);
 
-  const selectCompany = useCallback((company: Company | null) => {
-    setSelectedCompany(company);
-  }, []);
-
-  const showCompanyDetails = useCallback((company: Company) => {
-    setSelectedCompany(company);
-    setShowCompanyModal(true);
-  }, []);
 
   const showContactForm = useCallback((company: Company) => {
     setSelectedCompany(company);
@@ -208,12 +144,21 @@ export function useCompaniesInteractions() {
   }, [toast]);
 
   const viewOffers = useCallback((company: Company) => {
-    window.location.href = `/jobs?company=${company.id}`;
+    // Redirection vers la page jobs avec filtrage par entreprise
+    // On passe l'ID pour le filtrage backend et le nom pour la recherche frontend
+    const companyName = encodeURIComponent(company.name);
+    // CORRECTION: Utiliser id_company qui correspond à la base de données
+    const companyId = company.id_company || company.id;
+    console.log('🔍 Debug viewOffers:', { 
+      companyName: company.name, 
+      companyId, 
+      companyIdType: typeof companyId 
+    });
+    window.location.href = `/jobs?company=${companyId}&search=${companyName}`;
   }, []);
 
   // État complet
   const state: CompaniesInteractionsState = {
-    followedCompanies,
     selectedCompany,
     showCompanyModal,
     showContactModal,
@@ -223,9 +168,6 @@ export function useCompaniesInteractions() {
 
   // Actions
   const actions: CompaniesInteractionsActions = {
-    toggleFollow,
-    selectCompany,
-    showCompanyDetails,
     showContactForm,
     closeModal,
     updateContactForm,

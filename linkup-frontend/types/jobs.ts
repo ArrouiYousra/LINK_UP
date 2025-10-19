@@ -36,6 +36,7 @@ export interface Job {
   published_at?: string;
   views?: number;
   skills?: string[];
+  timeAgo?: string;
 }
 
 export interface Company {
@@ -57,7 +58,6 @@ export interface Company {
 export interface CompanyStats {
   name: string;
   jobs: number;
-  rating: number;
 }
 
 // ========================================
@@ -71,47 +71,23 @@ export interface JobsFilters {
   company: string | null;
 }
 
-export interface JobsFiltersState {
-  searchTerm: string;
-  selectedLocation: string;
-  selectedType: string;
-  companyFilter: string | null;
-  locationSearch: string;
-  showLocationDropdown: boolean;
-  showAdvancedFilters: boolean;
-}
-
-export interface JobsFiltersActions {
-  setSearchTerm: (term: string) => void;
-  setSelectedLocation: (location: string) => void;
-  setSelectedType: (type: string) => void;
-  setCompanyFilter: (company: string | null) => void;
-  setLocationSearch: (search: string) => void;
-  setShowLocationDropdown: (show: boolean) => void;
-  setShowAdvancedFilters: (show: boolean) => void;
-  clearAllFilters: () => void;
-  handleLocationSelect: (location: string) => void;
-  handleLocationSearch: (value: string) => void;
-}
 
 // ========================================
 // TYPES POUR LES INTERACTIONS
 // ========================================
 
 export interface JobInteractionsState {
-  favoriteJobs: Set<number>;
   savedJobs: Set<number>;
-  followedCompanies: Set<number>;
+  appliedJobs: Set<number>;
+  savedJobsLoading: boolean;
 }
 
 export interface JobInteractionsActions {
-  toggleFavorite: (jobId: number) => void;
   toggleBookmark: (jobId: number) => void;
-  toggleFollowCompany: (companyId: number) => void;
+  applyToJob: (jobId: number) => void;
   shareJob: (job: Job) => Promise<void>;
-  isFavorite: (jobId: number) => boolean;
   isSaved: (jobId: number) => boolean;
-  isFollowingCompany: (companyId: number) => boolean;
+  isApplied: (jobId: number) => boolean;
 }
 
 // ========================================
@@ -123,6 +99,7 @@ export interface JobsDataState {
   loading: boolean;
   error: string | null;
   topCompanies: CompanyStats[];
+  pagination?: PaginationState;
 }
 
 export interface JobsDataActions {
@@ -261,14 +238,6 @@ export interface JobMetadata {
   matchScore?: number;
 }
 
-export interface CompanyMetadata {
-  totalJobs: number;
-  activeJobs: number;
-  averageRating: number;
-  employeeCount: number;
-  foundedYear: number;
-  isVerified: boolean;
-}
 
 // ========================================
 // TYPES POUR LES RÉSULTATS DE RECHERCHE

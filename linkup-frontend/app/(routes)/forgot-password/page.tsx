@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Typography } from "@/components/ui/typography";
 import { useToast } from "@/hooks/use-toast";
 import { Toaster } from "@/components/ui/toaster";
+import { apiClient } from "@/lib/api-client";
 import { 
   Mail, 
   ArrowLeft, 
@@ -31,23 +32,32 @@ export default function ForgotPasswordPage() {
     setIsLoading(true);
 
     try {
-      // TODO: Implémenter l'appel API pour la réinitialisation de mot de passe
-      // const response = await apiClient.forgotPassword(email);
+      // Validation de l'email
+      if (!email || !email.includes('@')) {
+        setError("Veuillez entrer une adresse email valide.");
+        return;
+      }
+
+      // Appel API réel pour la réinitialisation de mot de passe
+      const response = await apiClient.forgotPassword(email);
       
-      // Simulation pour l'instant
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      setIsEmailSent(true);
-      toast({
-        title: "Email envoyé !",
-        description: "Vérifiez votre boîte de réception pour les instructions de réinitialisation.",
-        variant: "default",
-      });
+      if (response.success) {
+        setIsEmailSent(true);
+        toast({
+          title: "Email envoyé !",
+          description: "Vérifiez votre boîte de réception pour les instructions de réinitialisation.",
+          variant: "default",
+        });
+      } else {
+        throw new Error(response.error || "Erreur lors de l'envoi de l'email");
+      }
     } catch (error) {
-      setError("Une erreur est survenue. Veuillez réessayer.");
+      console.error("Erreur mot de passe oublié:", error);
+      const errorMessage = error instanceof Error ? error.message : "Une erreur est survenue. Veuillez réessayer.";
+      setError(errorMessage);
       toast({
         title: "Erreur",
-        description: "Impossible d'envoyer l'email de réinitialisation.",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
@@ -60,16 +70,27 @@ export default function ForgotPasswordPage() {
     setIsLoading(true);
 
     try {
-      // TODO: Implémenter le renvoi d'email
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      // Appel API réel pour le renvoi d'email
+      const response = await apiClient.forgotPassword(email);
       
-      toast({
-        title: "Email renvoyé !",
-        description: "Un nouvel email de réinitialisation a été envoyé.",
-        variant: "default",
-      });
+      if (response.success) {
+        toast({
+          title: "Email renvoyé !",
+          description: "Un nouvel email de réinitialisation a été envoyé.",
+          variant: "default",
+        });
+      } else {
+        throw new Error(response.error || "Erreur lors du renvoi de l'email");
+      }
     } catch (error) {
-      setError("Impossible de renvoyer l'email.");
+      console.error("Erreur renvoi email:", error);
+      const errorMessage = error instanceof Error ? error.message : "Impossible de renvoyer l'email. Veuillez réessayer.";
+      setError(errorMessage);
+      toast({
+        title: "Erreur",
+        description: errorMessage,
+        variant: "destructive",
+      });
     } finally {
       setIsLoading(false);
     }

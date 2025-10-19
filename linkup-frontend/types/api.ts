@@ -245,10 +245,16 @@ export interface UserStats {
 }
 
 export interface CompanyStats {
-  jobs_count: number;
-  applications_count: number;
-  views_count: number;
-  active_jobs: number;
+  totalJobs: number;
+  activeJobs: number;
+  totalApplications: number;
+  newApplications: number;
+  interviewsScheduled: number;
+  hiredCandidates: number;
+  recentApplications: any[];
+  activeJobsList: any[];
+  generatedAt: string;
+  companyId: number;
 }
 
 export interface AdminStats {

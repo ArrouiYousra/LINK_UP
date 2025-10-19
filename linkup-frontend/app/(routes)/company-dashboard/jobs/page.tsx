@@ -8,7 +8,7 @@
 
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { Container } from "@/components/layout/container";
@@ -20,6 +20,10 @@ import { Badge } from "@/components/ui/badge";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { useToast } from "@/hooks/use-toast";
 import { Toaster } from "@/components/ui/toaster";
+import { useCompanyAllJobsManagement } from "@/hooks/use-api";
+import { BackendStatus } from "@/components/ui/backend-status";
+import CompanyHeader from "@/components/layout/company-header";
+import { useAuth } from "@/contexts/AuthContext";
 import { 
   ArrowLeft, 
   Plus, 
@@ -35,69 +39,28 @@ import {
   Briefcase,
   MoreHorizontal,
   TrendingUp,
-  TrendingDown
+  TrendingDown,
+  ChevronLeft,
+  ChevronRight
 } from "lucide-react";
 
 export default function CompanyJobsPage() {
   const { toast } = useToast();
+  const { user, isAuthenticated, authLoading } = useAuth();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 5;
 
-  // Données simulées des offres d'emploi
-  const jobs = [
-    {
-      id: "job-1",
-      title: "Développeur React Senior",
-      department: "Engineering",
-      location: "Paris",
-      type: "CDI",
-      salary: "60-80k€",
-      applications: 24,
-      views: 156,
-      postedDate: "10-01-2024",
-      status: "active",
-      urgent: false
-    },
-    {
-      id: "job-2",
-      title: "Product Manager Senior", 
-      department: "Product",
-      location: "Lyon",
-      type: "CDI",
-      salary: "70-90k€",
-      applications: 18,
-      views: 98,
-      postedDate: "08-01-2024",
-      status: "active",
-      urgent: true
-    },
-    {
-      id: "job-3",
-      title: "UX/UI Designer",
-      department: "Design",
-      location: "Marseille", 
-      type: "CDI",
-      salary: "45-65k€",
-      applications: 32,
-      views: 203,
-      postedDate: "05-01-2024",
-      status: "paused",
-      urgent: false
-    },
-    {
-      id: "job-4",
-      title: "Data Scientist",
-      department: "Engineering",
-      location: "Remote",
-      type: "CDI",
-      salary: "55-75k€",
-      applications: 15,
-      views: 89,
-      postedDate: "03-01-2024",
-      status: "closed",
-      urgent: false
-    }
-  ];
+  // Récupérer les offres d'emploi depuis l'API
+  const { 
+    data: apiJobs, 
+    loading: jobsLoading, 
+    error: jobsError 
+  } = useCompanyAllJobsManagement();
+
+  // Utiliser les données API ou un tableau vide par défaut
+  const jobs = Array.isArray(apiJobs?.data) ? apiJobs.data : [];
 
   const statusOptions = [
     { id: "all", label: "Tous les statuts", color: "bg-gray-100 text-gray-800" },
@@ -132,18 +95,66 @@ export default function CompanyJobsPage() {
     return matchesSearch && matchesStatus;
   });
 
-  const handleJobAction = (jobId: string, action: string) => {
-    toast({
-      title: "Action effectuée",
-      description: `${action} pour l'offre ${jobId}`,
-      duration: 2000,
-    });
+  // Logique de pagination
+  const totalPages = Math.ceil(filteredJobs.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedJobs = filteredJobs.slice(startIndex, endIndex);
+
+  // Reset page quand les filtres changent
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, selectedStatus]);
+
+  const handleViewJob = (jobId: string) => {
+    // Rediriger vers la page de détail de l'offre pour les entreprises
+    window.open(`/company-dashboard/jobs/${jobId}`, '_blank');
+  };
+
+  const handleDeleteJob = async (jobId: string, jobTitle: string) => {
+    if (!confirm(`Êtes-vous sûr de vouloir supprimer l'offre "${jobTitle}" ? Cette action est irréversible.`)) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`http://localhost:3000/jobs/${jobId}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${document.cookie.match(/linkup_token=([^;]+)/)?.[1]}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (response.ok) {
+        toast({
+          title: "Offre supprimée",
+          description: `L'offre "${jobTitle}" a été supprimée avec succès.`,
+          duration: 3000,
+        });
+        // Recharger la page pour mettre à jour la liste
+        window.location.reload();
+      } else {
+        throw new Error('Erreur lors de la suppression');
+      }
+    } catch (error) {
+      toast({
+        title: "Erreur",
+        description: "Impossible de supprimer l'offre. Veuillez réessayer.",
+        variant: "destructive",
+        duration: 3000,
+      });
+    }
   };
 
   return (
     <ProtectedRoute>
       <div className="min-h-screen bg-gradient-to-br from-muted/30 via-background to-primary/5">
-        <Container>
+        <CompanyHeader />
+        
+        {/* Contenu principal avec padding pour le header fixe */}
+        <div className="pt-20 pb-16">
+          <Container>
+            <BackendStatus />
           {/* Header */}
           <div className="py-8">
             <div className="flex items-center gap-4 mb-6">
@@ -165,7 +176,7 @@ export default function CompanyJobsPage() {
           </div>
 
           {/* Stats Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -214,34 +225,11 @@ export default function CompanyJobsPage() {
               </Card>
             </motion.div>
 
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-            >
-              <Card className="backdrop-blur-sm border-0 shadow-lg">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <Typography variant="muted" className="text-sm font-medium">
-                        Total vues
-                      </Typography>
-                      <Typography variant="h2" className="text-3xl font-bold text-foreground">
-                        {jobs.reduce((sum, job) => sum + job.views, 0)}
-                      </Typography>
-                    </div>
-                    <div className="h-12 w-12 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl flex items-center justify-center">
-                      <Eye className="h-6 w-6 text-white" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </motion.div>
 
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.3 }}
+              transition={{ duration: 0.5, delay: 0.2 }}
             >
               <Card className="backdrop-blur-sm border-0 shadow-lg">
                 <CardContent className="p-6">
@@ -307,7 +295,63 @@ export default function CompanyJobsPage() {
 
           {/* Jobs List */}
           <div className="space-y-4">
-            {filteredJobs.map((job, index) => (
+            {/* Loading State */}
+            {jobsLoading && (
+              <div className="text-center py-12">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+                <Typography variant="muted">Chargement des offres...</Typography>
+              </div>
+            )}
+
+            {/* Error State */}
+            {jobsError && (
+              <div className="text-center py-12">
+                <div className="h-16 w-16 bg-red-100 dark:bg-red-900/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <TrendingDown className="h-8 w-8 text-red-600 dark:text-red-400" />
+                </div>
+                <Typography variant="h4" className="font-semibold text-foreground mb-2">
+                  Erreur de chargement
+                </Typography>
+                <Typography variant="muted" className="text-sm max-w-sm mx-auto">
+                  Impossible de charger les offres d'emploi. Vérifiez votre connexion et réessayez.
+                </Typography>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="mt-4"
+                  onClick={() => window.location.reload()}
+                >
+                  Réessayer
+                </Button>
+              </div>
+            )}
+
+            {/* Empty State */}
+            {!jobsLoading && !jobsError && filteredJobs.length === 0 && (
+              <div className="text-center py-12">
+                <div className="h-16 w-16 bg-muted/50 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Briefcase className="h-8 w-8 text-muted-foreground" />
+                </div>
+                <Typography variant="h4" className="font-semibold text-foreground mb-2">
+                  {searchTerm || selectedStatus !== "all" ? "Aucune offre trouvée" : "Aucune offre d'emploi"}
+                </Typography>
+                <Typography variant="muted" className="text-sm max-w-sm mx-auto mb-4">
+                  {searchTerm || selectedStatus !== "all" 
+                    ? "Aucune offre ne correspond à vos critères de recherche."
+                    : "Créez votre première offre d'emploi pour commencer à recevoir des candidatures."
+                  }
+                </Typography>
+                <Link href="/company-dashboard/create-job">
+                  <Button className="bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700 text-white">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Créer une offre
+                  </Button>
+                </Link>
+              </div>
+            )}
+
+            {/* Jobs List */}
+            {!jobsLoading && !jobsError && filteredJobs.length > 0 && paginatedJobs.map((job, index) => (
               <motion.div
                 key={job.id}
                 initial={{ opacity: 0, y: 20 }}
@@ -356,22 +400,26 @@ export default function CompanyJobsPage() {
                             <Users className="h-4 w-4 text-cyan-500" />
                             {job.applications} candidatures
                           </div>
-                          <div className="flex items-center gap-1">
-                            <Eye className="h-4 w-4 text-blue-500" />
-                            {job.views} vues
-                          </div>
                         </div>
                       </div>
                       
                       <div className="flex gap-2 ml-4">
-                        <Button variant="outline" size="sm">
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => handleViewJob(job.id)}
+                          title="Voir l'offre"
+                        >
                           <Eye className="h-4 w-4" />
                         </Button>
-                        <Button variant="outline" size="sm">
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button variant="outline" size="sm">
-                          <MoreHorizontal className="h-4 w-4" />
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => handleDeleteJob(job.id, job.title)}
+                          title="Supprimer l'offre"
+                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                        >
+                          <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
                     </div>
@@ -379,42 +427,54 @@ export default function CompanyJobsPage() {
                 </Card>
               </motion.div>
             ))}
+
+            {/* Pagination */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between mt-8">
+                <div className="text-sm text-muted-foreground">
+                  Affichage de {startIndex + 1} à {Math.min(endIndex, filteredJobs.length)} sur {filteredJobs.length} offres
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCurrentPage(currentPage - 1)}
+                    disabled={currentPage === 1}
+                  >
+                    <ChevronLeft className="h-4 w-4 mr-1" />
+                    Précédent
+                  </Button>
+                  
+                  <div className="flex items-center gap-1">
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                      <Button
+                        key={page}
+                        variant={currentPage === page ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => setCurrentPage(page)}
+                        className="w-8 h-8 p-0"
+                      >
+                        {page}
+                      </Button>
+                    ))}
+                  </div>
+                  
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCurrentPage(currentPage + 1)}
+                    disabled={currentPage === totalPages}
+                  >
+                    Suivant
+                    <ChevronRight className="h-4 w-4 ml-1" />
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* Empty State */}
-          {filteredJobs.length === 0 && (
-            <Card className="backdrop-blur-sm border-0 shadow-lg">
-              <CardContent className="p-12 text-center">
-                <div className="h-16 w-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Briefcase className="h-8 w-8 text-muted-foreground" />
-                </div>
-                <Typography variant="h3" className="text-foreground mb-2">
-                  Aucune offre trouvée
-                </Typography>
-                <Typography variant="muted" className="mb-6">
-                  Aucune offre ne correspond à vos critères de recherche
-                </Typography>
-                <div className="flex gap-4 justify-center">
-                  <Button 
-                    variant="outline"
-                    onClick={() => {
-                      setSearchTerm("");
-                      setSelectedStatus("all");
-                    }}
-                  >
-                    Effacer les filtres
-                  </Button>
-                  <Link href="/company-dashboard/create-job">
-                    <Button className="bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700 text-white">
-                      <Plus className="h-4 w-4 mr-2" />
-                      Créer une offre
-                    </Button>
-                  </Link>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-        </Container>
+          </Container>
+        </div>
         <Toaster />
       </div>
     </ProtectedRoute>

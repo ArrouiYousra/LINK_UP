@@ -16,23 +16,25 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Typography } from "@/components/ui/typography";
 import { useToast } from "@/hooks/use-toast";
 import { useJobsInteractions } from "@/hooks/use-jobs-interactions";
-import { useJob } from "@/hooks/use-api";
+import { useJob, useApplyToJob } from "@/hooks/use-api";
 import { Job } from "@/types/jobs";
 import { 
   ArrowLeft,
   MapPin, 
   Clock, 
   Building, 
-  Heart,
   Share2,
   Bookmark,
-  Star,
   Users,
   DollarSign,
   ExternalLink,
   X,
   RefreshCw,
-  Search
+  Search,
+  Briefcase,
+  GraduationCap,
+  Calendar,
+  Check
 } from "lucide-react";
 
 export default function JobDetailPage() {
@@ -43,13 +45,16 @@ export default function JobDetailPage() {
   
   // Utiliser le hook centralisé pour les interactions
   const { state: interactionsState, actions: interactionsActions } = useJobsInteractions();
+  
+  // Hook pour postuler à une offre
+  const { mutate: applyToJobMutation, isLoading: isApplying } = useApplyToJob();
 
   // Récupérer le job depuis l'API
   const jobId = parseInt(params.id as string);
   const { data: jobResponse, loading, error } = useJob(isNaN(jobId) ? null : jobId);
   
   // Transformer les données API vers le format frontend
-  const job: Job | null = jobResponse?.success && jobResponse.data ? {
+  const job: Job | null = jobResponse?.data ? {
     id: jobResponse.data.id_job_offer || jobResponse.data.id,
     title: jobResponse.data.title || "Titre non disponible",
     company: jobResponse.data.company || "Entreprise non disponible",
@@ -57,14 +62,15 @@ export default function JobDetailPage() {
     location: jobResponse.data.location || "Localisation non disponible",
     type: jobResponse.data.contract_type || "Type non spécifié",
     remote: jobResponse.data.remote === "true" || jobResponse.data.remote === true,
-    salary: jobResponse.data.salary_min && jobResponse.data.salary_max ? {
-      min: jobResponse.data.salary_min,
-      max: jobResponse.data.salary_max,
+    salary: (jobResponse.data.salary_min || jobResponse.data.salary_max) ? {
+      min: jobResponse.data.salary_min || 0,
+      max: jobResponse.data.salary_max || 0,
       currency: "EUR"
-    } : undefined,
+    } : null,
     postedAt: jobResponse.data.published_at ? 
       new Date(jobResponse.data.published_at).toLocaleDateString('fr-FR') : 
       "Date non disponible",
+    timeAgo: jobResponse.data.timeAgo || "Temps non disponible",
     description: jobResponse.data.description || "Description non disponible",
     requirements: jobResponse.data.requirements ? 
       (Array.isArray(jobResponse.data.requirements) ? jobResponse.data.requirements : 
@@ -97,10 +103,7 @@ export default function JobDetailPage() {
   // L'API est maintenant gérée par le hook useJob
 
   // Utiliser les actions centralisées du hook useJobsInteractions
-  const handleToggleFavorite = () => {
-    const jobId = parseInt(params.id as string);
-    interactionsActions.toggleFavorite(jobId);
-  };
+  // Note: toggleFavorite supprimé car le système de favoris a été retiré
 
   const handleToggleBookmark = () => {
     const jobId = parseInt(params.id as string);
@@ -117,12 +120,27 @@ export default function JobDetailPage() {
   };
 
   const submitApplication = () => {
-    toast({
-      title: "Candidature envoyée",
-      description: "Votre candidature a été envoyée avec succès",
-      variant: "default"
+    if (!job) return;
+    
+    applyToJobMutation(job.id, {
+      onSuccess: () => {
+        toast({
+          title: "Candidature envoyée",
+          description: "Votre candidature a été envoyée avec succès",
+          variant: "default"
+        });
+        setShowApplicationModal(false);
+        // Mettre à jour l'état local
+        interactionsActions.applyToJob(job.id);
+      },
+      onError: (error) => {
+        toast({
+          title: "Erreur",
+          description: error.message || "Impossible d'envoyer la candidature",
+          variant: "destructive"
+        });
+      }
     });
-    setShowApplicationModal(false);
   };
 
   if (!job) {
@@ -271,11 +289,16 @@ export default function JobDetailPage() {
                               <span>Remote</span>
                             </div>
                           )}
-                          {job.salary && (
+                          {job.salary && job.salary.min && job.salary.max && (
                             <div className="flex items-center space-x-1">
                               <DollarSign className="h-4 w-4" />
                               <span>
-                                {job.salary.min.toLocaleString()} - {job.salary.max.toLocaleString()} {job.salary.currency}
+                                {job.salary.min > 0 && job.salary.max > 0 
+                                  ? `${job.salary.min.toLocaleString()} - ${job.salary.max.toLocaleString()} ${job.salary.currency}`
+                                  : job.salary.min > 0 
+                                    ? `À partir de ${job.salary.min.toLocaleString()} ${job.salary.currency}`
+                                    : `Jusqu'à ${job.salary.max.toLocaleString()} ${job.salary.currency}`
+                                }
                               </span>
                             </div>
                           )}
@@ -283,14 +306,6 @@ export default function JobDetailPage() {
                       </div>
                     </div>
                     <div className="flex items-center space-x-2">
-                      <Button 
-                        variant="ghost" 
-                        size="icon"
-                        onClick={handleToggleFavorite}
-                        className={interactionsActions.isFavorite(job.id) ? "text-red-500 hover:text-red-600" : "hover:text-red-500"}
-                      >
-                        <Heart className={`h-5 w-5 ${interactionsActions.isFavorite(job.id) ? "fill-current" : ""}`} />
-                      </Button>
                       <Button 
                         variant="ghost" 
                         size="icon"
@@ -319,11 +334,13 @@ export default function JobDetailPage() {
                 </CardHeader>
                 <CardContent>
                   <div className="prose prose-sm max-w-none">
-                    {job.fullDescription.split('\n').map((paragraph: string, index: number) => (
+                    {job.description ? job.description.split('\n').map((paragraph: string, index: number) => (
                       <p key={index} className="mb-4">
                         {paragraph}
                       </p>
-                    ))}
+                    )) : (
+                      <p className="text-muted-foreground">Description non disponible</p>
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -398,15 +415,15 @@ export default function JobDetailPage() {
                         {job.company}
                       </Typography>
                       <div className="flex items-center space-x-1">
-                        <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-                        <span className="text-xs">{job.companyRating}</span>
+                        <Building className="h-3 w-3 text-muted-foreground" />
+                        <span className="text-xs text-muted-foreground">Entreprise</span>
                       </div>
                     </div>
                   </div>
                   <div className="space-y-2 text-sm">
                     <div className="flex items-center space-x-2">
                       <Users className="h-4 w-4 text-muted-foreground" />
-                      <span>{job.companySize}</span>
+                      <span>Taille non spécifiée</span>
                     </div>
                     <div className="flex items-center space-x-2">
                       <MapPin className="h-4 w-4 text-muted-foreground" />
@@ -487,8 +504,8 @@ export default function JobDetailPage() {
                 <Button variant="outline" onClick={() => setShowApplicationModal(false)}>
                   Annuler
                 </Button>
-                <Button onClick={submitApplication}>
-                  Envoyer ma candidature
+                <Button onClick={submitApplication} disabled={isApplying}>
+                  {isApplying ? "Envoi en cours..." : "Envoyer ma candidature"}
                 </Button>
               </div>
             </div>

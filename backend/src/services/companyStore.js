@@ -165,10 +165,12 @@ async function updateCompany(id_company, changes = {}) {
 		const updateData = {};
 
 		for (const [key, value] of Object.entries(changes)) {
-			if (["name", "description", "website", "password"].includes(key)) {
+			if (["name", "description", "website", "password", "industry", "employees_number", "recruiter_firstname", "recruiter_lastname", "recruiter_phone", "recruiter_mail", "city", "zip_code", "country", "logo"].includes(key)) {
 				if (key === "password") {
 					const hash = await bcrypt.hash(String(value), 10);
 					updateData[key] = hash;
+				} else if (key === "recruiter_mail") {
+					updateData[key] = value !== null ? String(value).trim().toLowerCase() : null;
 				} else {
 					updateData[key] = value !== null ? String(value).trim() : null;
 				}
@@ -211,44 +213,56 @@ async function removeCompany(id_company) {
 }
 
 /**
- * Récupère toutes les entreprises avec pagination et recherche
+ * Récupère toutes les entreprises avec pagination, recherche et filtres
+ * 
+ * AMÉLIORATION : Ajout du support des filtres industry et city
+ * - Filtre par secteur d'activité (industry)
+ * - Filtre par ville (city)
+ * - Recherche textuelle sur nom et description
+ * - Pagination avec offset/limit
+ * 
+ * @param {Object} options - Options de filtrage et pagination
+ * @param {number} options.page - Numéro de page (défaut: 1)
+ * @param {number} options.limit - Nombre d'éléments par page (défaut: 20)
+ * @param {string} options.search - Recherche textuelle sur nom/description
+ * @param {string} options.industry - Filtre par secteur d'activité
+ * @param {string} options.city - Filtre par ville
+ * @returns {Object} - { items: Array, page: number, limit: number, total: number }
  */
-// Cette fonction récupère toutes les entreprises avec la possibilité de paginer et de faire une recherche,
-// Voici ce qu'elle fait ligne par ligne :
-
 async function getAllCompanies({ page = 1, limit = 20, search = null, industry = null, city = null } = {}) {
 	try {
+		// Validation et conversion des paramètres
 		page = Number(page) || 1;
 		limit = Number(limit) || 20;
 		const offset = (page - 1) * limit;
 
-		// Requête enrichie avec calcul du nombre d'offres actives, récupération des avantages et dernière activité
-		let query = supabase
-			.from("company")
-			.select(`
-				*,
-				job_offer!inner(
-					id_job_offer,
-					published_at,
-					benefits
-				)
-			`, { count: "exact" });
+		// Initialisation de la requête Supabase avec comptage et jointure pour les offres d'emploi
+		// On joint la table job_offer pour compter le nombre d'offres actives par entreprise
+		let query = supabase.from("company").select(`
+			*,
+			job_offers:job_offer(count)
+		`, { count: "exact" });
 
-		// Filtres de recherche
+		// 🔍 FILTRE DE RECHERCHE TEXTUELLE
+		// Recherche insensible à la casse sur le nom et la description
 		if (search) {
 			query = query.or(`name.ilike.%${search}%,description.ilike.%${search}%`);
 		}
 
+		// 🏭 FILTRE PAR SECTEUR D'ACTIVITÉ
+		// Recherche insensible à la casse sur le champ industry
 		if (industry) {
-			query = query.eq("industry", industry);
+			query = query.ilike("industry", `%${industry}%`);
 		}
 
+		// 🏙️ FILTRE PAR VILLE
+		// Recherche insensible à la casse sur le champ city
 		if (city) {
-			query = query.eq("city", city);
+			query = query.ilike("city", `%${city}%`);
 		}
 
-		query = query.order("created_at", { ascending: false }).range(offset, offset + limit - 1);
-
+		// 📊 EXÉCUTION DE LA REQUÊTE (sans tri final pour l'instant)
+		// On récupère toutes les données d'abord pour pouvoir trier par nombre d'offres
 		const { data, error, count } = await query;
 
 		if (error) {
@@ -256,52 +270,27 @@ async function getAllCompanies({ page = 1, limit = 20, search = null, industry =
 			throw error;
 		}
 
-		// Enrichir les données avec les calculs nécessaires
-		const enrichedData = (data || []).map(company => {
-			// Compter les offres actives (avec published_at non null)
-			const activeJobs = company.job_offer?.filter(job => job.published_at)?.length || 0;
-			
-			// Extraire l'année de création
-			const foundedYear = company.created_at ? new Date(company.created_at).getFullYear() : null;
-			
-			// Créer la localisation
-			const location = [company.city, company.country].filter(Boolean).join(", ") || "Non spécifié";
+		// Transformation des données pour inclure le nombre d'offres d'emploi
+		const enrichedData = (data || []).map(company => ({
+			...company,
+			jobsAvailable: company.job_offers?.[0]?.count || 0 // Nombre d'offres d'emploi actives
+		}));
 
-			// Agréger les avantages depuis toutes les offres d'emploi
-			const allBenefits = new Set();
-			
-			// Ajouter les avantages de l'entreprise (si existants)
-			if (company.benefits && Array.isArray(company.benefits)) {
-				company.benefits.forEach(benefit => allBenefits.add(benefit));
-			}
-			
-			// Ajouter les avantages des offres d'emploi actives
-			if (company.job_offer && Array.isArray(company.job_offer)) {
-				const activeJobs = company.job_offer.filter(job => job.published_at);
-				
-				// Ajouter les avantages des offres d'emploi actives
-				activeJobs
-					.filter(job => job.benefits) // Seulement les offres avec avantages
-					.forEach(job => {
-						if (Array.isArray(job.benefits)) {
-							job.benefits.forEach(benefit => allBenefits.add(benefit));
-						}
-					});
-			}
+		// 🎯 TRI PAR NOMBRE D'OFFRES (du plus grand au plus petit)
+		enrichedData.sort((a, b) => b.jobsAvailable - a.jobsAvailable);
 
-			return {
-				...company,
-				// Données calculées pour le frontend
-				jobsAvailable: activeJobs,
-				founded: foundedYear?.toString() || "Non spécifié",
-				location: location,
-				benefits: Array.from(allBenefits), // Convertir Set en Array
-				// Nettoyer les données
-				job_offer: undefined // Retirer les données brutes
-			};
-		});
+		// 📊 PAGINATION APRÈS TRI
+		const startIndex = offset;
+		const endIndex = startIndex + limit;
+		const paginatedData = enrichedData.slice(startIndex, endIndex);
 
-		return { items: enrichedData, page, limit, total: count || 0 };
+		// Retour des résultats avec métadonnées de pagination
+		return { 
+			items: paginatedData, 
+			page, 
+			limit, 
+			total: count || 0 
+		};
 	} catch (err) {
 		console.error("getAllCompanies error:", err);
 		throw err;

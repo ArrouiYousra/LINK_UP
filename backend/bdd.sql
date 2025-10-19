@@ -28,23 +28,6 @@ CREATE TABLE user_ (
 
 -- TABLE ENTREPRISE
 CREATE TABLE company (
-<<<<<<< HEAD
-   id_company SERIAL PRIMARY KEY,
-   name VARCHAR(50) NOT NULL,
-   description VARCHAR(255) NOT NULL,
-   website VARCHAR(255),
-   created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-   password VARCHAR(255),
-   industry VARCHAR(100),
-   employees_number VARCHAR(50),
-   recruiter_firstname VARCHAR(50),
-   recruiter_phone VARCHAR(50),
-   recruiter_mail VARCHAR(50),
-   recruiter_lastname VARCHAR(50),
-   city VARCHAR(50),
-   zip_code VARCHAR(50),
-   country VARCHAR(50)
-=======
     id_company SERIAL PRIMARY KEY,
     name VARCHAR(50) NOT NULL,
     description VARCHAR(255) NOT NULL,
@@ -60,23 +43,15 @@ CREATE TABLE company (
     city VARCHAR(50),
     zip_code VARCHAR(50),
     country VARCHAR(50),
-<<<<<<< HEAD
     -- NOUVELLES COLONNES AJOUTÉES
     logo VARCHAR(255),                   -- Logo entreprise
     recruiter_name VARCHAR(100),         -- Nom du recruteur principal
     recruiter_email VARCHAR(100),        -- Email du recruteur principal
-    rating DECIMAL(2,1) DEFAULT 4.0 CHECK (rating >= 0 AND rating <= 5), -- Note de l'entreprise (0.0 à 5.0)
     benefits TEXT[]                      -- Liste des avantages proposés par l'entreprise
-=======
-    -- NOUVELLE COLONNE AJOUTÉE
-    logo VARCHAR(255)                    -- Logo entreprise
->>>>>>> main
->>>>>>> main
 );
 
 -- TABLE OFFRES D'EMPLOI
 CREATE TABLE job_offer (
-<<<<<<< HEAD
     id_job_offer SERIAL PRIMARY KEY,
     title VARCHAR(100) NOT NULL,
     description TEXT NOT NULL,
@@ -98,24 +73,6 @@ CREATE TABLE job_offer (
     benefits TEXT[],
     requirements TEXT[],
     education VARCHAR(255)
-=======
-   id_job_offer SERIAL PRIMARY KEY,
-   title VARCHAR(100) NOT NULL,
-   description TEXT NOT NULL,
-   location VARCHAR(50) NOT NULL,
-   contract_type VARCHAR(50) NOT NULL,
-   published_at TIMESTAMP NOT NULL DEFAULT NOW(),
-   salary_min INT,
-   salary_max INT,
-   salary INT,
-   remote VARCHAR(50),
-   experience VARCHAR(255),
-   industry VARCHAR(255),
-   contract_duration VARCHAR(50),
-   working_time VARCHAR(255),
-   formation_required VARCHAR(255),
-   id_company INT NOT NULL REFERENCES company(id_company) ON DELETE CASCADE
->>>>>>> main
 );
 
 -- TABLE MESSAGES
@@ -138,34 +95,19 @@ CREATE TABLE user_files (
 
 -- TABLE CANDIDATURES
 CREATE TABLE apply (
-<<<<<<< HEAD
-   id_user INT NOT NULL REFERENCES user_(id_user) ON DELETE CASCADE,
-   id_job_offer INT NOT NULL REFERENCES job_offer(id_job_offer) ON DELETE CASCADE,
-   application_date TIMESTAMP NOT NULL DEFAULT NOW(),
-   status VARCHAR(50) NOT NULL,
-   PRIMARY KEY (id_user, id_job_offer)
-=======
     id_user INT NOT NULL REFERENCES user_ (id_user) ON DELETE CASCADE,
     id_job_offer INT NOT NULL REFERENCES job_offer (id_job_offer) ON DELETE CASCADE,
     application_date TIMESTAMP NOT NULL DEFAULT NOW(),
     status VARCHAR(50) NOT NULL,
-    -- NOUVELLES COLONNES AJOUTÉES
+    -- NOUVELLES COLONNES AJOUTÉES POUR MY-APPLICATIONS
     notes TEXT,                           -- Notes candidature
     interview_date TIMESTAMP,             -- Date d'entretien
     is_archived BOOLEAN DEFAULT FALSE,    -- Candidature archivée
     PRIMARY KEY (id_user, id_job_offer)
->>>>>>> main
 );
 
 -- TABLE OFFRES SAUVEGARDÉES
 CREATE TABLE save (
-<<<<<<< HEAD
-   id_user INT NOT NULL REFERENCES user_(id_user) ON DELETE CASCADE,
-   id_job_offer INT NOT NULL REFERENCES job_offer(id_job_offer) ON DELETE CASCADE,
-   saved_at TIMESTAMP DEFAULT NOW(),
-   PRIMARY KEY (id_user, id_job_offer)
-);
-=======
     id_user INT NOT NULL REFERENCES user_ (id_user) ON DELETE CASCADE,
     id_job_offer INT NOT NULL REFERENCES job_offer (id_job_offer) ON DELETE CASCADE,
     saved_at TIMESTAMP DEFAULT NOW(),
@@ -207,8 +149,13 @@ ON application_documents(id_user, id_job_offer);
 -- Colonnes ajoutées à la table apply :
 -- - notes TEXT                          -- Notes candidature
 -- - interview_date TIMESTAMP            -- Date d'entretien
-<<<<<<< HEAD
--- - is_archived BOOLEAN DEFAULT FALSE   -- Candidature archivée-- Index pour optimiser les performances
+-- - is_archived BOOLEAN DEFAULT FALSE   -- Candidature archivée
+
+-- ========================================
+-- INDEX POUR OPTIMISER LES PERFORMANCES
+-- ========================================
+
+-- Index pour optimiser les performances
 CREATE INDEX IF NOT EXISTS idx_job_offer_title ON job_offer(title);
 CREATE INDEX IF NOT EXISTS idx_job_offer_location ON job_offer(location);
 CREATE INDEX IF NOT EXISTS idx_job_offer_contract_type ON job_offer(contract_type);
@@ -224,10 +171,3 @@ CREATE INDEX IF NOT EXISTS idx_job_offer_published_company ON job_offer(publishe
 CREATE INDEX IF NOT EXISTS idx_company_name ON company(name);
 CREATE INDEX IF NOT EXISTS idx_company_industry ON company(industry);
 CREATE INDEX IF NOT EXISTS idx_company_city ON company(city);
-
-
--- - is_archived BOOLEAN DEFAULT FALSE   -- Candidature archivée
-=======
--- - is_archived BOOLEAN DEFAULT FALSE   -- Candidature archivée
->>>>>>> main
->>>>>>> main

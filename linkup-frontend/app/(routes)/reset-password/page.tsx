@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Typography } from "@/components/ui/typography";
 import { useToast } from "@/hooks/use-toast";
 import { Toaster } from "@/components/ui/toaster";
+import { apiClient } from "@/lib/api-client";
 import { 
   Lock, 
   Eye, 
@@ -80,23 +81,26 @@ export default function ResetPasswordPage() {
     setIsLoading(true);
 
     try {
-      // TODO: Implémenter l'appel API pour la réinitialisation du mot de passe
-      // const response = await apiClient.resetPassword(token, password);
+      // Appel API réel pour la réinitialisation du mot de passe
+      const response = await apiClient.resetPassword(token, password);
       
-      // Simulation pour l'instant
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      setIsSuccess(true);
-      toast({
-        title: "Mot de passe réinitialisé !",
-        description: "Votre mot de passe a été mis à jour avec succès.",
-        variant: "default",
-      });
+      if (response.success) {
+        setIsSuccess(true);
+        toast({
+          title: "Mot de passe réinitialisé !",
+          description: "Votre mot de passe a été mis à jour avec succès.",
+          variant: "default",
+        });
+      } else {
+        throw new Error(response.error || "Erreur lors de la réinitialisation du mot de passe");
+      }
     } catch (error) {
-      setError("Une erreur est survenue. Veuillez réessayer ou demander un nouveau lien.");
+      console.error("Erreur réinitialisation mot de passe:", error);
+      const errorMessage = error instanceof Error ? error.message : "Une erreur est survenue. Veuillez réessayer ou demander un nouveau lien.";
+      setError(errorMessage);
       toast({
         title: "Erreur",
-        description: "Impossible de réinitialiser le mot de passe.",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {

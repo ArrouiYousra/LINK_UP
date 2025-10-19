@@ -9,10 +9,9 @@ import { Typography } from '@/components/ui/typography';
 import { Button } from '@/components/ui/button';
 import { 
   Building, 
-  Star, 
   RefreshCw
 } from 'lucide-react';
-import { CompanyStats, JobsDataState, JobsDataActions } from '@/types/jobs';
+import { CompanyStats, JobsDataState, JobsDataActions, PaginationState } from '@/types/jobs';
 
 interface JobsSidebarProps {
   data: JobsDataState;
@@ -20,7 +19,7 @@ interface JobsSidebarProps {
 }
 
 export const JobsSidebar: React.FC<JobsSidebarProps> = ({ data, actions }) => {
-  const { jobs, loading, error, topCompanies } = data;
+  const { jobs, loading, error, topCompanies, pagination } = data;
 
   const renderCompanies = () => {
     // État de chargement
@@ -85,18 +84,24 @@ export const JobsSidebar: React.FC<JobsSidebarProps> = ({ data, actions }) => {
 
     // Rendu des entreprises
     return topCompanies.map((company, index) => (
-      <div key={index} className="flex items-center justify-between">
-        <div>
-          <Typography variant="small" className="font-medium">
-            {company.name}
-          </Typography>
-          <Typography variant="muted" className="text-xs">
-            {company.jobs} {company.jobs === 1 ? 'offre' : 'offres'}
-          </Typography>
+      <div key={`company-${company.name}-${index}`} className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-primary/5 to-primary/10 border border-primary/20 hover:from-primary/10 hover:to-primary/15 transition-all duration-200">
+        <div className="flex items-center space-x-3">
+          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center">
+            <Building className="h-5 w-5 text-white" />
+          </div>
+          <div>
+            <Typography variant="small" className="font-semibold text-foreground">
+              {company.name}
+            </Typography>
+            <Typography variant="muted" className="text-xs">
+              {company.jobs} {company.jobs === 1 ? 'offre disponible' : 'offres disponibles'}
+            </Typography>
+          </div>
         </div>
-        <div className="flex items-center space-x-1">
-          <Star className="h-3 w-3 fill-primary text-primary" />
-          <span className="text-xs">{company.rating.toFixed(1)}</span>
+        <div className="flex items-center">
+          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary">
+            {company.jobs}
+          </span>
         </div>
       </div>
     ));
@@ -107,9 +112,12 @@ export const JobsSidebar: React.FC<JobsSidebarProps> = ({ data, actions }) => {
       {/* Entreprises à la une */}
       <Card className="backdrop-blur-sm border-0 shadow-lg">
         <CardHeader>
-          <CardTitle>Entreprises à la une</CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            <Building className="h-5 w-5 text-primary" />
+            Entreprises à la une
+          </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-3">
           {renderCompanies()}
         </CardContent>
       </Card>
@@ -126,26 +134,25 @@ export const JobsSidebar: React.FC<JobsSidebarProps> = ({ data, actions }) => {
                 Total des offres
               </Typography>
               <Typography variant="small" className="font-medium">
-                {jobs.length}
+                {pagination?.totalItems || jobs.length}
               </Typography>
             </div>
+            {pagination && pagination.totalPages > 1 && (
+              <div className="flex items-center justify-between">
+                <Typography variant="muted" className="text-sm">
+                  Page actuelle
+                </Typography>
+                <Typography variant="small" className="font-medium">
+                  {pagination.currentPage} / {pagination.totalPages}
+                </Typography>
+              </div>
+            )}
             <div className="flex items-center justify-between">
               <Typography variant="muted" className="text-sm">
                 Entreprises actives
               </Typography>
               <Typography variant="small" className="font-medium">
                 {topCompanies.length}
-              </Typography>
-            </div>
-            <div className="flex items-center justify-between">
-              <Typography variant="muted" className="text-sm">
-                Note moyenne
-              </Typography>
-              <Typography variant="small" className="font-medium">
-                {topCompanies.length > 0 
-                  ? (topCompanies.reduce((acc, company) => acc + company.rating, 0) / topCompanies.length).toFixed(1)
-                  : 'N/A'
-                }
               </Typography>
             </div>
           </CardContent>

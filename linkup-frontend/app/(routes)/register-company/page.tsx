@@ -22,13 +22,14 @@ import { useToast } from "@/hooks/use-toast";
 import { Toaster } from "@/components/ui/toaster";
 import { apiClient } from "@/lib/api-client";
 import { useAuth } from "@/contexts/AuthContext";
+import { GuestRoute } from "@/components/auth/GuestRoute";
 
 export default function RegisterCompanyPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
   const router = useRouter();
-  const { loginCompany } = useAuth();
+  // Plus besoin de loginCompany car pas de connexion automatique
   const [formData, setFormData] = useState({
     companyName: "",
     email: "",
@@ -87,30 +88,16 @@ export default function RegisterCompanyPage() {
       if (response.success) {
         toast({
           title: "Inscription réussie !",
-          description: `Bienvenue ${formData.companyName} ! Connexion automatique en cours...`,
+          description: `Bienvenue ${formData.companyName} ! Redirection vers la page de connexion...`,
           variant: "default",
           duration: 3000,
         });
         
-        // Connecter automatiquement l'entreprise
-        const loginSuccess = await loginCompany(formData.email, formData.password);
-        
-        if (loginSuccess) {
-          // Rediriger vers le dashboard entreprise
-          setTimeout(() => {
-            router.push('/company-dashboard');
-          }, 1500);
-        } else {
-          // Si la connexion automatique échoue, rediriger vers la page de connexion
-          toast({
-            title: "Inscription réussie",
-            description: "Veuillez vous connecter avec vos identifiants.",
-            variant: "default",
-          });
-          setTimeout(() => {
-            router.push('/login');
-          }, 2000);
-        }
+        // MODIFICATION FRONTEND: Redirection directe vers login avec email pré-rempli
+        // Même logique que pour les utilisateurs
+        setTimeout(() => {
+          router.push('/login?email=' + encodeURIComponent(formData.email));
+        }, 2000);
       } else {
         // Gestion spécifique des erreurs
         let errorTitle = "Erreur d'inscription";
@@ -146,7 +133,8 @@ export default function RegisterCompanyPage() {
   const isPasswordMatch = formData.password === formData.confirmPassword && formData.confirmPassword.length > 0;
 
   return (
-    <div className="min-h-screen bg-background flex items-start justify-center pt-20 pb-12 px-4 sm:px-6 lg:px-8">
+    <GuestRoute>
+      <div className="min-h-screen bg-background flex items-start justify-center pt-20 pb-12 px-4 sm:px-6 lg:px-8">
       <Container size="sm">
         <div className="max-w-2xl mx-auto">
           {/* Header */}
@@ -418,6 +406,7 @@ export default function RegisterCompanyPage() {
         </div>
       </Container>
       <Toaster />
-    </div>
+      </div>
+    </GuestRoute>
   );
 }

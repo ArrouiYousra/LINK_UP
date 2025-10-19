@@ -2,31 +2,14 @@ import express from "express";
 import bcrypt from "bcryptjs";
 import auth from "../middlewares/auth.js";
 import supabase from "../database/db.js";
-import { findByEmail, findById } from "../services/userStore.js";
-import { getAllCompanies } from "../services/companyStore.js";
-import { searchJobs, getAllJobs } from "../services/jobStore.js";
-import { getAllApplications } from "../services/applicationStore.js";
+import { findByEmail, findById, getAllUsers, createUser, updateUser, deleteUser } from "../services/userStore.js";
+import { getAllCompanies, createCompany, updateCompany, removeCompany } from "../services/companyStore.js";
+import { searchJobs, getAllJobs, createJob, updateJob, removeJob } from "../services/jobStore.js";
+import { getAllApplications, createApplication, updateApplicationStatus, removeApplication } from "../services/applicationStore.js";
 import { getAllFilters } from "../services/filterStore.js";
 import {
 	getAdminDashboardStats,
-	getAllUsers,
-	// CRUD Utilisateurs
-	createUser,
-	updateUser,
 	changeUserPassword,
-	deleteUser,
-	// CRUD Entreprises
-	createCompany,
-	updateCompany,
-	removeCompany,
-	// CRUD Offres d'emploi
-	createJob,
-	updateJob,
-	removeJob,
-	// CRUD Candidatures
-	createApplication,
-	updateApplicationStatus,
-	removeApplication,
 	// CRUD Messages
 	createMessage,
 	deleteMessage,
@@ -245,6 +228,151 @@ router.get("/stats/applications", async (req, res) => {
 		res.json({ data: stats });
 	} catch (error) {
 		console.error("GET /admin/stats/applications error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * GET /admin/stats/dashboard
+ * Statistiques du dashboard admin
+ */
+router.get("/stats/dashboard", async (req, res) => {
+	try {
+		const dashboardStats = await getAdminDashboardStats();
+		res.json({ success: true, data: dashboardStats });
+	} catch (error) {
+		console.error("GET /admin/stats/dashboard error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * GET /admin/users
+ * Liste des utilisateurs avec pagination et recherche
+ */
+router.get("/users", async (req, res) => {
+	try {
+		const { page = 1, limit = 20, search = null } = req.query;
+		const users = await getAllUsers({ page: parseInt(page), limit: parseInt(limit), search });
+		res.json({ success: true, data: users });
+	} catch (error) {
+		console.error("GET /admin/users error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * POST /admin/users
+ * Créer un utilisateur
+ */
+router.post("/users", async (req, res) => {
+	try {
+		const { email, password, firstname, lastname, role = "user", phone, bio_pro, city, country } = req.body;
+		
+		if (!email || !password) {
+			return res.status(400).json({ error: "Email et mot de passe requis" });
+		}
+
+		const user = await createUser({
+			email,
+			password_hash: await bcrypt.hash(password, 10),
+			firstname,
+			lastname,
+			role,
+			phone,
+			bio_pro,
+			city,
+			country
+		});
+
+		res.json({ success: true, data: user });
+	} catch (error) {
+		console.error("POST /admin/users error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * PUT /admin/users/:userId
+ * Modifier un utilisateur
+ */
+router.put("/users/:userId", async (req, res) => {
+	try {
+		const { userId } = req.params;
+		const updateData = req.body;
+		
+		// Ne pas permettre la modification du mot de passe via cette route
+		delete updateData.password;
+		
+		const user = await updateUser(userId, updateData);
+		res.json({ success: true, data: user });
+	} catch (error) {
+		console.error("PUT /admin/users/:userId error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * DELETE /admin/users/:userId
+ * Supprimer un utilisateur
+ */
+router.delete("/users/:userId", async (req, res) => {
+	try {
+		const { userId } = req.params;
+		const result = await deleteUser(userId);
+		res.json({ success: true, data: result });
+	} catch (error) {
+		console.error("DELETE /admin/users/:userId error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * GET /admin/companies
+ * Liste des entreprises avec pagination et recherche
+ */
+router.get("/companies", async (req, res) => {
+	try {
+		const { page = 1, limit = 20, search = null, industry = null, city = null } = req.query;
+		const companies = await getAllCompanies({ 
+			page: parseInt(page), 
+			limit: parseInt(limit), 
+			search, 
+			industry, 
+			city 
+		});
+		res.json({ success: true, data: companies });
+	} catch (error) {
+		console.error("GET /admin/companies error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * GET /admin/jobs
+ * Liste des offres d'emploi avec pagination et recherche
+ */
+router.get("/jobs", async (req, res) => {
+	try {
+		const { page = 1, limit = 20, search = null } = req.query;
+		const jobs = await getAllJobs({ page: parseInt(page), limit: parseInt(limit), search });
+		res.json({ success: true, data: jobs });
+	} catch (error) {
+		console.error("GET /admin/jobs error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * GET /admin/applications
+ * Liste des candidatures avec pagination et recherche
+ */
+router.get("/applications", async (req, res) => {
+	try {
+		const applications = await getAllApplications();
+		res.json({ success: true, data: applications });
+	} catch (error) {
+		console.error("GET /admin/applications error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });

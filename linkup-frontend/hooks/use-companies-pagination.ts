@@ -1,39 +1,7 @@
 import { useState, useCallback, useMemo } from 'react';
 import { useCompanies } from './use-api';
-
-// Interface frontend pour les entreprises (format transformé)
-interface Company {
-  id: number;
-  name: string;
-  industry: string;
-  location: string;
-  size: string;
-  description: string;
-  rating: number;
-  jobsAvailable: number;
-  founded: string;
-  website: string;
-  logo: string;
-  benefits: string[];
-}
-
-// Interface pour les données API brutes
-interface ApiCompany {
-  Id_company?: number;
-  id_company?: number;
-  name: string;
-  industry?: string;
-  city?: string;
-  country?: string;
-  employees_number?: string;
-  description: string;
-  created_at: string;
-  website?: string;
-  jobsAvailable?: number; // Nombre d'offres actives calculé par le backend
-  founded?: string; // Année de création calculée par le backend
-  location?: string; // Localisation calculée par le backend
-  benefits?: string[]; // Avantages agrégés depuis les offres d'emploi
-}
+import { Company, ApiCompany } from '@/types/company';
+import { transformApiCompanies, getTransformationStats } from '@/lib/company-transformer';
 
 export interface CompaniesPaginationState {
   currentPage: number;
@@ -70,22 +38,9 @@ export function useCompaniesPagination(
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(initialItemsPerPage);
 
-  // Fonction pour transformer les données de l'API en format Company
-  const transformApiCompany = useCallback((apiCompany: ApiCompany): Company => {
-    return {
-      id: apiCompany.Id_company || apiCompany.id_company || 0,
-      name: apiCompany.name || "Nom non disponible",
-      industry: apiCompany.industry || "Secteur non spécifié",
-      location: apiCompany.location || "Localisation non disponible",
-      size: apiCompany.employees_number || "Taille non spécifiée",
-      description: apiCompany.description || "Description non disponible",
-      rating: 4.5, // Valeur par défaut (système de notation supprimé)
-      jobsAvailable: apiCompany.jobsAvailable || 0, // Utilise les données du backend
-      founded: apiCompany.founded || "Année non disponible",
-      website: apiCompany.website || "",
-      logo: "https://via.placeholder.com/150/6c757d/ffffff?text=" + (apiCompany.name?.charAt(0) || "?"),
-      benefits: apiCompany.benefits || [] // Utilise les avantages du backend
-    };
+  // Transformation optimisée des données API
+  const transformCompanies = useCallback((apiCompanies: ApiCompany[]): Company[] => {
+    return transformApiCompanies(apiCompanies);
   }, []);
 
   // Récupérer les entreprises depuis l'API avec pagination et filtres
@@ -97,15 +52,28 @@ export function useCompaniesPagination(
     city: filters?.city
   });
 
-  // Transformer les données
+  // Transformer les données avec optimisation et debugging
   const companies = useMemo(() => {
-    if (!apiCompanies?.data) return [];
-    return apiCompanies.data.map(transformApiCompany);
-  }, [apiCompanies?.data, transformApiCompany]);
+    if (!apiCompanies?.data?.items || !Array.isArray(apiCompanies.data.items)) {
+      return [];
+    }
+    
+    const transformed = transformCompanies(apiCompanies.data.items);
+    
+    // Debug des statistiques de transformation en développement
+    if (process.env.NODE_ENV === 'development') {
+      const stats = getTransformationStats(apiCompanies.data.items, transformed);
+      if (stats.failed > 0 || stats.invalid > 0) {
+        console.warn('📊 Statistiques de transformation des entreprises:', stats);
+      }
+    }
+    
+    return transformed;
+  }, [apiCompanies?.data?.items, transformCompanies]);
 
   // Calculer la pagination
   const pagination = useMemo((): CompaniesPaginationState => {
-    const totalItems = apiCompanies?.total || 0;
+    const totalItems = apiCompanies?.data?.total || 0;
     const totalPages = Math.ceil(totalItems / itemsPerPage);
     
     return {
@@ -114,7 +82,7 @@ export function useCompaniesPagination(
       totalItems,
       totalPages
     };
-  }, [apiCompanies?.total, currentPage, itemsPerPage]);
+  }, [apiCompanies?.data?.total, currentPage, itemsPerPage]);
 
   // Actions de pagination
   const actions: CompaniesPaginationActions = {

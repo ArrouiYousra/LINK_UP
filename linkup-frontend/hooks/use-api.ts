@@ -12,7 +12,8 @@ import { useAuth } from '@/contexts/AuthContext';
 export function useApi<T>(
   apiCall: () => Promise<ApiResponse<T>>,
   dependencies: any[] = [],
-  autoFetch: boolean = true
+  autoFetch: boolean = true,
+  enabled: boolean = true
 ) {
   // S'assurer que dependencies est toujours un tableau
   const deps = Array.isArray(dependencies) ? dependencies : [];
@@ -61,10 +62,10 @@ export function useApi<T>(
   }, deps);
 
   useEffect(() => {
-    if (autoFetch) {
+    if (autoFetch && enabled) {
       fetchData();
     }
-  }, [fetchData, autoFetch]);
+  }, [fetchData, autoFetch, enabled]);
 
   return {
     data,
@@ -158,6 +159,12 @@ export function useJobs(filters?: {
   location?: string;
   industry?: string;
   contract_type?: string;
+  company?: string;
+  minSalary?: string;
+  experience?: string;
+  workMode?: string;
+  education?: string;
+  enabled?: boolean;
 }) {
   // Mémoriser les filtres pour éviter les re-renders inutiles
   const memoizedFilters = useMemo(() => filters, [
@@ -166,12 +173,20 @@ export function useJobs(filters?: {
     filters?.search, 
     filters?.location, 
     filters?.industry, 
-    filters?.contract_type
+    filters?.contract_type,
+    filters?.company,
+    filters?.minSalary,
+    filters?.experience,
+    filters?.workMode,
+    filters?.education,
+    filters?.enabled
   ]);
 
   return useApi(
     () => apiClient.getJobs(memoizedFilters),
-    [memoizedFilters]
+    [memoizedFilters],
+    true,
+    filters?.enabled !== false // enabled par défaut à true
   );
 }
 
@@ -190,12 +205,23 @@ export function useJob(jobId: number | null) {
 // - useDeleteJob (fonctionnalité non implémentée)
 
 // Hook pour les candidatures
-export function useMyApplications() {
+export function useMyApplications(options?: { enabled?: boolean }) {
   const { isAuthenticated } = useAuth();
   return useApi(
     () => apiClient.getMyApplications(),
     [],
-    isAuthenticated
+    isAuthenticated && (options?.enabled !== false),
+    isAuthenticated && (options?.enabled !== false)
+  );
+}
+
+export function useCompanyApplications(companyId: number, filters?: { status?: string; jobId?: number }, options?: { enabled?: boolean }) {
+  const { isAuthenticated } = useAuth();
+  return useApi(
+    () => apiClient.getCompanyApplications(companyId, filters),
+    [`company-applications-${companyId}`, JSON.stringify(filters || {})],
+    isAuthenticated && !!companyId && (options?.enabled !== false),
+    isAuthenticated && !!companyId && (options?.enabled !== false)
   );
 }
 
@@ -208,19 +234,129 @@ export function useApplyToJob() {
   );
 }
 
+export function useUpdateApplicationStatus() {
+  return useMutation(
+    ({ jobId, status, additionalData }: { jobId: number; status: string; additionalData?: any }) => 
+      apiClient.updateApplicationStatus(jobId, status, additionalData),
+    {
+      showToast: true,
+    }
+  );
+}
+
+export function useUpdateApplicationStatusByCompany() {
+  return useMutation(
+    ({ jobId, status, additionalData }: { jobId: number; status: string; additionalData?: any }) => 
+      apiClient.updateApplicationStatusByCompany(jobId, status, additionalData),
+    {
+      showToast: true,
+    }
+  );
+}
+
+// Nouveaux hooks pour les actions my-applications
+export function useWithdrawApplication() {
+  return useMutation(
+    (jobId: number) => apiClient.withdrawApplication(jobId),
+    {
+      showToast: true,
+    }
+  );
+}
+
+export function useArchiveApplication() {
+  return useMutation(
+    ({ jobId, isArchived }: { jobId: number; isArchived: boolean }) => 
+      apiClient.archiveApplication(jobId, isArchived),
+    {
+      showToast: true,
+    }
+  );
+}
+
+export function useRequestApplicationFeedback() {
+  return useMutation(
+    (jobId: number) => apiClient.requestApplicationFeedback(jobId),
+    {
+      showToast: true,
+    }
+  );
+}
+
+export function useToggleApplicationBookmark() {
+  return useMutation(
+    ({ jobId, isBookmarked }: { jobId: number; isBookmarked: boolean }) => 
+      apiClient.toggleApplicationBookmark(jobId, isBookmarked),
+    {
+      showToast: true,
+    }
+  );
+}
+
+// Hooks pour la gestion des documents
+export function useApplicationDocuments(jobId: number | null) {
+  return useApi(
+    () => jobId ? apiClient.getApplicationDocuments(jobId) : Promise.resolve({ success: false, error: 'ID manquant' }),
+    [jobId],
+    !!jobId
+  );
+}
+
+export function useAddApplicationDocument() {
+  return useMutation(
+    ({ jobId, documentType, fileName, fileUrl }: { 
+      jobId: number; 
+      documentType: string; 
+      fileName: string; 
+      fileUrl: string; 
+    }) => apiClient.addApplicationDocument(jobId, documentType, fileName, fileUrl),
+    {
+      showToast: true,
+    }
+  );
+}
+
+export function useDeleteApplicationDocument() {
+  return useMutation(
+    (documentId: number) => apiClient.deleteApplicationDocument(documentId),
+    {
+      showToast: true,
+    }
+  );
+}
+
 // useUpdateApplicationStatus supprimé - doublon (voir ligne 461)
 
 // Hook pour les entreprises
+/**
+ * Hook pour récupérer les entreprises avec filtres et pagination
+ * 
+ * AMÉLIORATION : Support complet des filtres industry et city
+ * 
+ * @param filters - Filtres de recherche et pagination
+ * @param filters.page - Numéro de page
+ * @param filters.limit - Nombre d'éléments par page
+ * @param filters.search - Recherche textuelle
+ * @param filters.industry - Filtre par secteur d'activité ✅ NOUVEAU
+ * @param filters.city - Filtre par ville ✅ NOUVEAU
+ * @returns Hook avec data, loading, error, refetch
+ */
 export function useCompanies(filters?: {
   page?: number;
   limit?: number;
   search?: string;
-  industry?: string;
-  city?: string;
+  industry?: string;  // ✅ NOUVEAU : Filtre par secteur
+  city?: string;      // ✅ NOUVEAU : Filtre par ville
 }) {
   return useApi(
     () => apiClient.getCompanies(filters),
-    [filters?.page, filters?.limit, filters?.search, filters?.industry, filters?.city]
+    [
+      filters?.page, 
+      filters?.limit, 
+      filters?.search, 
+      filters?.industry,  // ✅ NOUVEAU : Dépendance ajoutée
+      filters?.city       // ✅ NOUVEAU : Dépendance ajoutée
+    ]
   );
 }
 
@@ -229,6 +365,14 @@ export function useCompany(id: number) {
     () => apiClient.getCompany(id),
     [id],
     !!id
+  );
+}
+
+export function useTopCompanies(limit: number = 3) {
+  return useApi(
+    () => apiClient.getTopCompanies(limit),
+    [limit],
+    true
   );
 }
 
@@ -260,13 +404,73 @@ export function useSendMessage() {
   );
 }
 
+// Hook pour créer une offre d'emploi
+export function useCreateJob() {
+  return useMutation(
+    (jobData: {
+      title: string;
+      description: string;
+      location?: string;
+      contract_type?: string;
+      salary_min?: number;
+      salary_max?: number;
+      remote?: boolean;
+      experience?: string;
+      industry?: string;
+      contract_duration?: string;
+      working_time?: string;
+      formation_required?: string;
+      requirements?: string[];
+      benefits?: string[];
+      urgency?: string;
+      education?: string;
+      id_company?: number;
+    }) => apiClient.createJob(jobData),
+    {
+      onSuccess: () => {
+        // Rafraîchir automatiquement les statistiques après création
+        // Note: Les hooks se rafraîchiront automatiquement au prochain rendu
+        console.log('Offre créée avec succès, les statistiques seront mises à jour');
+      }
+    }
+  );
+}
+
+// Hook pour mettre à jour une offre d'emploi
+export function useUpdateJob() {
+  return useMutation(
+    (params: { jobId: number; jobData: Partial<{
+      title: string;
+      description: string;
+      location: string;
+      contract_type: string;
+      salary_min: number;
+      salary_max: number;
+      remote: boolean;
+      experience: string;
+      industry: string;
+      contract_duration: string;
+      working_time: string;
+      formation_required: string;
+    }> }) => apiClient.updateJob(params.jobId, params.jobData)
+  );
+}
+
+// Hook pour supprimer une offre d'emploi
+export function useDeleteJob() {
+  return useMutation(
+    (jobId: number) => apiClient.deleteJob(jobId)
+  );
+}
+
 // Hook pour les emplois sauvegardés
-export function useSavedJobs() {
+export function useSavedJobs(options?: { enabled?: boolean }) {
   const { isAuthenticated } = useAuth();
   return useApi(
     () => apiClient.getSavedJobs(),
     [],
-    isAuthenticated // Ne faire l'appel que si l'utilisateur est authentifié
+    isAuthenticated && (options?.enabled !== false),
+    isAuthenticated && (options?.enabled !== false)
   );
 }
 
@@ -315,12 +519,13 @@ export function useStatsSummary() {
 }
 
 // Hook pour les tendances de l'utilisateur connecté
-export function useUserTrends() {
+export function useUserTrends(options?: { enabled?: boolean }) {
   const { isAuthenticated } = useAuth();
   return useApi(
     () => apiClient.request('/users/me/stats/trends'),
     [],
-    isAuthenticated
+    isAuthenticated && (options?.enabled !== false),
+    isAuthenticated && (options?.enabled !== false)
   );
 }
 
@@ -376,13 +581,16 @@ export function useMatchingJobs(options?: {
   minScore?: number;
   industry?: string;
   location?: string;
+  enabled?: boolean;
 }) {
   return useApi(
     () => apiClient.request('/matching/jobs', {
       method: 'GET',
       params: options
     }),
-    [options?.limit, options?.minScore, options?.industry, options?.location]
+    [options?.limit, options?.minScore, options?.industry, options?.location, options?.enabled],
+    true,
+    options?.enabled !== false
   );
 }
 
@@ -426,6 +634,138 @@ export function useProfilePicture() {
     () => apiClient.request('/user-files/profile-picture'),
     [],
     isAuthenticated
+  );
+}
+
+// ===== HOOKS POUR LES STATISTIQUES ENTREPRISE =====
+
+/**
+ * Hook pour récupérer les statistiques complètes du dashboard entreprise
+ */
+export function useCompanyDashboardStats(options: { enabled?: boolean; refreshKey?: string | null } = {}) {
+  const { isAuthenticated } = useAuth();
+  return useApi(
+    () => apiClient.getCompanyDashboardStats(),
+    ['company-dashboard-stats', options.refreshKey], // Inclure refreshKey dans les dépendances
+    isAuthenticated && (options.enabled !== false),
+    isAuthenticated && (options.enabled !== false)
+  );
+}
+
+/**
+ * Hook pour récupérer les statistiques des offres d'emploi de l'entreprise
+ */
+export function useCompanyJobsStats(options: { enabled?: boolean } = {}) {
+  const { isAuthenticated } = useAuth();
+  return useApi(
+    () => apiClient.getCompanyJobsStats(),
+    [],
+    isAuthenticated && (options.enabled !== false),
+    isAuthenticated && (options.enabled !== false)
+  );
+}
+
+/**
+ * Hook pour récupérer les statistiques des candidatures de l'entreprise
+ */
+export function useCompanyApplicationsStats(options: { enabled?: boolean } = {}) {
+  const { isAuthenticated } = useAuth();
+  return useApi(
+    () => apiClient.getCompanyApplicationsStats(),
+    [],
+    isAuthenticated && (options.enabled !== false),
+    isAuthenticated && (options.enabled !== false)
+  );
+}
+
+/**
+ * Hook pour récupérer les statistiques des entretiens de l'entreprise
+ */
+export function useCompanyInterviewsStats(options: { enabled?: boolean } = {}) {
+  const { isAuthenticated } = useAuth();
+  return useApi(
+    () => apiClient.getCompanyInterviewsStats(),
+    [],
+    isAuthenticated && (options.enabled !== false),
+    isAuthenticated && (options.enabled !== false)
+  );
+}
+
+/**
+ * Hook pour récupérer les statistiques des embauches de l'entreprise
+ */
+export function useCompanyHiredStats(options: { enabled?: boolean } = {}) {
+  const { isAuthenticated } = useAuth();
+  return useApi(
+    () => apiClient.getCompanyHiredStats(),
+    [],
+    isAuthenticated && (options.enabled !== false),
+    isAuthenticated && (options.enabled !== false)
+  );
+}
+
+/**
+ * Hook pour récupérer les candidatures récentes de l'entreprise
+ */
+export function useCompanyRecentApplications(options: { enabled?: boolean; refreshKey?: string | null } = {}) {
+  const { isAuthenticated } = useAuth();
+  return useApi(
+    () => apiClient.getCompanyRecentApplications(),
+    ['company-recent-applications', options.refreshKey], // Inclure refreshKey dans les dépendances
+    isAuthenticated && (options.enabled !== false),
+    isAuthenticated && (options.enabled !== false)
+  );
+}
+
+/**
+ * Hook pour récupérer les offres actives de l'entreprise
+ */
+export function useCompanyActiveJobs(options: { enabled?: boolean; refreshKey?: string | null } = {}) {
+  const { isAuthenticated } = useAuth();
+  return useApi(
+    () => apiClient.getCompanyActiveJobs(),
+    ['company-active-jobs', options.refreshKey], // Inclure refreshKey dans les dépendances
+    isAuthenticated && (options.enabled !== false),
+    isAuthenticated && (options.enabled !== false)
+  );
+}
+
+/**
+ * Hook pour récupérer les entretiens à venir de l'entreprise
+ */
+export function useCompanyUpcomingInterviews(options: { enabled?: boolean; refreshKey?: string | null } = {}) {
+  const { isAuthenticated } = useAuth();
+  return useApi(
+    () => apiClient.getCompanyUpcomingInterviews(),
+    ['company-upcoming-interviews', options.refreshKey], // Inclure refreshKey dans les dépendances
+    isAuthenticated && (options.enabled !== false),
+    isAuthenticated && (options.enabled !== false)
+  );
+}
+
+/**
+ * Hook pour récupérer toutes les offres d'emploi de l'entreprise (pour le dashboard - limité)
+ */
+export function useCompanyAllJobs(options: { enabled?: boolean } = {}) {
+  const { isAuthenticated } = useAuth();
+  return useApi(
+    () => apiClient.getCompanyAllJobs(),
+    ['company-all-jobs'], // Clé de cache pour invalidation
+    isAuthenticated && (options.enabled !== false),
+    isAuthenticated && (options.enabled !== false)
+  );
+}
+
+/**
+ * Hook pour récupérer toutes les offres d'emploi de l'entreprise pour la page de gestion
+ */
+export function useCompanyAllJobsManagement(options: { enabled?: boolean } = {}) {
+  const { isAuthenticated } = useAuth();
+  return useApi(
+    () => apiClient.getCompanyAllJobsManagement(),
+    ['company-all-jobs-management'], // Clé de cache pour invalidation
+    isAuthenticated && (options.enabled !== false),
+    isAuthenticated && (options.enabled !== false)
   );
 }
 

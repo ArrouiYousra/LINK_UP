@@ -71,14 +71,16 @@ export function GuestRoute({ children, redirectTo = "/dashboard" }: GuestRoutePr
   const router = useRouter();
 
   // ========================================
-  // REDIRECTION AUTOMATIQUE
+  // REDIRECTION AUTOMATIQUE (DÉSACTIVÉE)
   // ========================================
   
-  useEffect(() => {
-    if (!isLoading && isAuthenticated) {
-      router.push(redirectTo);
-    }
-  }, [isAuthenticated, isLoading, router, redirectTo]);
+  // Désactivé pour permettre aux utilisateurs connectés d'accéder aux pages d'inscription
+  // si nécessaire (par exemple pour créer un autre compte)
+  // useEffect(() => {
+  //   if (!isLoading && isAuthenticated) {
+  //     router.push(redirectTo);
+  //   }
+  // }, [isAuthenticated, isLoading, router, redirectTo]);
 
   // ========================================
   // ÉTAT DE CHARGEMENT
@@ -106,9 +108,7 @@ export function GuestRoute({ children, redirectTo = "/dashboard" }: GuestRoutePr
   // GESTION DES ÉTATS
   // ========================================
   
-  if (isAuthenticated) {
-    return null; // L'utilisateur sera redirigé
-  }
-
+  // Permettre l'accès même si l'utilisateur est connecté
+  // (utile pour les pages d'inscription où l'utilisateur pourrait vouloir créer un autre compte)
   return <>{children}</>;
 }

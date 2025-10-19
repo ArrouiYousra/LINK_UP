@@ -95,16 +95,37 @@ async function createDefaultAdmin() {
 // database is unreachable at startup. Call createDefaultAdmin() manually from
 // a maintenance script or during a controlled bootstrap step.
 // Get all users
-async function getAllUsers() {
+async function getAllUsers({ page = 1, limit = 20, search = null } = {}) {
 	try {
-		const { data, error } = await supabase.from("user_").select("*").order("created_at", { ascending: false });
+		let query = supabase.from("user_").select("*", { count: 'exact' });
+		
+		// Recherche par nom, prénom ou email
+		if (search) {
+			query = query.or(`firstname.ilike.%${search}%,lastname.ilike.%${search}%,email.ilike.%${search}%`);
+		}
+		
+		// Pagination
+		const from = (page - 1) * limit;
+		const to = from + limit - 1;
+		
+		const { data, error, count } = await query
+			.order("created_at", { ascending: false })
+			.range(from, to);
 
 		if (error) {
 			console.error("getAllUsers error:", error);
 			throw error;
 		}
 
-		return data || [];
+		return {
+			data: data || [],
+			pagination: {
+				page,
+				limit,
+				total: count || 0,
+				totalPages: Math.ceil((count || 0) / limit)
+			}
+		};
 	} catch (err) {
 		console.error("getAllUsers error:", err);
 		throw err;

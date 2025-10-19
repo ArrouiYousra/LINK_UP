@@ -1,17 +1,19 @@
 import supabase from "../database/db.js";
 
-// Ajouter un document à une candidature
+// Ajouter un document à une candidature (UPSERT pour remplacer l'existant)
 export async function addApplicationDocument(id_user, id_job_offer, document_type, file_name, file_url) {
 	try {
 		const { data, error } = await supabase
 			.from('application_documents')
-			.insert({
+			.upsert({
 				id_user,
 				id_job_offer: parseInt(id_job_offer),
 				document_type,
 				file_name,
 				file_url,
 				uploaded_at: new Date().toISOString()
+			}, {
+				onConflict: 'id_user,id_job_offer,document_type'
 			})
 			.select()
 			.single();

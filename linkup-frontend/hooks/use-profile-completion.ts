@@ -84,7 +84,7 @@ export function useProfileCompletion() {
   
   // MODIFICATION FRONTEND: Ajout du hook pour sauvegarder en backend
   const updateUser = useUpdateUser();
-  const { user: authUser, refreshUser } = useAuth();
+  const { user: authUser, refreshUser, isAuthenticated } = useAuth();
 
   // Charger les données du profil depuis localStorage
   useEffect(() => {
@@ -340,8 +340,13 @@ export function useProfileCompletion() {
   // MODIFICATION FRONTEND: Fonction pour forcer la mise à jour du pourcentage
   const refreshCompletion = async () => {
     try {
-      await refreshUser();
-      console.log('✅ Pourcentage de complétion rafraîchi');
+      // Vérifier si l'utilisateur est connecté avant de rafraîchir
+      if (authUser && isAuthenticated) {
+        await refreshUser();
+        console.log('✅ Pourcentage de complétion rafraîchi');
+      } else {
+        console.log('⚠️ Utilisateur non connecté, pas de rafraîchissement');
+      }
     } catch (error) {
       console.error('❌ Erreur lors du rafraîchissement:', error);
     }

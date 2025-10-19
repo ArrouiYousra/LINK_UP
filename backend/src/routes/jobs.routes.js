@@ -47,8 +47,8 @@ const router = express.Router();
  */
 router.get("/", async (req, res) => {
 	try {
-		const { q, location, contractType, page, limit } = req.query;
-		const result = await searchJobs({ q, location, contractType, page, limit });
+		const { q, location, contractType, minSalary, experience, industry, workMode, education, company, page, limit } = req.query;
+		const result = await searchJobs({ q, location, contractType, minSalary, experience, industry, workMode, education, company, page, limit });
 		res.json({ data: result }); // { data: { items, page, limit, total } }
 	} catch (error) {
 		console.error("GET /jobs error:", error);
@@ -76,12 +76,31 @@ router.post("/", auth(), async (req, res) => {
 			contract_duration,
 			working_time,
 			formation_required,
+			requirements,
+			benefits,
+			urgency,
+			education,
 			id_company,
 		} = req.body || {};
 
-		// Validation des champs obligatoires
-		if (!title || !description) {
-			return res.status(400).json({ error: "title et description sont requis" });
+		// Validation des champs obligatoires (correspondance avec la BD)
+		const requiredFields = {
+			title: title?.trim(),
+			description: description?.trim(),
+			location: location?.trim(),
+			contract_type: contract_type?.trim()
+		};
+
+		const missingFields = Object.entries(requiredFields)
+			.filter(([key, value]) => !value || value === '')
+			.map(([key]) => key);
+
+		if (missingFields.length > 0) {
+			return res.status(400).json({ 
+				success: false,
+				error: `Champs obligatoires manquants: ${missingFields.join(', ')}`,
+				missingFields
+			});
 		}
 
 		// Vérifier que l'utilisateur est une entreprise ou admin
@@ -95,6 +114,23 @@ router.post("/", auth(), async (req, res) => {
 		if (!companyId) {
 			return res.status(400).json({ error: "id_company est requis" });
 		}
+
+		console.log("[POST /jobs] Création d'offre pour entreprise:", companyId);
+		console.log("[POST /jobs] Données reçues:", {
+			title,
+			description,
+			location,
+			contract_type,
+			salary_min,
+			salary_max,
+			remote,
+			experience,
+			industry,
+			contract_duration,
+			working_time,
+			formation_required,
+			id_company: companyId,
+		});
 
 		const job = await createJob({
 			title,
@@ -110,13 +146,50 @@ router.post("/", auth(), async (req, res) => {
 			contract_duration,
 			working_time,
 			formation_required,
+			requirements,
+			benefits,
+			urgency,
+			education,
 			id_company: companyId,
 		});
 
-		res.status(201).json({ data: job });
+		console.log("[POST /jobs] Offre créée avec succès:", job);
+		res.status(201).json({ 
+			success: true,
+			data: job,
+			message: "Offre d'emploi créée avec succès"
+		});
 	} catch (error) {
 		console.error("POST /jobs error:", error);
-		res.status(500).json({ error: "Erreur serveur lors de la création du job" });
+		console.error("POST /jobs error details:", {
+			message: error.message,
+			code: error.code,
+			details: error.details,
+			hint: error.hint
+		});
+		
+		// Gestion d'erreurs spécifiques
+		if (error.code === '23502') {
+			return res.status(400).json({ 
+				success: false,
+				error: "Champ obligatoire manquant",
+				details: error.message
+			});
+		}
+		
+		if (error.code === '23503') {
+			return res.status(400).json({ 
+				success: false,
+				error: "Référence invalide (entreprise non trouvée)",
+				details: error.message
+			});
+		}
+		
+		res.status(500).json({ 
+			success: false,
+			error: "Erreur serveur lors de la création du job",
+			details: error.message
+		});
 	}
 });
 

@@ -19,6 +19,7 @@ import { Container } from "@/components/layout/container";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
+import { useDashboardRedirect } from "@/hooks/use-dashboard-redirect";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import { CompanyCard } from "@/components/ui/company-card";
 import { useCompanyPagination } from "@/hooks/use-company-pagination";
@@ -1372,31 +1373,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
 // Composant principal qui choisit quelle page afficher
 export default function LinkUpHomePage() {
   const { isAuthenticated, isLoading } = useAuth();
-  const router = useRouter();
-  const [isRedirecting, setIsRedirecting] = useState(false);
-
-  // Gérer la redirection vers le bon dashboard selon le rôle de l'utilisateur
-  useEffect(() => {
-    if (!isLoading && isAuthenticated && !isRedirecting) {
-      setIsRedirecting(true);
-      
-      // Détecter le rôle de l'utilisateur et rediriger vers le bon dashboard
-      const userData = localStorage.getItem('user');
-      if (userData) {
-        try {
-          const user = JSON.parse(userData);
-          const dashboardPath = user.role === 'company' ? '/company-dashboard' : '/dashboard';
-          router.push(dashboardPath);
-        } catch (error) {
-          // En cas d'erreur, rediriger vers le dashboard postulant par défaut
-      router.push('/dashboard');
-        }
-      } else {
-        // Si pas de données utilisateur, rediriger vers le dashboard postulant par défaut
-        router.push('/dashboard');
-      }
-    }
-  }, [isAuthenticated, isLoading, router, isRedirecting]);
+  const { isRedirecting } = useDashboardRedirect();
 
   // Afficher un loader pendant la vérification de l'authentification ou la redirection
   if (isLoading || isRedirecting) {

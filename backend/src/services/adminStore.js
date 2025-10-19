@@ -16,40 +16,56 @@ async function getAdminDashboardStats() {
 	try {
 		console.log("getAdminDashboardStats - Début");
 
-		// Récupérer toutes les stats en parallèle avec gestion d'erreur individuelle
-		const [users, companies, jobs, applications, recentActivity] = await Promise.all([
-			getGlobalStats().catch(err => {
-				console.error("Erreur getGlobalStats:", err);
-				return { totalUsers: 0, totalCompanies: 0, totalJobs: 0, totalApplications: 0 };
-			}),
-			getCompanyStats().catch(err => {
-				console.error("Erreur getCompanyStats:", err);
-				return [];
-			}),
-			getIndustryStats().catch(err => {
-				console.error("Erreur getIndustryStats:", err);
-				return [];
-			}),
-			getApplicationStatusStats().catch(err => {
-				console.error("Erreur getApplicationStatusStats:", err);
-				return [];
-			}),
-			getRecentActivity().catch(err => {
-				console.error("Erreur getRecentActivity:", err);
-				return [];
-			})
-		]);
+		// Récupérer les statistiques de base avec debug
+		const usersResult = await supabase.from("user_").select("*", { count: "exact" });
+		console.log("Users query result:", { count: usersResult.count, error: usersResult.error });
+
+		const companiesResult = await supabase.from("company").select("*", { count: "exact" });
+		console.log("Companies query result:", { count: companiesResult.count, error: companiesResult.error });
+
+		const jobsResult = await supabase.from("job_offer").select("*", { count: "exact" });
+		console.log("Jobs query result:", { count: jobsResult.count, error: jobsResult.error });
+
+		const applicationsResult = await supabase.from("apply").select("*", { count: "exact" });
+		console.log("Applications query result:", { count: applicationsResult.count, error: applicationsResult.error });
+
+		// Statistiques des dernières 24h
+		const yesterday = new Date();
+		yesterday.setDate(yesterday.getDate() - 1);
+		const yesterdayISO = yesterday.toISOString();
+
+		const newUsersResult = await supabase.from("user_").select("*", { count: "exact" }).gte("created_at", yesterdayISO);
+		const newCompaniesResult = await supabase.from("company").select("*", { count: "exact" }).gte("created_at", yesterdayISO);
+		const newJobsResult = await supabase.from("job_offer").select("*", { count: "exact" }).gte("created_at", yesterdayISO);
+		const newApplicationsResult = await supabase.from("apply").select("*", { count: "exact" }).gte("application_date", yesterdayISO);
+
+		console.log("24h stats:", {
+			newUsers: newUsersResult.count,
+			newCompanies: newCompaniesResult.count,
+			newJobs: newJobsResult.count,
+			newApplications: newApplicationsResult.count
+		});
 
 		const stats = {
-			users,
-			companies,
-			jobs,
-			applications,
-			recentActivity,
+			// Statistiques totales
+			totalUsers: usersResult.count || 0,
+			totalCompanies: companiesResult.count || 0,
+			totalJobs: jobsResult.count || 0,
+			totalApplications: applicationsResult.count || 0,
+			
+			// Statistiques 24h
+			newUsers24h: newUsersResult.count || 0,
+			newCompanies24h: newCompaniesResult.count || 0,
+			newJobs24h: newJobsResult.count || 0,
+			newApplications24h: newApplicationsResult.count || 0,
+			
+			// Activité récente
+			recentActivity: await getRecentActivity(),
+			
 			generatedAt: new Date().toISOString()
 		};
 
-		console.log("getAdminDashboardStats - Succès:", Object.keys(stats));
+		console.log("getAdminDashboardStats - Succès:", stats);
 		return stats;
 	} catch (error) {
 		console.error("getAdminDashboardStats error:", error);

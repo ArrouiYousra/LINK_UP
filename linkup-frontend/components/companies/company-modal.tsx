@@ -9,41 +9,16 @@ import {
   MapPin,
   Users,
   Briefcase,
-  Plus,
-  Check,
   MessageCircle,
 } from 'lucide-react';
-
-// Interface frontend pour les entreprises (format transformé)
-interface Company {
-  id: number;
-  name: string;
-  industry: string;
-  location: string;
-  size: string;
-  description: string;
-  rating: number;
-  jobsAvailable: number;
-  founded: string;
-  website: string;
-  logo: string;
-  benefits: string[];
-}
-
-interface ContactForm {
-  name: string;
-  email: string;
-  message: string;
-}
+import { Company, ContactForm } from '@/types/company';
 
 interface CompanyModalProps {
   isOpen: boolean;
   company: Company | null;
-  isFollowed: boolean;
   isSubmittingContact: boolean;
   contactForm: ContactForm;
   onClose: () => void;
-  onToggleFollow: (companyId: number) => void;
   onContactSubmit: (e: React.FormEvent) => void;
   onContactFormChange: (field: keyof ContactForm, value: string) => void;
   onViewOffers: (company: Company) => void;
@@ -52,11 +27,9 @@ interface CompanyModalProps {
 export const CompanyModal = React.memo<CompanyModalProps>(({
   isOpen,
   company,
-  isFollowed,
   isSubmittingContact,
   contactForm,
   onClose,
-  onToggleFollow,
   onContactSubmit,
   onContactFormChange,
   onViewOffers,
@@ -125,11 +98,6 @@ export const CompanyModal = React.memo<CompanyModalProps>(({
   }, [isOpen]);
 
   // Mémoriser les handlers
-  const handleToggleFollow = useCallback(() => {
-    if (company) {
-      onToggleFollow(company.id);
-    }
-  }, [company, onToggleFollow]);
 
   const handleViewOffers = useCallback(() => {
     if (company) {
@@ -354,22 +322,6 @@ export const CompanyModal = React.memo<CompanyModalProps>(({
                   >
                     <Briefcase className="w-4 h-4 mr-2" />
                     {company.jobsAvailable > 1 ? 'Voir les offres' : 'Voir l\'offre'}
-                  </Button>
-                  <Button
-                    onClick={handleToggleFollow}
-                    variant={isFollowed ? "default" : "outline"}
-                  >
-                    {isFollowed ? (
-                      <>
-                        <Check className="w-4 h-4 mr-2" />
-                        Suivi
-                      </>
-                    ) : (
-                      <>
-                        <Plus className="w-4 h-4 mr-2" />
-                        Suivre
-                      </>
-                    )}
                   </Button>
                 </div>
               </div>

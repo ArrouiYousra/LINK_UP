@@ -9,11 +9,12 @@
 
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Container } from "@/components/layout/container";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Typography } from "@/components/ui/typography";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -21,13 +22,11 @@ import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { 
   Search,
   Filter,
-  MapPin,
   Briefcase,
   Calendar,
   Clock,
   TrendingUp,
   Bookmark,
-  BookmarkCheck,
   Zap,
   DollarSign,
   User,
@@ -37,6 +36,7 @@ import {
   CircleCheck,
   CircleX,
   CircleHelp,
+  CheckCircle,
   TrendingDown,
   Archive,
   FileText,
@@ -48,59 +48,20 @@ import { useToast } from "@/hooks/use-toast";
 import { Toaster } from "@/components/ui/toaster";
 import { ConfirmationModal } from "@/components/ui/confirmation-modal";
 import { useMyApplications } from "@/hooks/use-api";
+import { useApplicationTransformer } from "@/hooks/use-application-transformer";
+import { useApplicationFilters } from "@/hooks/use-application-filters";
+import { useApplicationActions } from "@/hooks/use-application-actions";
+// import { useApplicationUtils } from "@/hooks/use-application-utils";
+import { useJobsInteractionsContext } from "@/contexts/JobsInteractionsContext";
+import { Application } from "@/types/application";
 
-// Interface pour une candidature
-interface Application {
-  id: string;
-  jobTitle: string;
-  company: string;
-  companyLogo: string;
-  location: string;
-  status: "pending" | "interview" | "accepted" | "rejected" | "withdrawn";
-  isArchived: boolean;
-  salaryRange: string;
-  documents: {
-    cv: {
-      name: string;
-      url: string;
-      uploadedAt: string;
-    } | null;
-    coverLetter: {
-      name: string;
-      url: string;
-      uploadedAt: string;
-    } | null;
-    portfolio: {
-      name: string;
-      url: string;
-      uploadedAt: string;
-    } | null;
-  };
-  contractType: string;
-  appliedDate: string;
-  interviewDate?: string;
-  notes?: string;
-  isBookmarked: boolean;
-  recruiterName?: string;
-  recruiterEmail?: string;
-  jobDescription: string;
-  requirements: string[];
-  benefits: string[];
-  experience: string;
-  education: string;
-  remote: boolean;
-  urgency: "low" | "medium" | "high";
-}
+// Interface Application importée depuis @/types/application
 
 function MyApplicationsContent() {
-  const { toast } = useToast();
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedFilter, setSelectedFilter] = useState("all");
-  const [showRecentFirst, setShowRecentFirst] = useState(true);
+  // États locaux
   const [expandedApplication, setExpandedApplication] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [applicationsPerPage] = useState(5);
-  const [showArchived, setShowArchived] = useState(false);
   const [confirmationModal, setConfirmationModal] = useState<{
     isOpen: boolean;
     title: string;
@@ -118,172 +79,131 @@ function MyApplicationsContent() {
   });
 
   // Récupérer les candidatures depuis l'API
-  const { data: apiApplications, loading: applicationsLoading, error: applicationsError } = useMyApplications();
+  const { data: apiApplications, loading: applicationsLoading, error: applicationsError, refetch: refetchApplications } = useMyApplications();
 
-  // Debug: Afficher la structure des données
-  console.log('🔍 apiApplications:', apiApplications);
-  console.log('🔍 apiApplications?.data:', apiApplications?.data);
+  // Rafraîchir automatiquement les candidatures toutes les 30 secondes
+  React.useEffect(() => {
+    const interval = setInterval(() => {
+      refetchApplications();
+    }, 30000); // 30 secondes
 
-  // Fonction pour transformer les données de l'API en format Application
-  const transformApiApplication = (apiApp: any): Application => {
-    const jobOffer = apiApp.job_offer;
-    const company = jobOffer?.company;
-    
-    return {
-      id: apiApp.id_apply?.toString() || apiApp.id?.toString(),
-      jobTitle: jobOffer?.title || "Titre non disponible",
-      company: company?.name || "Entreprise non disponible",
-      companyLogo: company?.logo || "https://via.placeholder.com/40/6c757d/ffffff?text=?",
-      location: jobOffer?.location || "Localisation non disponible",
-      status: apiApp.status || "pending",
-      isArchived: apiApp.is_archived || false,
-      salaryRange: jobOffer?.salary_min && jobOffer?.salary_max 
-        ? `${jobOffer.salary_min}-${jobOffer.salary_max}k€`
-        : "Salaire non spécifié",
-      documents: {
-        cv: null, // TODO: Récupérer depuis application_documents
-        coverLetter: null, // TODO: Récupérer depuis application_documents
-        portfolio: null // TODO: Récupérer depuis application_documents
-      },
-      contractType: jobOffer?.contract_type || "Type non spécifié",
-      appliedDate: apiApp.application_date 
-        ? new Date(apiApp.application_date).toLocaleDateString('fr-FR')
-        : "Date non disponible",
-      interviewDate: apiApp.interview_date 
-        ? new Date(apiApp.interview_date).toLocaleDateString('fr-FR')
-        : undefined,
-      notes: apiApp.notes || undefined,
-      isBookmarked: false, // TODO: Implémenter le système de favoris
-      recruiterName: company?.recruiter_name || undefined,
-      recruiterEmail: company?.recruiter_email || undefined,
-      jobDescription: jobOffer?.description || "Description non disponible",
-      requirements: jobOffer?.requirements ? JSON.parse(jobOffer.requirements) : [],
-      benefits: jobOffer?.benefits ? JSON.parse(jobOffer.benefits) : [],
-      experience: jobOffer?.experience || "Non spécifié",
-      education: jobOffer?.education || "Non spécifié",
-      remote: jobOffer?.remote || false,
-      urgency: jobOffer?.urgency || "low"
-    };
+    return () => clearInterval(interval);
+  }, [refetchApplications]);
+
+  // Contexte des interactions jobs
+  const { state: interactionsState, actions: jobsInteractionsActions } = useJobsInteractionsContext();
+
+  // Hooks personnalisés
+  const { transformApiApplications } = useApplicationTransformer(interactionsState.savedJobs);
+  const { filtersState, filtersActions, filterAndSortApplications, filterStats } = useApplicationFilters();
+  
+  // Détecter le paramètre filter dans l'URL
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  
+  // Fonction pour mettre à jour l'URL avec le filtre sélectionné
+  const updateURLWithFilter = (filter: string) => {
+    const url = new URL(window.location.href);
+    if (filter === 'all') {
+      url.searchParams.delete('filter');
+    } else {
+      url.searchParams.set('filter', filter);
+    }
+    router.replace(url.pathname + url.search);
   };
 
-  // Utiliser les données de l'API
-  const applications: Application[] = apiApplications?.data 
-    ? apiApplications.data.map(transformApiApplication)
-    : [];
+  // Appliquer automatiquement le filtre depuis l'URL
+  useEffect(() => {
+    const filterParam = searchParams.get('filter');
+    if (filterParam === 'bookmarked') {
+      filtersActions.setSelectedFilter('bookmarked');
+    } else if (filterParam === 'all') {
+      filtersActions.setSelectedFilter('all');
+    } else if (filterParam === 'pending') {
+      filtersActions.setSelectedFilter('pending');
+    } else if (filterParam === 'reviewed') {
+      filtersActions.setSelectedFilter('reviewed');
+    } else if (filterParam === 'accepted') {
+      filtersActions.setSelectedFilter('accepted');
+    } else if (filterParam === 'rejected') {
+      filtersActions.setSelectedFilter('rejected');
+    }
+  }, [searchParams, filtersActions]);
 
-  // Filtres disponibles
-  const filters = [
-    { id: "all", label: "Toutes", count: applications.filter(a => a.isArchived === showArchived).length },
-    { id: "pending", label: "En cours", count: applications.filter(a => a.status === "pending" && a.isArchived === showArchived).length },
-    { id: "interview", label: "Entretiens", count: applications.filter(a => a.status === "interview" && a.isArchived === showArchived).length },
-    { id: "accepted", label: "Acceptées", count: applications.filter(a => a.status === "accepted" && a.isArchived === showArchived).length },
-    { id: "rejected", label: "Refusées", count: applications.filter(a => a.status === "rejected" && a.isArchived === showArchived).length },
-    { id: "bookmarked", label: "Favoris", count: applications.filter(a => a.isBookmarked && a.isArchived === showArchived).length }
-  ];
-
-  // Fonctions utilitaires
-  const getStatusIcon = (status: Application["status"]) => {
+  // Mettre à jour l'URL quand le filtre change manuellement (éviter la boucle infinie)
+  useEffect(() => {
+    const currentFilter = searchParams.get('filter');
+    if (filtersState.selectedFilter !== currentFilter && filtersState.selectedFilter !== 'all') {
+      updateURLWithFilter(filtersState.selectedFilter);
+    } else if (filtersState.selectedFilter === 'all' && currentFilter !== null) {
+      updateURLWithFilter('all');
+    }
+  }, [filtersState.selectedFilter]);
+  // Fonctions utilitaires pour les statuts (temporairement intégrées)
+  const getStatusIcon = (status: string) => {
     switch (status) {
-      case "pending":
-        return <Clock className="h-4 w-4 text-yellow-500" />;
-      case "interview":
-        return <CalendarCheck className="h-4 w-4 text-blue-500" />;
-      case "accepted":
-        return <CircleCheck className="h-4 w-4 text-green-500" />;
-      case "rejected":
-        return <CircleX className="h-4 w-4 text-red-500" />;
-      case "withdrawn":
-        return <CircleHelp className="h-4 w-4 text-gray-500" />;
-      default:
-        return <CircleHelp className="h-4 w-4 text-gray-500" />;
+      case "pending": return <Clock className="h-4 w-4 text-yellow-500" />;
+      case "interview": return <CalendarCheck className="h-4 w-4 text-blue-500" />;
+      case "accepted": return <CheckCircle className="h-4 w-4 text-green-500" />;
+      case "rejected": return <CircleX className="h-4 w-4 text-red-500" />;
+      case "withdrawn": return <CircleHelp className="h-4 w-4 text-gray-500" />;
+      default: return <CircleHelp className="h-4 w-4 text-gray-500" />;
     }
   };
 
-  const getStatusLabel = (status: Application["status"]) => {
+  const getStatusLabel = (status: string) => {
     switch (status) {
-      case "pending":
-        return "En cours";
-      case "interview":
-        return "Entretien programmé";
-      case "accepted":
-        return "Acceptée";
-      case "rejected":
-        return "Refusée";
-      case "withdrawn":
-        return "Retirée";
-      default:
-        return "Inconnu";
+      case "pending": return "En cours";
+      case "interview": return "Entretien programmé";
+      case "accepted": return "Acceptée";
+      case "rejected": return "Refusée";
+      case "withdrawn": return "Retirée";
+      default: return "Inconnu";
     }
   };
 
-  const getStatusColor = (status: Application["status"]) => {
+  const getStatusColor = (status: string) => {
     switch (status) {
-      case "pending":
-        return "bg-yellow-100 text-yellow-800";
-      case "interview":
-        return "bg-blue-100 text-blue-800";
-      case "accepted":
-        return "bg-green-100 text-green-800";
-      case "rejected":
-        return "bg-red-100 text-red-800";
-      case "withdrawn":
-        return "bg-gray-100 text-gray-800";
-      default:
-        return "bg-gray-100 text-gray-800";
+      case "pending": return "bg-yellow-100 text-yellow-800";
+      case "interview": return "bg-blue-100 text-blue-800";
+      case "accepted": return "bg-green-100 text-green-800";
+      case "rejected": return "bg-red-100 text-red-800";
+      case "withdrawn": return "bg-gray-100 text-gray-800";
+      default: return "bg-gray-100 text-gray-800";
     }
   };
 
-  const getUrgencyColor = (urgency: Application["urgency"]) => {
+  const getUrgencyColor = (urgency: string) => {
     switch (urgency) {
-      case "high":
-        return "bg-red-100 text-red-800";
-      case "medium":
-        return "bg-yellow-100 text-yellow-800";
-      case "low":
-        return "bg-green-100 text-green-800";
-      default:
-        return "bg-gray-100 text-gray-800";
+      case "high": return "bg-red-100 text-red-800";
+      case "medium": return "bg-yellow-100 text-yellow-800";
+      case "low": return "bg-green-100 text-green-800";
+      default: return "bg-gray-100 text-gray-800";
     }
   };
 
-  // Fonction utilitaire pour convertir DD-MM-YYYY en Date
-  const parseDate = (dateString: string): Date => {
-    const [day, month, year] = dateString.split('-').map(Number);
-    return new Date(year, month - 1, day);
-  };
 
-  // Filtrage et tri des candidatures
-  const filteredApplications = applications
-    .filter(application => {
-      const matchesArchive = application.isArchived === showArchived;
-      
-      const matchesSearch = 
-        application.jobTitle.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        application.company.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        application.location.toLowerCase().includes(searchTerm.toLowerCase());
-      
-      const matchesFilter = 
-        selectedFilter === "all" ||
-        (selectedFilter === "bookmarked" && application.isBookmarked) ||
-        application.status === selectedFilter;
-      
-      return matchesArchive && matchesSearch && matchesFilter;
-    })
-    .sort((a, b) => {
-      if (showRecentFirst) {
-        // Les plus récents en premier
-        return parseDate(b.appliedDate).getTime() - parseDate(a.appliedDate).getTime();
-      } else {
-        // Les plus anciens en premier
-        return parseDate(a.appliedDate).getTime() - parseDate(b.appliedDate).getTime();
+  // Transformer les données de l'API - Gestion robuste des cas
+  let applications: Application[] = [];
+  
+  if (apiApplications) {
+    if (Array.isArray(apiApplications)) {
+      // Cas direct : apiApplications est un tableau
+      applications = transformApiApplications(apiApplications);
+    } else if (typeof apiApplications === 'object' && apiApplications !== null) {
+      // Cas normal : apiApplications.data contient le tableau
+      const apiData = (apiApplications as any).data;
+      if (Array.isArray(apiData)) {
+        applications = transformApiApplications(apiData);
       }
-    });
+    }
+  }
 
-  // Pagination
-  const totalPages = Math.ceil(filteredApplications.length / applicationsPerPage);
-  const startIndex = (currentPage - 1) * applicationsPerPage;
-  const endIndex = startIndex + applicationsPerPage;
-  const paginatedApplications = filteredApplications.slice(startIndex, endIndex);
+  // Filtrer et trier les candidatures
+  const filteredApplications = filterAndSortApplications(applications);
+
+  // Calculer les statistiques des filtres
+  const filters = filterStats(applications);
 
   // Helper pour ouvrir les modales de confirmation
   const openConfirmationModal = (
@@ -309,116 +229,24 @@ function MyApplicationsContent() {
     setConfirmationModal(prev => ({ ...prev, isOpen: false }));
   };
 
-  // Actions
-  const toggleBookmark = (applicationId: string) => {
-    const application = applications.find(a => a.id === applicationId);
-    const isBookmarked = application?.isBookmarked;
-    
-    // TODO: Implémenter l'API call pour toggle bookmark
-    // API: PUT /api/applications/:id/bookmark
-    // Pour l'instant, on affiche juste un message
-    toast({
-      title: isBookmarked ? "Candidature retirée des favoris" : "Candidature ajoutée aux favoris",
-      description: isBookmarked 
-        ? `"${application?.jobTitle}" chez ${application?.company} a été retirée de vos favoris.`
-        : `"${application?.jobTitle}" chez ${application?.company} a été ajoutée à vos favoris.`,
-      variant: "default",
-      duration: 3000,
-    });
-  };
+  // Hook pour les actions
+  const { actions } = useApplicationActions(
+    applications, 
+    openConfirmationModal, 
+    refetchApplications,
+    jobsInteractionsActions.updateApplicationStatus
+  );
 
-  const withdrawApplication = (applicationId: string) => {
-    const application = applications.find(a => a.id === applicationId);
-    
-    openConfirmationModal(
-      "Retirer ma candidature",
-      `Êtes-vous sûr de vouloir retirer votre candidature pour "${application?.jobTitle}" chez ${application?.company} ?\n\nCette action ne peut pas être annulée.`,
-      () => {
-        // TODO: Implémenter l'API call pour retirer la candidature
-        // API: PUT /api/applications/:id/withdraw
-        // await api.withdrawApplication(applicationId);
-        
-        // Pour l'instant, on affiche juste un message
-        toast({
-          title: "Candidature retirée",
-          description: `Votre candidature pour "${application?.jobTitle}" chez ${application?.company} a été retirée avec succès.`,
-          variant: "default",
-          duration: 4000,
-        });
-      },
-      "warning",
-      "Retirer",
-      "Annuler"
-    );
-  };
+  // Pagination
+  const totalPages = Math.ceil(filteredApplications.length / applicationsPerPage);
+  const startIndex = (currentPage - 1) * applicationsPerPage;
+  const endIndex = startIndex + applicationsPerPage;
+  const paginatedApplications = filteredApplications.slice(startIndex, endIndex);
+
+  // Actions gérées par le hook useApplicationActions
 
 
-  const viewInterviewDetails = (applicationId: string) => {
-    const application = applications.find(a => a.id === applicationId);
-    if (application?.interviewDate) {
-      // TODO: Implémenter l'API call pour récupérer les détails de l'entretien
-      // API: GET /api/applications/:id/interview-details
-      // const details = await api.getInterviewDetails(applicationId);
-      
-      toast({
-        title: "Détails de l'entretien",
-        description: `Entretien programmé le ${application.interviewDate} pour "${application.jobTitle}" chez ${application.company}. Préparez-vous bien et bonne chance !`,
-        variant: "default",
-        duration: 5000,
-      });
-    }
-  };
 
-  const requestFeedback = (applicationId: string) => {
-    const application = applications.find(a => a.id === applicationId);
-    
-    openConfirmationModal(
-      "Demander un retour",
-      `Voulez-vous demander un retour détaillé pour votre candidature "${application?.jobTitle}" chez ${application?.company} ?\n\nUn email sera envoyé au recruteur pour obtenir des informations sur votre candidature.`,
-      () => {
-        // TODO: Implémenter l'API call pour demander un retour
-        // API: POST /api/applications/:id/feedback-request
-        // await api.requestFeedback(applicationId);
-        
-        toast({
-          title: "Demande de retour envoyée",
-          description: `Votre demande de retour détaillé a été envoyée à ${application?.company} pour votre candidature "${application?.jobTitle}". Vous recevrez une réponse dans les plus brefs délais.`,
-          variant: "default",
-          duration: 4000,
-        });
-      },
-      "info",
-      "Envoyer la demande",
-      "Annuler"
-    );
-  };
-
-  const toggleArchive = (applicationId: string) => {
-    const application = applications.find(a => a.id === applicationId);
-    const action = application?.isArchived ? "désarchiver" : "archiver";
-    const actionPast = application?.isArchived ? "désarchivée" : "archivée";
-    
-    openConfirmationModal(
-      application?.isArchived ? "Désarchiver la candidature" : "Archiver la candidature",
-      `Êtes-vous sûr de vouloir ${action} votre candidature pour "${application?.jobTitle}" chez ${application?.company} ?\n\n${application?.isArchived ? "Elle redeviendra visible dans vos candidatures actives." : "Elle sera déplacée vers vos candidatures archivées."}`,
-      () => {
-        // TODO: Implémenter l'API call pour archiver/désarchiver
-        // API: PUT /api/applications/:id/archive
-        // await api.toggleArchive(applicationId);
-        
-        // Pour l'instant, on affiche juste un message
-        toast({
-          title: application?.isArchived ? "Candidature désarchivée" : "Candidature archivée",
-          description: `Votre candidature pour "${application?.jobTitle}" chez ${application?.company} a été ${actionPast} avec succès.`,
-          variant: "default",
-          duration: 3000,
-        });
-      },
-      "default",
-      application?.isArchived ? "Désarchiver" : "Archiver",
-      "Annuler"
-    );
-  };
 
 
   return (
@@ -450,7 +278,7 @@ function MyApplicationsContent() {
               transition={{ duration: 0.5, delay: 0.1 }}
               className="lg:col-span-1"
             >
-              <Card className="backdrop-blur-sm border-0 shadow-lg mb-6">
+              <Card className="bg-background/95 backdrop-blur-sm border border-border/50 shadow-sm mb-6 sticky top-4">
                 <CardHeader>
                   <CardTitle className="flex items-center">
                     <Filter className="h-5 w-5 mr-2 text-cyan-600" />
@@ -464,8 +292,8 @@ function MyApplicationsContent() {
                     <Input
                       placeholder="Rechercher..."
                       className="pl-9"
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
+                      value={filtersState.searchTerm}
+                      onChange={(e) => filtersActions.setSearchTerm(e.target.value)}
                     />
                   </div>
 
@@ -474,14 +302,14 @@ function MyApplicationsContent() {
                     {filters.map((filter) => (
                       <Button
                         key={filter.id}
-                        variant={selectedFilter === filter.id ? "default" : "ghost"}
+                        variant={filtersState.selectedFilter === filter.id ? "default" : "ghost"}
                         className={cn(
                           "w-full justify-start",
-                          selectedFilter === filter.id
+                          filtersState.selectedFilter === filter.id
                             ? "bg-cyan-500 text-white hover:bg-cyan-600"
                             : "hover:bg-muted"
                         )}
-                        onClick={() => setSelectedFilter(filter.id)}
+                        onClick={() => filtersActions.setSelectedFilter(filter.id)}
                       >
                         {filter.label}
                         {filter.count !== undefined && (
@@ -489,7 +317,7 @@ function MyApplicationsContent() {
                             variant="secondary"
                             className={cn(
                               "ml-auto",
-                              selectedFilter === filter.id
+                              filtersState.selectedFilter === filter.id
                                 ? "bg-white text-cyan-600"
                                 : "bg-muted text-muted-foreground"
                             )}
@@ -504,29 +332,29 @@ function MyApplicationsContent() {
                   {/* Tri simple */}
                   <div className="space-y-2 mb-4">
                     <Button
-                      variant={showRecentFirst ? "default" : "outline"}
+                      variant={filtersState.showRecentFirst ? "default" : "outline"}
                       size="sm"
-                      onClick={() => setShowRecentFirst(!showRecentFirst)}
+                      onClick={() => filtersActions.setShowRecentFirst(!filtersState.showRecentFirst)}
                       className="w-full"
                     >
-                      {showRecentFirst ? <TrendingUp className="h-4 w-4 mr-2" /> : <TrendingDown className="h-4 w-4 mr-2" />}
-                      {showRecentFirst ? "Les plus récents" : "Les plus anciens"}
+                      {filtersState.showRecentFirst ? <TrendingUp className="h-4 w-4 mr-2" /> : <TrendingDown className="h-4 w-4 mr-2" />}
+                      {filtersState.showRecentFirst ? "Les plus récents" : "Les plus anciens"}
                     </Button>
                   </div>
 
                   {/* Toggle archivées */}
                   <div className="space-y-2">
                     <Button
-                      variant={showArchived ? "default" : "outline"}
+                      variant={filtersState.showArchived ? "default" : "outline"}
                       size="sm"
                       onClick={() => {
-                        setShowArchived(!showArchived);
+                        filtersActions.setShowArchived(!filtersState.showArchived);
                         setCurrentPage(1); // Reset à la première page
                       }}
                       className="w-full"
                     >
                       <Archive className="h-4 w-4 mr-2" />
-                      {showArchived ? "Candidatures actives" : "Candidatures archivées"}
+                      {filtersState.showArchived ? "Candidatures actives" : "Candidatures archivées"}
                     </Button>
                   </div>
                 </CardContent>
@@ -542,7 +370,7 @@ function MyApplicationsContent() {
             >
               {/* État de chargement */}
               {applicationsLoading && (
-                <Card className="backdrop-blur-sm border-0 shadow-lg">
+                <Card className="bg-background/95 backdrop-blur-sm border border-border/50 shadow-sm">
                   <CardContent className="p-8 text-center">
                     <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-600 mx-auto mb-4"></div>
                     <Typography variant="h4" className="text-xl font-semibold mb-2">
@@ -557,7 +385,7 @@ function MyApplicationsContent() {
 
               {/* État d'erreur */}
               {applicationsError && !applicationsLoading && (
-                <Card className="backdrop-blur-sm border-0 shadow-lg">
+                <Card className="bg-background/95 backdrop-blur-sm border border-border/50 shadow-sm">
                   <CardContent className="p-8 text-center">
                     <CircleX className="h-12 w-12 text-red-500 mx-auto mb-4" />
                     <Typography variant="h4" className="text-xl font-semibold mb-2 text-red-600">
@@ -578,7 +406,7 @@ function MyApplicationsContent() {
 
               {/* Liste des candidatures ou message vide */}
               {!applicationsLoading && !applicationsError && paginatedApplications.length === 0 ? (
-                <Card className="backdrop-blur-sm border-0 shadow-lg">
+                <Card className="bg-background/95 backdrop-blur-sm border border-border/50 shadow-sm">
                   <CardContent className="p-8 text-center">
                     <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                     <Typography variant="h4" className="text-xl font-semibold mb-2">
@@ -590,36 +418,37 @@ function MyApplicationsContent() {
                   </CardContent>
                 </Card>
               ) : (
-                <div className="space-y-4">
-                  {paginatedApplications.map((application) => (
+                <div className="space-y-6">
+                  {paginatedApplications.map((application, index) => (
                     <Card
-                      key={application.id}
-                      className="backdrop-blur-sm border-0 shadow-lg hover:shadow-xl transition-all duration-300"
+                      key={application.metadata.id}
+                      className="relative bg-background/95 backdrop-blur-sm border border-border/50 shadow-sm hover:shadow-md transition-all duration-300 rounded-xl overflow-hidden"
+                      style={{ zIndex: paginatedApplications.length - index }}
                     >
                       <CardContent className="p-6">
                         {/* Header de la candidature */}
-                        <div className="flex items-start justify-between mb-4">
+                        <div className="flex items-start justify-between mb-6">
                           <div className="flex items-center space-x-4">
                             <img
-                              src={application.companyLogo}
-                              alt={application.company}
+                              src={application.company.logo}
+                              alt={`Logo entreprise ${application.company.id || 'unknown'}`}
                               className="h-12 w-12 rounded-lg object-cover border border-border"
                             />
                             <div>
                               <Typography variant="h4" className="text-lg font-bold text-foreground">
-                                {application.jobTitle}
+                                {application.jobOffer.title}
                               </Typography>
                               <Typography variant="muted" className="text-sm text-muted-foreground">
-                                {application.company} • {application.location}
+                                {application.company.name} • {application.jobOffer.location}
                               </Typography>
                             </div>
                           </div>
                           <div className="flex items-center space-x-2">
-                            <Badge className={cn("flex items-center gap-1", getStatusColor(application.status))}>
-                              {getStatusIcon(application.status)}
-                              {getStatusLabel(application.status)}
+                            <Badge className={cn("flex items-center gap-1", getStatusColor(application.metadata.status))}>
+                              {getStatusIcon(application.metadata.status)}
+                              {getStatusLabel(application.metadata.status)}
                             </Badge>
-                            {application.urgency === "high" && (
+                            {application.jobOffer.urgency === "high" && (
                               <Badge className="bg-red-100 text-red-800">
                                 <Zap className="h-3 w-3 mr-1" />
                                 Urgent
@@ -632,18 +461,18 @@ function MyApplicationsContent() {
                         <div className="grid grid-cols-2 gap-4 text-sm text-muted-foreground mb-4">
                           <div className="flex items-center">
                             <Briefcase className="h-4 w-4 mr-2 text-cyan-500" />
-                            <span>{application.contractType}</span>
+                            <span>{application.jobOffer.contractType}</span>
                           </div>
                           <div className="flex items-center">
                             <DollarSign className="h-4 w-4 mr-2 text-cyan-500" />
-                            <span>{application.salaryRange}</span>
+                            <span>{application.jobOffer.salaryRange}</span>
                           </div>
                         </div>
 
                         {/* Date de postulation */}
                         <div className="flex items-center text-sm text-muted-foreground mb-4">
                           <Calendar className="h-4 w-4 mr-2 text-cyan-500" />
-                          <span>Postulé le {application.appliedDate}</span>
+                          <span>Postulé le {application.metadata.appliedDate}</span>
                         </div>
 
                         {/* Actions */}
@@ -653,57 +482,54 @@ function MyApplicationsContent() {
                               variant="outline"
                               size="sm"
                               onClick={() => setExpandedApplication(
-                                expandedApplication === application.id ? null : application.id
+                                expandedApplication === application.metadata.id ? null : application.metadata.id
                               )}
                             >
-                              {expandedApplication === application.id ? (
+                              {expandedApplication === application.metadata.id ? (
                                 <ChevronUp className="h-4 w-4 mr-2" />
                               ) : (
                                 <ChevronDown className="h-4 w-4 mr-2" />
                               )}
-                              {expandedApplication === application.id ? 'Masquer' : 'Détails'}
+                              {expandedApplication === application.metadata.id ? 'Masquer' : 'Détails'}
                             </Button>
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => toggleBookmark(application.id)}
+                              onClick={() => jobsInteractionsActions.toggleBookmark(parseInt((application.jobOffer as any).id))}
+                              className={application.metadata.isBookmarked ? "text-primary border-primary" : ""}
                             >
-                              {application.isBookmarked ? (
-                                <BookmarkCheck className="h-4 w-4 mr-2 text-yellow-500" />
-                              ) : (
-                                <Bookmark className="h-4 w-4 mr-2" />
-                              )}
-                              {application.isBookmarked ? 'Favori' : 'Favoris'}
+                              <Bookmark className={`h-4 w-4 mr-2 ${application.metadata.isBookmarked ? "fill-current" : ""}`} />
+                              {application.metadata.isBookmarked ? 'Sauvegardée' : 'Sauvegarder'}
                             </Button>
                           </div>
                           <div className="flex items-center space-x-2">
-                            {application.status === "pending" && (
+                            {application.metadata.status === "pending" && (
                               <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => withdrawApplication(application.id)}
+                                onClick={() => actions.withdrawApplication(application.metadata.id)}
                                 className="text-orange-600 hover:text-orange-700 hover:bg-orange-50"
                               >
                                 <CircleX className="h-4 w-4 mr-2" />
                                 Retirer ma candidature
                               </Button>
                             )}
-                            {application.status === "interview" && application.interviewDate && (
+                            {application.metadata.status === "interview" && application.metadata.interviewDate && (
                               <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => viewInterviewDetails(application.id)}
+                                onClick={() => actions.viewInterviewDetails(application.metadata.id)}
                                 className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
                               >
                                 <CalendarCheck className="h-4 w-4 mr-2" />
-                                Entretien programmé le {application.interviewDate}
+                                Entretien programmé le {application.metadata.interviewDate}
                               </Button>
                             )}
-                            {application.status === "rejected" && (
+                            {application.metadata.status === "rejected" && (
                               <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => requestFeedback(application.id)}
+                                onClick={() => actions.requestFeedback(application.metadata.id)}
                                 className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
                               >
                                 <FileText className="h-4 w-4 mr-2" />
@@ -713,23 +539,23 @@ function MyApplicationsContent() {
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => toggleArchive(application.id)}
+                              onClick={() => actions.toggleArchive(application.metadata.id)}
                               className="text-gray-600 hover:text-gray-700 hover:bg-gray-50"
                             >
                               <Archive className="h-4 w-4 mr-2" />
-                              {application.isArchived ? "Désarchiver" : "Archiver"}
+                              {application.metadata.isArchived ? "Désarchiver" : "Archiver"}
                             </Button>
                           </div>
                         </div>
 
                         {/* Détails expandables */}
-                        {expandedApplication === application.id && (
+                        {expandedApplication === application.metadata.id && (
                           <motion.div
                             initial={{ opacity: 0, height: 0 }}
                             animate={{ opacity: 1, height: "auto" }}
                             exit={{ opacity: 0, height: 0 }}
                             transition={{ duration: 0.3 }}
-                            className="mt-4 pt-4 border-t border-border"
+                            className="mt-6 pt-6 border-t border-border/50 bg-muted/20 -mx-6 px-6 pb-6"
                           >
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                               {/* Description du poste */}
@@ -738,7 +564,7 @@ function MyApplicationsContent() {
                                   Description du poste
                                 </Typography>
                                 <Typography variant="muted" className="text-sm">
-                                  {application.jobDescription}
+                                  {application.jobOffer.description}
                                 </Typography>
                               </div>
 
@@ -748,7 +574,7 @@ function MyApplicationsContent() {
                                   Compétences requises
                                 </Typography>
                                 <div className="flex flex-wrap gap-2">
-                                  {application.requirements.map((req, index) => (
+                                  {application.jobOffer.requirements.map((req, index) => (
                                     <Badge key={index} variant="secondary" className="text-xs">
                                       {req}
                                     </Badge>
@@ -762,7 +588,7 @@ function MyApplicationsContent() {
                                   Avantages
                                 </Typography>
                                 <div className="flex flex-wrap gap-2">
-                                  {application.benefits.map((benefit, index) => (
+                                  {application.jobOffer.benefits.map((benefit, index) => (
                                     <Badge key={index} variant="outline" className="text-xs">
                                       {benefit}
                                     </Badge>
@@ -771,7 +597,7 @@ function MyApplicationsContent() {
                               </div>
 
                               {/* Informations recruteur */}
-                              {application.recruiterName && (
+                              {application.company.recruiterName && (
                                 <div>
                                   <Typography variant="h5" className="text-sm font-semibold mb-2">
                                     Contact recruteur
@@ -779,7 +605,7 @@ function MyApplicationsContent() {
                                   <div className="space-y-1">
                                     <div className="flex items-center text-sm">
                                       <User className="h-4 w-4 mr-2 text-cyan-500" />
-                                      <span>{application.recruiterName}</span>
+                                      <span>{application.company.recruiterName}</span>
                                     </div>
                                   </div>
                                 </div>
@@ -787,13 +613,15 @@ function MyApplicationsContent() {
 
                               {/* Documents joints */}
                               <div className="md:col-span-2">
-                                <Typography variant="h5" className="text-sm font-semibold mb-2">
+                                <div className="flex items-center justify-between mb-4">
+                                  <Typography variant="h5" className="text-sm font-semibold">
                                   Documents envoyés
                                 </Typography>
-                                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                   {/* CV */}
                                   {application.documents.cv && (
-                                    <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border">
+                                    <div className="flex items-center justify-between p-4 bg-background/50 rounded-lg border border-border/50 shadow-sm hover:shadow-md transition-shadow duration-200">
                                       <div className="flex items-center space-x-2">
                                         <FileText className="h-4 w-4 text-cyan-500" />
                                         <div>
@@ -834,7 +662,7 @@ function MyApplicationsContent() {
 
                                   {/* Lettre de motivation */}
                                   {application.documents.coverLetter && (
-                                    <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border">
+                                    <div className="flex items-center justify-between p-4 bg-background/50 rounded-lg border border-border/50 shadow-sm hover:shadow-md transition-shadow duration-200">
                                       <div className="flex items-center space-x-2">
                                         <FileText className="h-4 w-4 text-cyan-500" />
                                         <div>
@@ -875,7 +703,7 @@ function MyApplicationsContent() {
 
                                   {/* Portfolio */}
                                   {application.documents.portfolio && (
-                                    <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border">
+                                    <div className="flex items-center justify-between p-4 bg-background/50 rounded-lg border border-border/50 shadow-sm hover:shadow-md transition-shadow duration-200">
                                       <div className="flex items-center space-x-2">
                                         <FileText className="h-4 w-4 text-cyan-500" />
                                         <div>
@@ -914,6 +742,8 @@ function MyApplicationsContent() {
                                     </div>
                                   )}
                                 </div>
+                                
+                                {/* Les documents sont ajoutés automatiquement lors de la candidature */}
                               </div>
                             </div>
                           </motion.div>

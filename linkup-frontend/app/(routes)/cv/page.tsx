@@ -185,12 +185,12 @@ function CVContent() {
 
   return (
     <ProtectedRoute>
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-cyan-50/30 dark:from-slate-900 dark:via-slate-800 dark:to-cyan-900/20">
+      <div className="min-h-screen bg-gradient-to-br from-muted/30 via-background to-primary/5">
         <Container className="py-8">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center space-x-4">
               <BackButton fallbackPath="/dashboard" />
-              <Typography variant="h2" className="text-2xl font-bold text-slate-900 dark:text-white">
+              <Typography variant="h2" className="text-2xl font-bold text-foreground">
                 Mon CV
               </Typography>
             </div>
@@ -200,7 +200,7 @@ function CVContent() {
                   variant="outline" 
                   size="sm"
                   onClick={handleShareCV}
-                  className="hover:bg-cyan-50 hover:border-cyan-300 hover:text-cyan-700"
+                  className="hover:bg-primary/10 hover:border-primary/20 hover:text-primary"
                 >
                   <Share2 className="h-4 w-4 mr-2" />
                   Partager
@@ -226,10 +226,10 @@ function CVContent() {
               className="lg:col-span-2"
             >
               {!hasCV ? (
-                <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg">
+                <Card className="backdrop-blur-sm border-0 shadow-lg">
                   <CardContent className="p-8 text-center">
-                    <div className="h-20 w-20 rounded-full bg-cyan-100 dark:bg-cyan-900/20 flex items-center justify-center mx-auto mb-6">
-                      <FileText className="h-10 w-10 text-cyan-600 dark:text-cyan-400" />
+                    <div className="h-20 w-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
+                      <FileText className="h-10 w-10 text-primary" />
                     </div>
                     <Typography variant="h4" className="text-xl font-semibold mb-4">
                       Aucun CV importé
@@ -263,13 +263,13 @@ function CVContent() {
                         )}
                       </Button>
                     </div>
-                    <div className="mt-4 text-xs text-slate-500 dark:text-slate-400">
+                    <div className="mt-4 text-xs text-muted-foreground">
                       Formats acceptés : PDF • Taille maximale : 5MB
                     </div>
                   </CardContent>
                 </Card>
               ) : (
-                <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg">
+                <Card className="backdrop-blur-sm border-0 shadow-lg">
                   <CardHeader>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-3">
@@ -281,7 +281,7 @@ function CVContent() {
                           <CardDescription>{cvFileName}</CardDescription>
                         </div>
                       </div>
-                      <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
+                      <Badge className="bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300">
                         <CheckCircle className="h-3 w-3 mr-1" />
                         Importé
                       </Badge>
@@ -291,12 +291,12 @@ function CVContent() {
                     <div className="space-y-4">
                       <div className="grid grid-cols-2 gap-4 text-sm">
                         <div className="flex items-center">
-                          <Calendar className="h-4 w-4 mr-2 text-cyan-500" />
-                          <span className="text-slate-600 dark:text-slate-300">Importé le : {cvUploadDate}</span>
+                          <Calendar className="h-4 w-4 mr-2 text-primary" />
+                          <span className="text-muted-foreground">Importé le : {cvUploadDate}</span>
                         </div>
                         <div className="flex items-center">
-                          <FileText className="h-4 w-4 mr-2 text-cyan-500" />
-                          <span className="text-slate-600 dark:text-slate-300">Format : PDF</span>
+                          <FileText className="h-4 w-4 mr-2 text-primary" />
+                          <span className="text-muted-foreground">Format : PDF</span>
                         </div>
                       </div>
                       
@@ -320,7 +320,7 @@ function CVContent() {
                         <Button 
                           variant="outline" 
                           onClick={handleDeleteCV}
-                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                          className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -365,10 +365,10 @@ function CVContent() {
               transition={{ duration: 0.5, delay: 0.1 }}
               className="lg:col-span-1"
             >
-              <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-lg">
+              <Card className="backdrop-blur-sm border-0 shadow-lg">
                 <CardHeader>
                   <CardTitle className="flex items-center">
-                    <Award className="h-5 w-5 mr-2 text-cyan-600" />
+                    <Award className="h-5 w-5 mr-2 text-primary" />
                     Conseils CV
                   </CardTitle>
                 </CardHeader>

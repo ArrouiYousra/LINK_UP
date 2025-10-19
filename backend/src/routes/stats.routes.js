@@ -1,5 +1,5 @@
 import express from "express";
-import { getGlobalStats, getCompanyStats, getIndustryStats, getApplicationStatusStats } from "../services/statsStore.js";
+import { getGlobalStats, getCompanyStats, getTopCompanies, getIndustryStats, getApplicationStatusStats } from "../services/statsStore.js";
 
 const router = express.Router();
 
@@ -27,6 +27,21 @@ router.get("/companies", async (_, res) => {
 		res.json({ data: stats });
 	} catch (error) {
 		console.error("GET /stats/companies error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * GET /stats/top-companies
+ * Entreprises avec le plus d'offres (pour "Entreprises à la une")
+ */
+router.get("/top-companies", async (req, res) => {
+	try {
+		const limit = parseInt(req.query.limit) || 3;
+		const stats = await getTopCompanies(limit);
+		res.json({ data: stats });
+	} catch (error) {
+		console.error("GET /stats/top-companies error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });

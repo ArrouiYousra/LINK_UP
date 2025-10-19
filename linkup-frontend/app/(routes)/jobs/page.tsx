@@ -19,26 +19,35 @@
 
 import { useEffect, useMemo, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { JobsHeader } from "@/components/jobs/jobs-header";
+import { CleanJobsHeader } from "@/components/jobs/clean-jobs-header";
 import { JobsList } from "@/components/jobs/jobs-list";
 import { JobsSidebar } from "@/components/jobs/jobs-sidebar";
 import { NetworkErrorState, ServerErrorState } from "@/components/jobs/error-states";
+import { AdvancedFilters } from "@/components/jobs/advanced-filters";
 import { useJobsFilters } from "@/hooks/use-jobs-filters";
-import { useJobsInteractions } from "@/hooks/use-jobs-interactions";
 import { useJobsPagination } from "@/hooks/use-jobs-pagination";
+import { useJobsInteractionsContext } from "@/contexts/JobsInteractionsContext";
+import { useTopCompanies } from "@/hooks/use-api";
 import { PaginationControls } from "@/components/jobs/pagination-controls";
 import { Container } from "@/components/layout/container";
 import { Button } from "@/components/ui/button";
 import { Typography } from "@/components/ui/typography";
-import { Settings } from "lucide-react";
+import { Settings, RefreshCw } from "lucide-react";
+import { ApplicationModal } from "@/components/jobs/application-modal";
+import { useState } from "react";
 
 export default function JobsPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  
+  // État pour le modal d'application (comme showAdvancedFilters)
+  const [showApplicationModal, setShowApplicationModal] = useState(false);
+  const [selectedJob, setSelectedJob] = useState<any>(null);
 
   // Hooks personnalisés pour la logique métier
   const { state: filtersState, actions: filtersActions, apiFilters } = useJobsFilters();
-  const { state: interactionsState, actions: interactionsActions } = useJobsInteractions();
+  const { state: interactionsState, actions: interactionsActions } = useJobsInteractionsContext();
+  
   
   // Hook de pagination avec cache
   const {
@@ -50,53 +59,41 @@ export default function JobsPage() {
     actions: paginationActions
   } = useJobsPagination({
     filters: apiFilters,
-    initialItemsPerPage: 10
+    initialItemsPerPage: 5
   });
 
-  // Lire le paramètre company de l'URL
+  // Hook pour récupérer les top companies depuis le backend
+  const { data: topCompaniesData, loading: topCompaniesLoading } = useTopCompanies(3);
+
+  // Lire les paramètres de l'URL (company et search)
   useEffect(() => {
     const companyParam = searchParams.get('company');
+    const searchParam = searchParams.get('search');
+    
     if (companyParam) {
       filtersActions.setCompanyFilter(companyParam);
-    }
-  }, [searchParams, filtersActions.setCompanyFilter]);
-
-  // Gestion du clic en dehors du dropdown de localisation
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as Element;
-      if (!target.closest('.location-dropdown-container')) {
-        filtersActions.setShowLocationDropdown(false);
+      // Si on a un paramètre search, c'est le nom de l'entreprise
+      if (searchParam) {
+        filtersActions.setCompanyName(decodeURIComponent(searchParam));
       }
-    };
-
-    if (filtersState.showLocationDropdown) {
-      document.addEventListener('mousedown', handleClickOutside);
-      return () => document.removeEventListener('mousedown', handleClickOutside);
     }
-  }, [filtersState.showLocationDropdown, filtersActions.setShowLocationDropdown]);
-
-  // Calcul des top companies
-  const topCompanies = useMemo(() => {
-    if (!jobs || jobs.length === 0) return [];
     
-    const companyStats = jobs.reduce((acc, job) => {
-      if (!acc[job.company]) {
-        const hash = job.company.split('').reduce((a, b) => {
-          a = ((a << 5) - a) + b.charCodeAt(0);
-          return a & a;
-        }, 0);
-        const rating = 4.5 + (Math.abs(hash) % 50) / 100;
-        acc[job.company] = { name: job.company, jobs: 0, rating };
-      }
-      acc[job.company].jobs++;
-      return acc;
-    }, {} as Record<string, { name: string; jobs: number; rating: number }>);
+    if (searchParam && !companyParam) {
+      // Si on a seulement search sans company, c'est une recherche normale
+      filtersActions.setSearchTerm(decodeURIComponent(searchParam));
+    }
+  }, [searchParams, filtersActions.setCompanyFilter, filtersActions.setCompanyName, filtersActions.setSearchTerm]);
 
-    return Object.values(companyStats)
-      .sort((a, b) => b.jobs - a.jobs)
-      .slice(0, 3);
-  }, [jobs]);
+
+  // Transformation des top companies depuis le backend
+  const topCompanies = useMemo(() => {
+    if (!topCompaniesData || !(topCompaniesData as any)?.data) return [];
+    
+    return (topCompaniesData as any).data.map((company: any) => ({
+      name: company.name,
+      jobs: company.jobsAvailable
+    }));
+  }, [topCompaniesData]);
 
   // Actions mémorisées pour optimiser les performances
   const handleViewJobDetails = useCallback((jobId: number) => {
@@ -110,6 +107,22 @@ export default function JobsPage() {
   const handleNewSearch = useCallback(() => {
     filtersActions.setSearchTerm("");
   }, [filtersActions.setSearchTerm]);
+
+  // Fonction pour ouvrir le modal d'application (comme setShowAdvancedFilters)
+  const handleOpenApplicationModal = useCallback((job: any) => {
+    setSelectedJob(job);
+    setShowApplicationModal(true);
+  }, []);
+
+  const handleCloseApplicationModal = useCallback(() => {
+    setShowApplicationModal(false);
+    setSelectedJob(null);
+  }, []);
+
+  const handleConfirmApplication = useCallback((jobId: number) => {
+    interactionsActions.applyToJob(jobId);
+    handleCloseApplicationModal();
+  }, [interactionsActions, handleCloseApplicationModal]);
 
   const handleRetry = useCallback(() => {
     refetch();
@@ -154,14 +167,68 @@ export default function JobsPage() {
         </>
       )}
 
-      {/* Header avec recherche et filtres */}
-      <JobsHeader
+      {/* Header propre et simple */}
+      <CleanJobsHeader
         filters={filtersState}
         actions={filtersActions}
-        locations={filtersState.filteredLocations}
-        jobTypes={filtersState.jobTypes}
-        filteredLocations={filtersState.filteredLocations}
       />
+
+      {/* Section de statistiques */}
+      <section className="py-6 bg-muted/30 border-b">
+        <Container>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="bg-background rounded-lg p-4 border shadow-sm">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground">Total des offres</p>
+                  <p className="text-2xl font-bold text-foreground">{pagination.totalItems}</p>
+                </div>
+                <div className="h-8 w-8 bg-blue-100 rounded-full flex items-center justify-center">
+                  <span className="text-blue-600 text-sm font-semibold">📋</span>
+                </div>
+              </div>
+            </div>
+            
+            <div className="bg-background rounded-lg p-4 border shadow-sm">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground">Candidatures envoyées</p>
+                  <p className="text-2xl font-bold text-green-600">{interactionsState.appliedJobs.size}</p>
+                </div>
+                <div className="h-8 w-8 bg-green-100 rounded-full flex items-center justify-center">
+                  <span className="text-green-600 text-sm font-semibold">✓</span>
+                </div>
+              </div>
+            </div>
+            
+            <div className="bg-background rounded-lg p-4 border shadow-sm">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground">Candidatures retirées</p>
+                  <p className="text-2xl font-bold text-red-600">{interactionsState.withdrawnJobs.size}</p>
+                </div>
+                <div className="h-8 w-8 bg-red-100 rounded-full flex items-center justify-center">
+                  <span className="text-red-600 text-sm font-semibold">✗</span>
+                </div>
+              </div>
+            </div>
+            
+            <div className="bg-background rounded-lg p-4 border shadow-sm">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground">Nouvelles opportunités</p>
+                  <p className="text-2xl font-bold text-cyan-600">
+                    {pagination.totalItems - interactionsState.appliedJobs.size - interactionsState.withdrawnJobs.size}
+                  </p>
+                </div>
+                <div className="h-8 w-8 bg-cyan-100 rounded-full flex items-center justify-center">
+                  <span className="text-cyan-600 text-sm font-semibold">+</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </Container>
+      </section>
 
       {/* Contenu principal */}
       <section className="py-12">
@@ -177,15 +244,17 @@ export default function JobsPage() {
                     Filtré par entreprise:
                   </span>
                   <span className="px-3 py-1 bg-primary/10 text-primary text-sm rounded-full">
-                    {jobs.find(job => job.companyId.toString() === filtersState.companyFilter)?.company}
+                    {filtersState.companyName || 'Entreprise'}
                   </span>
                   <Button 
                     variant="outline" 
                     size="sm"
                     onClick={() => {
                       filtersActions.setCompanyFilter(null);
+                      filtersActions.setCompanyName(null);
                       const url = new URL(window.location.href);
                       url.searchParams.delete('company');
+                      url.searchParams.delete('search');
                       window.history.replaceState({}, '', url.toString());
                     }}
                     className="text-xs"
@@ -195,13 +264,24 @@ export default function JobsPage() {
                 </div>
               )}
             </div>
-            <Button 
-              variant="outline"
-              onClick={() => filtersActions.setShowAdvancedFilters(true)}
-            >
-              <Settings className="h-4 w-4 mr-2" />
-              Filtres avancés
-            </Button>
+            <div className="flex items-center space-x-2">
+              <Button 
+                variant="outline"
+                size="sm"
+                onClick={() => interactionsActions.refreshData()}
+                title="Rafraîchir les statistiques"
+              >
+                <RefreshCw className="h-4 w-4 mr-2" />
+                Actualiser
+              </Button>
+              <Button 
+                variant="outline"
+                onClick={() => filtersActions.setShowAdvancedFilters(true)}
+              >
+                <Settings className="h-4 w-4 mr-2" />
+                Filtres avancés
+              </Button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -216,6 +296,7 @@ export default function JobsPage() {
                 onViewJobDetails={handleViewJobDetails}
                 onClearFilters={handleClearFilters}
                 onNewSearch={handleNewSearch}
+                onOpenApplicationModal={handleOpenApplicationModal}
               />
               
               {/* Contrôles de pagination */}
@@ -231,12 +312,37 @@ export default function JobsPage() {
 
             {/* Sidebar */}
             <JobsSidebar
-              data={{ jobs, loading, error, topCompanies }}
+              data={{ jobs, loading, error, topCompanies: topCompanies as any[], pagination }}
               actions={{ retry: refetch }}
             />
           </div>
         </Container>
       </section>
+
+      {/* Modal des filtres avancés */}
+      <AdvancedFilters
+        filters={filtersState}
+        actions={filtersActions}
+        isOpen={filtersState.showAdvancedFilters}
+        onClose={() => filtersActions.setShowAdvancedFilters(false)}
+      />
+
+      {/* Modal de candidature */}
+      {selectedJob && (
+        <ApplicationModal
+          isOpen={showApplicationModal}
+          onClose={handleCloseApplicationModal}
+          job={{
+            id: selectedJob.id,
+            title: selectedJob.title,
+            company: selectedJob.company,
+            location: selectedJob.location,
+            salaryRange: selectedJob.salaryRange
+          }}
+          onApply={handleConfirmApplication}
+          isApplying={interactionsState.savedJobsLoading}
+        />
+      )}
     </div>
   );
 }

@@ -2,7 +2,7 @@ import dotenv from "dotenv";
 dotenv.config();
 import app from "./app.js";
 import { initDB } from "./database/db.js";
-import { createUser } from "./services/adminStore.js";
+import { createUser } from "./services/userStore.js";
 
 const PORT = process.env.PORT || 3000;
 
@@ -19,7 +19,7 @@ initDB();
 async function createDefaultAdmin() {
 	try {
 		const { findByEmail } = await import("./services/userStore.js");
-		const existingAdmin = await findByEmail('admin@test.com');
+		const existingAdmin = await findByEmail('admin@example.com');
 		if (existingAdmin) {
 			console.log('L\'administrateur par défaut existe déjà.');
 			return;
@@ -32,15 +32,15 @@ async function createDefaultAdmin() {
 		const password_hash = await bcrypt.hash('admin123', 10);
 
 		await createUser({
-			email: 'admin@test.com',
+			email: 'admin@example.com',
 			password_hash: password_hash,
 			firstname: 'Admin',
-			lastname: 'Test',
+			lastname: 'User',
 			role: 'admin',
 			phone: '0123456789'
 		});
 
-		console.log('Administrateur par défaut créé : admin@test.com / admin123');
+		console.log('Administrateur par défaut créé : admin@example.com / admin123');
 	} catch (error) {
 		console.error('Erreur lors de la création de l\'administrateur par défaut:', error.message);
 	}

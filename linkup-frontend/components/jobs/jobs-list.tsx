@@ -18,6 +18,7 @@ interface JobsListProps {
   onViewJobDetails: (jobId: number) => void;
   onClearFilters: () => void;
   onNewSearch: () => void;
+  onOpenApplicationModal: (job: Job) => void;
 }
 
 export const JobsList: React.FC<JobsListProps> = ({
@@ -28,7 +29,8 @@ export const JobsList: React.FC<JobsListProps> = ({
   actions,
   onViewJobDetails,
   onClearFilters,
-  onNewSearch
+  onNewSearch,
+  onOpenApplicationModal,
 }) => {
   // Skeleton de chargement
   if (loading) {
@@ -75,20 +77,22 @@ export const JobsList: React.FC<JobsListProps> = ({
     <div className="space-y-6 animate-fade-in">
       {jobs.map((job, index) => (
         <div 
-          key={job.id}
+          key={job.id || job.id_job_offer || `job-${index}`}
           className="animate-slide-up"
           style={{ animationDelay: `${index * 100}ms` }}
         >
           <JobCard
             job={job}
-            isFavorite={actions.isFavorite(job.id)}
             isSaved={actions.isSaved(job.id)}
-            isFollowingCompany={actions.isFollowingCompany(job.companyId)}
-            onToggleFavorite={actions.toggleFavorite}
+            isApplied={actions.isApplied(job.id)}
+            isWithdrawn={actions.isWithdrawn(job.id)}
+            canApply={actions.canApply(job.id)}
+            isSaving={interactions.savedJobsLoading}
             onToggleBookmark={actions.toggleBookmark}
             onShareJob={actions.shareJob}
             onViewJobDetails={onViewJobDetails}
-            onToggleFollowCompany={actions.toggleFollowCompany}
+            onApplyToJob={actions.applyToJob}
+            onOpenApplicationModal={onOpenApplicationModal}
           />
         </div>
       ))}

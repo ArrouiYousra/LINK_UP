@@ -19,8 +19,12 @@ import { Badge } from "@/components/ui/badge";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { useToast } from "@/hooks/use-toast";
 import { Toaster } from "@/components/ui/toaster";
+import CompanyHeader from "@/components/layout/company-header";
+import { useAuth } from "@/contexts/AuthContext";
+import { useCompanyDashboardStats, useCompanyRecentApplications, useCompanyActiveJobs, useCompanyUpcomingInterviews } from "@/hooks/use-api";
+import { BackendStatus } from "@/components/ui/backend-status";
+import { useSearchParams } from "next/navigation";
 import { 
-  TrendingUp, 
   Users, 
   Briefcase, 
   Eye,
@@ -44,7 +48,6 @@ import {
   AlertCircle,
   UserPlus,
   FileText,
-  BarChart3,
   PieChart,
   Activity,
   TrendingDown,
@@ -63,125 +66,147 @@ import {
   Upload,
   Share2,
   Heart,
-  Bookmark
+  Bookmark,
+  FileX,
+  UserSearch
 } from "lucide-react";
 
 export default function CompanyDashboardPage() {
   const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState("overview");
+  const { user: company, isAuthenticated, isLoading: authLoading } = useAuth();
+  const searchParams = useSearchParams();
+  const refreshParam = searchParams.get('refresh');
 
-  // Données simulées pour le dashboard entreprise
-  const companyStats = {
-    totalJobs: 12,
-    activeJobs: 8,
-    totalApplications: 156,
-    newApplications: 23,
-    interviewsScheduled: 8,
-    hiredCandidates: 3,
-    pendingReviews: 15,
-    companyRating: 4.7,
-    profileViews: 1247,
-    responseRate: 89
+  // Fonction utilitaire pour tronquer les noms longs
+  const truncateCompanyName = (name: string, maxLength: number = 20) => {
+    if (!name) return 'Entreprise';
+    if (name.length <= maxLength) return name;
+    return `${name.substring(0, maxLength)}...`;
   };
 
-  const recentApplications = [
-    {
-      id: "app-1",
-      candidateName: "Marie Dubois",
-      candidateTitle: "Développeuse Frontend",
-      jobTitle: "Développeur React Senior",
-      appliedDate: "15-01-2024",
-      status: "pending",
-      experience: "5 ans",
-      location: "Paris",
-      matchScore: 92,
-      avatar: "MD"
-    },
-    {
-      id: "app-2", 
-      candidateName: "Thomas Martin",
-      candidateTitle: "Product Manager",
-      jobTitle: "Product Manager Senior",
-      appliedDate: "14-01-2024",
-      status: "interview",
-      experience: "7 ans",
-      location: "Lyon",
-      matchScore: 88,
-      avatar: "TM"
-    },
-    {
-      id: "app-3",
-      candidateName: "Sarah Chen",
-      candidateTitle: "UX Designer",
-      jobTitle: "UX/UI Designer",
-      appliedDate: "13-01-2024", 
-      status: "accepted",
-      experience: "4 ans",
-      location: "Marseille",
-      matchScore: 95,
-      avatar: "SC"
-    }
-  ];
+  // Fonctions pour gérer les actions des offres
+  const handleViewJob = (jobId: string) => {
+    // Rediriger vers la page de détail de l'offre pour les entreprises
+    window.open(`/company-dashboard/jobs/${jobId}`, '_blank');
+  };
 
-  const activeJobs = [
-    {
-      id: "job-1",
-      title: "Développeur React Senior",
-      department: "Engineering",
-      location: "Paris",
-      type: "CDI",
-      salary: "60-80k€",
-      applications: 24,
-      views: 156,
-      postedDate: "10-01-2024",
-      status: "active"
-    },
-    {
-      id: "job-2",
-      title: "Product Manager Senior", 
-      department: "Product",
-      location: "Lyon",
-      type: "CDI",
-      salary: "70-90k€",
-      applications: 18,
-      views: 98,
-      postedDate: "08-01-2024",
-      status: "active"
-    },
-    {
-      id: "job-3",
-      title: "UX/UI Designer",
-      department: "Design",
-      location: "Marseille", 
-      type: "CDI",
-      salary: "45-65k€",
-      applications: 32,
-      views: 203,
-      postedDate: "05-01-2024",
-      status: "active"
-    }
-  ];
+  const handleEditJob = (jobId: string) => {
+    // Rediriger vers la page d'édition de l'offre
+    window.open(`/company-dashboard/jobs/${jobId}/edit`, '_blank');
+  };
 
-  const upcomingInterviews = [
-    {
-      id: "int-1",
-      candidateName: "Marie Dubois",
-      jobTitle: "Développeur React Senior",
-      date: "18-01-2024",
-      time: "14:00",
-      type: "Visioconférence",
-      interviewer: "Jean Dupont"
-    },
-    {
-      id: "int-2",
-      candidateName: "Thomas Martin", 
-      jobTitle: "Product Manager Senior",
-      date: "19-01-2024",
-      time: "10:30",
-      type: "Présentiel",
-      interviewer: "Sophie Martin"
+  const handleDeleteJob = async (jobId: string, jobTitle: string) => {
+    if (!confirm(`Êtes-vous sûr de vouloir supprimer l'offre "${jobTitle}" ? Cette action est irréversible.`)) {
+      return;
     }
-  ];
+
+    try {
+      const response = await fetch(`http://localhost:3000/jobs/${jobId}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${document.cookie.match(/linkup_token=([^;]+)/)?.[1]}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (response.ok) {
+        toast({
+          title: "Offre supprimée",
+          description: `L'offre "${jobTitle}" a été supprimée avec succès.`,
+          duration: 3000,
+        });
+        // Rafraîchir la page pour mettre à jour la liste
+        window.location.reload();
+      } else {
+        throw new Error('Erreur lors de la suppression');
+      }
+    } catch (error) {
+      toast({
+        title: "Erreur",
+        description: "Impossible de supprimer l'offre. Veuillez réessayer.",
+        variant: "destructive",
+        duration: 3000,
+      });
+    }
+  };
+
+  // Récupérer les statistiques dynamiques depuis l'API
+  const { 
+    data: apiStats, 
+    loading: statsLoading, 
+    error: statsError 
+  } = useCompanyDashboardStats({ 
+    enabled: isAuthenticated && !authLoading,
+    refreshKey: refreshParam // Forcer le rafraîchissement si paramètre présent
+  });
+
+  // Récupérer les candidatures récentes depuis l'API
+  const { 
+    data: apiRecentApplications, 
+    loading: applicationsLoading, 
+    error: applicationsError 
+  } = useCompanyRecentApplications({ 
+    enabled: isAuthenticated && !authLoading,
+    refreshKey: refreshParam // Forcer le rafraîchissement si paramètre présent
+  });
+
+  // Récupérer les offres actives depuis l'API
+  const { 
+    data: apiActiveJobs, 
+    loading: jobsLoading, 
+    error: jobsError 
+  } = useCompanyActiveJobs({ 
+    enabled: isAuthenticated && !authLoading,
+    refreshKey: refreshParam // Forcer le rafraîchissement si paramètre présent
+  });
+
+  // Récupérer les entretiens à venir depuis l'API
+  const { 
+    data: apiUpcomingInterviews, 
+    loading: interviewsLoading, 
+    error: interviewsError 
+  } = useCompanyUpcomingInterviews({ 
+    enabled: isAuthenticated && !authLoading,
+    refreshKey: refreshParam // Forcer le rafraîchissement si paramètre présent
+  });
+
+  // Utiliser les données API ou les données par défaut
+  const companyStats = (apiStats as any)?.data ? {
+    totalJobs: (apiStats as any).data.totalJobs || 0,
+    activeJobs: (apiStats as any).data.activeJobs || 0,
+    totalApplications: (apiStats as any).data.totalApplications || 0,
+    newApplications: (apiStats as any).data.newApplications || 0,
+    interviewsScheduled: (apiStats as any).data.interviewsScheduled || 0,
+    hiredCandidates: (apiStats as any).data.hiredCandidates || 0,
+    pendingReviews: 15, // TODO: Implémenter dans l'API
+    companyRating: 4.7, // TODO: Implémenter dans l'API
+    profileViews: 1247, // TODO: Implémenter dans l'API
+    responseRate: 89 // TODO: Implémenter dans l'API
+  } : {
+    totalJobs: 0,
+    activeJobs: 0,
+    totalApplications: 0,
+    newApplications: 0,
+    interviewsScheduled: 0,
+    hiredCandidates: 0,
+    pendingReviews: 0,
+    companyRating: 0,
+    profileViews: 0,
+    responseRate: 0
+  };
+
+  // Utiliser les données API ou les données par défaut pour les candidatures récentes
+  const recentApplications = Array.isArray((apiStats as any)?.data?.recentApplications) ? (apiStats as any).data.recentApplications : [];
+  
+  
+  // Utiliser les données API ou les données par défaut pour les offres actives
+  const activeJobs = Array.isArray((apiStats as any)?.data?.activeJobsList) ? (apiStats as any).data.activeJobsList : [];
+  
+  // Utiliser les données API ou les données par défaut pour les entretiens à venir
+  const upcomingInterviews = Array.isArray((apiUpcomingInterviews as any)?.data) ? (apiUpcomingInterviews as any).data : [];
+  
+  
+  
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -214,18 +239,43 @@ export default function CompanyDashboardPage() {
   return (
     <ProtectedRoute>
       <div className="min-h-screen bg-gradient-to-br from-muted/30 via-background to-primary/5">
-        <Container>
-          {/* Header */}
-          <div className="py-8">
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <Typography variant="h1" className="text-3xl font-bold text-foreground mb-2">
-                  Dashboard Entreprise
-                </Typography>
-                <Typography variant="muted" className="text-lg">
-                  Gérez vos offres d'emploi et vos candidatures
-                </Typography>
-              </div>
+        <CompanyHeader />
+        
+        {/* Contenu principal avec padding pour le header fixe */}
+        <BackendStatus />
+        <div className="pt-20">
+          <Container>
+            {/* Header de la page */}
+            <div className="py-8">
+              <div className="flex items-center justify-between mb-6">
+                <div>
+                  <Typography variant="h1" className="text-3xl font-bold text-foreground mb-2">
+                    Dashboard{' '}
+                    {(company as any)?.name && (company as any).name.length > 20 ? (
+                      <span 
+                        className="cursor-help border-b border-dotted border-muted-foreground/30"
+                        title={(company as any).name}
+                      >
+                        {truncateCompanyName((company as any).name)}
+                      </span>
+                    ) : (
+                      truncateCompanyName((company as any)?.name || '')
+                    )}
+                    {statsLoading && (
+                      <span className="ml-2 text-sm text-muted-foreground">
+                        (Chargement...)
+                      </span>
+                    )}
+                  </Typography>
+                  <Typography variant="muted" className="text-lg">
+                    Gérez vos offres d'emploi et vos candidatures
+                  </Typography>
+                  {statsError && (
+                    <Typography variant="muted" className="text-sm text-red-500 mt-1">
+                      Erreur lors du chargement des statistiques: {statsError}
+                    </Typography>
+                  )}
+                </div>
               <div className="flex items-center gap-3">
                 <Button 
                   variant="outline" 
@@ -236,7 +286,7 @@ export default function CompanyDashboardPage() {
                   Exporter
                 </Button>
                 <Link href="/company-dashboard/create-job">
-                  <Button className="bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700 text-white">
+                  <Button className="bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105">
                     <Plus className="h-4 w-4 mr-2" />
                     Publier une offre
                   </Button>
@@ -244,34 +294,10 @@ export default function CompanyDashboardPage() {
               </div>
             </div>
 
-            {/* Navigation Tabs */}
-            <div className="flex space-x-1 bg-muted/50 p-1 rounded-lg mb-8">
-              {[
-                { id: "overview", label: "Vue d'ensemble", icon: BarChart3 },
-                { id: "jobs", label: "Mes offres", icon: Briefcase },
-                { id: "applications", label: "Candidatures", icon: Users },
-                { id: "interviews", label: "Entretiens", icon: Calendar },
-                { id: "analytics", label: "Analytics", icon: TrendingUp }
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all ${
-                    activeTab === tab.id
-                      ? "bg-background text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground hover:bg-background/50"
-                  }`}
-                >
-                  <tab.icon className="h-4 w-4" />
-                  {tab.label}
-                </button>
-              ))}
-            </div>
           </div>
 
-          {/* Overview Tab */}
-          {activeTab === "overview" && (
-            <div className="space-y-8">
+          {/* Dashboard Content */}
+          <div className="space-y-8 pb-8">
               {/* Stats Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <motion.div
@@ -286,12 +312,21 @@ export default function CompanyDashboardPage() {
                           <Typography variant="muted" className="text-sm font-medium">
                             Offres actives
                           </Typography>
-                          <Typography variant="h2" className="text-3xl font-bold text-foreground">
-                            {companyStats.activeJobs}
-                          </Typography>
-                          <Typography variant="muted" className="text-sm">
-                            sur {companyStats.totalJobs} total
-                          </Typography>
+                          {statsLoading ? (
+                            <div className="animate-pulse">
+                              <div className="h-8 bg-muted rounded w-16 mb-2"></div>
+                              <div className="h-4 bg-muted rounded w-24"></div>
+                            </div>
+                          ) : (
+                            <>
+                              <Typography variant="h2" className="text-3xl font-bold text-foreground">
+                                {companyStats.activeJobs ?? 0}
+                              </Typography>
+                              <Typography variant="muted" className="text-sm">
+                                sur {companyStats.totalJobs ?? 0} total
+                              </Typography>
+                            </>
+                          )}
                         </div>
                         <div className="h-12 w-12 bg-gradient-to-br from-cyan-500 to-cyan-600 rounded-xl flex items-center justify-center">
                           <Briefcase className="h-6 w-6 text-white" />
@@ -313,12 +348,21 @@ export default function CompanyDashboardPage() {
                           <Typography variant="muted" className="text-sm font-medium">
                             Nouvelles candidatures
                           </Typography>
-                          <Typography variant="h2" className="text-3xl font-bold text-foreground">
-                            {companyStats.newApplications}
-                          </Typography>
-                          <Typography variant="muted" className="text-sm">
-                            cette semaine
-                          </Typography>
+                          {statsLoading ? (
+                            <div className="animate-pulse">
+                              <div className="h-8 bg-muted rounded w-16 mb-2"></div>
+                              <div className="h-4 bg-muted rounded w-20"></div>
+                            </div>
+                          ) : (
+                            <>
+                              <Typography variant="h2" className="text-3xl font-bold text-foreground">
+                                {companyStats.newApplications}
+                              </Typography>
+                              <Typography variant="muted" className="text-sm">
+                                cette semaine
+                              </Typography>
+                            </>
+                          )}
                         </div>
                         <div className="h-12 w-12 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center">
                           <UserPlus className="h-6 w-6 text-white" />
@@ -340,12 +384,21 @@ export default function CompanyDashboardPage() {
                           <Typography variant="muted" className="text-sm font-medium">
                             Entretiens programmés
                           </Typography>
-                          <Typography variant="h2" className="text-3xl font-bold text-foreground">
-                            {companyStats.interviewsScheduled}
-                          </Typography>
-                          <Typography variant="muted" className="text-sm">
-                            cette semaine
-                          </Typography>
+                          {statsLoading ? (
+                            <div className="animate-pulse">
+                              <div className="h-8 bg-muted rounded w-16 mb-2"></div>
+                              <div className="h-4 bg-muted rounded w-20"></div>
+                            </div>
+                          ) : (
+                            <>
+                              <Typography variant="h2" className="text-3xl font-bold text-foreground">
+                                {companyStats.interviewsScheduled}
+                              </Typography>
+                              <Typography variant="muted" className="text-sm">
+                                total
+                              </Typography>
+                            </>
+                          )}
                         </div>
                         <div className="h-12 w-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center">
                           <Calendar className="h-6 w-6 text-white" />
@@ -367,12 +420,21 @@ export default function CompanyDashboardPage() {
                           <Typography variant="muted" className="text-sm font-medium">
                             Candidats embauchés
                           </Typography>
-                          <Typography variant="h2" className="text-3xl font-bold text-foreground">
-                            {companyStats.hiredCandidates}
-                          </Typography>
-                          <Typography variant="muted" className="text-sm">
-                            ce mois
-                          </Typography>
+                          {statsLoading ? (
+                            <div className="animate-pulse">
+                              <div className="h-8 bg-muted rounded w-16 mb-2"></div>
+                              <div className="h-4 bg-muted rounded w-16"></div>
+                            </div>
+                          ) : (
+                            <>
+                              <Typography variant="h2" className="text-3xl font-bold text-foreground">
+                                {companyStats.hiredCandidates}
+                              </Typography>
+                              <Typography variant="muted" className="text-sm">
+                                total
+                              </Typography>
+                            </>
+                          )}
                         </div>
                         <div className="h-12 w-12 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl flex items-center justify-center">
                           <UserCheck className="h-6 w-6 text-white" />
@@ -409,8 +471,66 @@ export default function CompanyDashboardPage() {
                     </div>
                   </CardHeader>
                   <CardContent>
-                    <div className="space-y-4">
-                      {recentApplications.map((application, index) => (
+                    {applicationsLoading ? (
+                      <div className="space-y-4">
+                        {[1, 2, 3].map((i) => (
+                          <div key={i} className="flex items-center justify-between p-4 bg-muted/30 rounded-lg animate-pulse">
+                            <div className="flex items-center gap-4">
+                              <div className="h-12 w-12 bg-muted rounded-full"></div>
+                              <div className="space-y-2">
+                                <div className="h-4 bg-muted rounded w-32"></div>
+                                <div className="h-3 bg-muted rounded w-48"></div>
+                                <div className="h-3 bg-muted rounded w-40"></div>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <div className="h-6 bg-muted rounded w-20"></div>
+                              <div className="h-4 bg-muted rounded w-16"></div>
+                              <div className="h-8 bg-muted rounded w-24"></div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : applicationsError ? (
+                      <div className="text-center py-8">
+                        <Typography variant="muted" className="text-red-500">
+                          Erreur lors du chargement des candidatures: {applicationsError}
+                        </Typography>
+                      </div>
+                    ) : !Array.isArray(recentApplications) || recentApplications.length === 0 ? (
+                      <div className="text-center py-12">
+                        <div className="flex flex-col items-center space-y-4">
+                          <div className="h-16 w-16 bg-muted/50 rounded-full flex items-center justify-center">
+                            <UserSearch className="h-8 w-8 text-muted-foreground" />
+                          </div>
+                          <div className="space-y-2">
+                            <Typography variant="h4" className="font-semibold text-foreground">
+                              Aucune candidature récente
+                            </Typography>
+                            <Typography variant="muted" className="text-sm max-w-sm">
+                              Les candidatures que vous recevrez apparaîtront ici. 
+                              Assurez-vous que vos offres d'emploi sont bien publiées et visibles.
+                            </Typography>
+                          </div>
+                          <div className="flex gap-2 pt-2">
+                            <Button variant="outline" size="sm" asChild>
+                              <Link href="/company-dashboard/jobs">
+                                <Plus className="h-4 w-4 mr-2" />
+                                Créer une offre
+                              </Link>
+                            </Button>
+                            <Button variant="outline" size="sm" asChild>
+                              <Link href="/company-dashboard/applications">
+                                <Eye className="h-4 w-4 mr-2" />
+                                Voir toutes
+                              </Link>
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-4">
+                        {recentApplications.map((application, index) => (
                         <motion.div
                           key={application.id}
                           initial={{ opacity: 0, x: -20 }}
@@ -419,8 +539,24 @@ export default function CompanyDashboardPage() {
                           className="flex items-center justify-between p-4 bg-muted/30 rounded-lg hover:bg-muted/50 transition-colors"
                         >
                           <div className="flex items-center gap-4">
-                            <div className="h-12 w-12 bg-gradient-to-br from-cyan-500 to-teal-600 rounded-full flex items-center justify-center text-white font-semibold">
-                              {application.avatar}
+                            {application.profilePicture ? (
+                              <img 
+                                src={application.profilePicture} 
+                                alt={`Photo de ${application.candidateName}`}
+                                className="h-12 w-12 rounded-full object-cover border-2 border-cyan-500/20"
+                                onError={(e) => {
+                                  // Fallback vers l'avatar si l'image ne charge pas
+                                  const target = e.target as HTMLImageElement;
+                                  target.style.display = 'none';
+                                  const nextSibling = target.nextSibling as HTMLElement;
+                                  if (nextSibling) nextSibling.style.display = 'flex';
+                                }}
+                              />
+                            ) : null}
+                            <div 
+                              className={`h-12 w-12 bg-gradient-to-br from-cyan-500 to-teal-600 rounded-full flex items-center justify-center text-white font-semibold ${application.profilePicture ? 'hidden' : 'flex'}`}
+                            >
+                              {application.avatar || "??"}
                             </div>
                             <div>
                               <Typography variant="h4" className="font-semibold text-foreground">
@@ -443,13 +579,17 @@ export default function CompanyDashboardPage() {
                                 Match: {application.matchScore}%
                               </Typography>
                             </div>
-                            <Button variant="outline" size="sm">
-                              Voir le profil
+                            <Button variant="outline" size="sm" asChild>
+                              <Link href={`/company-dashboard/applications?candidate=${application.id.split('-')[0]}&job=${application.id.split('-')[1]}`}>
+                                <FileText className="h-4 w-4 mr-2" />
+                                Voir le CV
+                              </Link>
                             </Button>
                           </div>
                         </motion.div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               </motion.div>
@@ -480,8 +620,70 @@ export default function CompanyDashboardPage() {
                     </div>
                   </CardHeader>
                   <CardContent>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {activeJobs.map((job, index) => (
+                    {jobsLoading ? (
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {[1, 2, 3].map((i) => (
+                          <div key={i} className="p-4 bg-muted/30 rounded-lg animate-pulse">
+                            <div className="flex items-start justify-between mb-3">
+                              <div className="space-y-2">
+                                <div className="h-4 bg-muted rounded w-32"></div>
+                                <div className="h-3 bg-muted rounded w-24"></div>
+                              </div>
+                              <div className="h-6 bg-muted rounded w-16"></div>
+                            </div>
+                            <div className="space-y-2 mb-4">
+                              <div className="h-3 bg-muted rounded w-28"></div>
+                              <div className="flex gap-4">
+                                <div className="h-3 bg-muted rounded w-20"></div>
+                                <div className="h-3 bg-muted rounded w-16"></div>
+                              </div>
+                            </div>
+                            <div className="flex gap-2">
+                              <div className="h-8 bg-muted rounded flex-1"></div>
+                              <div className="h-8 bg-muted rounded flex-1"></div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : jobsError ? (
+                      <div className="text-center py-8">
+                        <Typography variant="muted" className="text-red-500">
+                          Erreur lors du chargement des offres: {jobsError}
+                        </Typography>
+                      </div>
+                    ) : !Array.isArray(activeJobs) || activeJobs.length === 0 ? (
+                      <div className="text-center py-12">
+                        <div className="flex flex-col items-center space-y-4">
+                          <div className="h-16 w-16 bg-muted/50 rounded-full flex items-center justify-center">
+                            <Briefcase className="h-8 w-8 text-muted-foreground" />
+                          </div>
+                          <div className="space-y-2">
+                            <Typography variant="h4" className="font-semibold text-foreground">
+                              Aucune offre active
+                            </Typography>
+                            <Typography variant="muted" className="text-sm max-w-sm">
+                              Créez votre première offre d'emploi pour commencer à recevoir des candidatures.
+                            </Typography>
+                          </div>
+             <div className="flex gap-2 pt-2">
+               <Button className="bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700 text-white" size="sm" asChild>
+                 <Link href="/company-dashboard/create-job">
+                   <Plus className="h-4 w-4 mr-2" />
+                   Publier une offre
+                 </Link>
+               </Button>
+               <Button variant="outline" size="sm" asChild>
+                 <Link href="/company-dashboard/jobs">
+                   <Eye className="h-4 w-4 mr-2" />
+                   Gérer toutes
+                 </Link>
+               </Button>
+             </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {activeJobs.map((job, index) => (
                         <motion.div
                           key={job.id}
                           initial={{ opacity: 0, y: 20 }}
@@ -507,30 +709,45 @@ export default function CompanyDashboardPage() {
                               <Briefcase className="h-4 w-4" />
                               {job.type} • {job.salary}
                             </div>
-                            <div className="flex items-center gap-4 text-sm">
-                              <div className="flex items-center gap-1">
-                                <Users className="h-4 w-4 text-cyan-500" />
-                                {job.applications} candidatures
-                              </div>
-                              <div className="flex items-center gap-1">
-                                <Eye className="h-4 w-4 text-blue-500" />
-                                {job.views} vues
-                              </div>
-                            </div>
+                             <div className="flex items-center gap-4 text-sm">
+                               <div className="flex items-center gap-1">
+                                 <Users className="h-4 w-4 text-cyan-500" />
+                                 {job.applications} candidatures
+                               </div>
+                             </div>
                           </div>
                           <div className="flex gap-2">
-                            <Button variant="outline" size="sm" className="flex-1">
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              className="flex-1"
+                              onClick={() => handleViewJob(job.id)}
+                            >
                               <Eye className="h-4 w-4 mr-2" />
                               Voir
                             </Button>
-                            <Button variant="outline" size="sm" className="flex-1">
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              className="flex-1"
+                              onClick={() => handleEditJob(job.id)}
+                            >
                               <Edit className="h-4 w-4 mr-2" />
                               Modifier
                             </Button>
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => handleDeleteJob(job.id, job.title)}
+                              className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
                           </div>
                         </motion.div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               </motion.div>
@@ -552,7 +769,7 @@ export default function CompanyDashboardPage() {
                           Vos prochains entretiens programmés
                         </CardDescription>
                       </div>
-                      <Link href="/company-dashboard/interviews">
+                      <Link href="/company-dashboard/applications?status=interview">
                         <Button variant="outline" size="sm">
                           Voir le planning
                           <ArrowRight className="h-4 w-4 ml-2" />
@@ -561,8 +778,66 @@ export default function CompanyDashboardPage() {
                     </div>
                   </CardHeader>
                   <CardContent>
-                    <div className="space-y-4">
-                      {upcomingInterviews.map((interview, index) => (
+                    {interviewsLoading ? (
+                      <div className="space-y-4">
+                        {[1, 2].map((i) => (
+                          <div key={i} className="flex items-center justify-between p-4 bg-muted/30 rounded-lg animate-pulse">
+                            <div className="flex items-center gap-4">
+                              <div className="h-12 w-12 bg-muted rounded-full"></div>
+                              <div className="space-y-2">
+                                <div className="h-4 bg-muted rounded w-32"></div>
+                                <div className="h-3 bg-muted rounded w-40"></div>
+                                <div className="h-3 bg-muted rounded w-24"></div>
+                              </div>
+                            </div>
+                            <div className="text-right space-y-2">
+                              <div className="h-4 bg-muted rounded w-20"></div>
+                              <div className="h-3 bg-muted rounded w-16"></div>
+                              <div className="h-6 bg-muted rounded w-24"></div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : interviewsError ? (
+                      <div className="text-center py-8">
+                        <Typography variant="muted" className="text-red-500">
+                          Erreur lors du chargement des entretiens: {interviewsError}
+                        </Typography>
+                      </div>
+                    ) : !Array.isArray(upcomingInterviews) || upcomingInterviews.length === 0 ? (
+                      <div className="text-center py-12">
+                        <div className="flex flex-col items-center space-y-4">
+                          <div className="h-16 w-16 bg-muted/50 rounded-full flex items-center justify-center">
+                            <Calendar className="h-8 w-8 text-muted-foreground" />
+                          </div>
+                          <div className="space-y-2">
+                            <Typography variant="h4" className="font-semibold text-foreground">
+                              Aucun entretien programmé
+                            </Typography>
+                            <Typography variant="muted" className="text-sm max-w-sm">
+                              Les entretiens que vous programmerez apparaîtront ici. 
+                              Planifiez vos entretiens depuis la section candidatures.
+                            </Typography>
+                          </div>
+                          <div className="flex gap-2 pt-2">
+                            <Button variant="outline" size="sm" asChild>
+                              <Link href="/company-dashboard/applications">
+                                <Users className="h-4 w-4 mr-2" />
+                                Voir candidatures
+                              </Link>
+                            </Button>
+                            <Button variant="outline" size="sm" asChild>
+                              <Link href="/company-dashboard/applications?status=interview">
+                                <Calendar className="h-4 w-4 mr-2" />
+                                Voir le planning
+                              </Link>
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-4">
+                        {upcomingInterviews.map((interview, index) => (
                         <motion.div
                           key={interview.id}
                           initial={{ opacity: 0, x: -20 }}
@@ -571,8 +846,24 @@ export default function CompanyDashboardPage() {
                           className="flex items-center justify-between p-4 bg-muted/30 rounded-lg hover:bg-muted/50 transition-colors"
                         >
                           <div className="flex items-center gap-4">
-                            <div className="h-12 w-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center">
-                              <Calendar className="h-6 w-6 text-white" />
+                            {interview.profilePicture ? (
+                              <img 
+                                src={interview.profilePicture} 
+                                alt={`Photo de ${interview.candidateName}`}
+                                className="h-12 w-12 rounded-full object-cover border-2 border-blue-500/20"
+                                onError={(e) => {
+                                  // Fallback vers l'avatar si l'image ne charge pas
+                                  const target = e.target as HTMLImageElement;
+                                  target.style.display = 'none';
+                                  const nextSibling = target.nextSibling as HTMLElement;
+                                  if (nextSibling) nextSibling.style.display = 'flex';
+                                }}
+                              />
+                            ) : null}
+                            <div 
+                              className={`h-12 w-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center text-white font-semibold ${interview.profilePicture ? 'hidden' : 'flex'}`}
+                            >
+                              {interview.avatar || "??"}
                             </div>
                             <div>
                               <Typography variant="h4" className="font-semibold text-foreground">
@@ -598,27 +889,19 @@ export default function CompanyDashboardPage() {
                             </Badge>
                           </div>
                         </motion.div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               </motion.div>
             </div>
-          )}
-
-          {/* Other tabs content will be added in next steps */}
-          {activeTab !== "overview" && (
-            <div className="text-center py-12">
-              <Typography variant="h3" className="text-foreground mb-4">
-                Section en développement
-              </Typography>
-              <Typography variant="muted">
-                Cette section sera implémentée dans les prochaines étapes
-              </Typography>
-            </div>
-          )}
-        </Container>
-        <Toaster />
+          
+          {/* Espacement supplémentaire pour éviter que le contenu soit collé au footer */}
+          <div className="pb-16"></div>
+          </Container>
+          <Toaster />
+        </div>
       </div>
     </ProtectedRoute>
   );
