@@ -3,6 +3,16 @@ import supabase from "../database/db.js";
 const BUCKET = process.env.SUPABASE_BUCKET || "user_files";
 
 async function uploadFileToSupabase(id_user, file_type, file) {
+	// Vérifications préliminaires
+	if (!id_user) {
+		throw new Error("ID utilisateur manquant");
+	}
+	if (!file || !file.buffer) {
+		throw new Error("Fichier manquant ou invalide");
+	}
+	
+	console.log(`[uploadFileToSupabase] Début upload - User: ${id_user}, Type: ${file_type}, Bucket: ${BUCKET}`);
+	
 	// file: { originalname, buffer, mimetype }
 	let filename;
 	
@@ -23,7 +33,29 @@ async function uploadFileToSupabase(id_user, file_type, file) {
 		const timestamp = Date.now();
 		filename = `${id_user}/${file_type}_${timestamp}_${file.originalname.replace(/\s+/g, "_")}`;
 	}
+	
+	// Vérifier que le bucket existe
+	try {
+		const { data: buckets, error: listError } = await supabase.storage.listBuckets();
+		if (listError) {
+			console.error("Erreur lors de la vérification des buckets:", listError);
+			throw new Error("Impossible de vérifier les buckets de stockage");
+		}
+		
+		const bucketExists = buckets.some(b => b.name === BUCKET);
+		if (!bucketExists) {
+			console.error(`Bucket '${BUCKET}' n'existe pas. Buckets disponibles:`, buckets.map(b => b.name));
+			throw new Error(`Bucket de stockage '${BUCKET}' non configuré`);
+		}
+		
+		console.log(`[uploadFileToSupabase] Bucket '${BUCKET}' vérifié avec succès`);
+	} catch (bucketError) {
+		console.error("Erreur de vérification du bucket:", bucketError);
+		throw bucketError;
+	}
+	
 	// upload to storage
+	console.log(`[uploadFileToSupabase] Upload vers ${BUCKET}/${filename}`);
 	const { error: uploadError } = await supabase.storage.from(BUCKET).upload(filename, file.buffer, { contentType: file.mimetype });
 
 	if (uploadError) {

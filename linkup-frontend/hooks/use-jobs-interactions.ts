@@ -5,140 +5,185 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useToast } from './use-toast';
+import { useSavedJobs, useSaveJob, useUnsaveJob, useApplyToJob, useMyApplications } from './use-api';
 
 export interface JobInteractionsState {
-  favoriteJobs: Set<number>;
   savedJobs: Set<number>;
-  followedCompanies: Set<number>;
+  appliedJobs: Set<number>;
+  withdrawnJobs: Set<number>;
+  savedJobsLoading: boolean;
 }
 
 export interface JobInteractionsActions {
-  toggleFavorite: (jobId: number) => void;
   toggleBookmark: (jobId: number) => void;
-  toggleFollowCompany: (companyId: number) => void;
+  applyToJob: (jobId: number) => void;
   shareJob: (job: any) => Promise<void>;
-  isFavorite: (jobId: number) => boolean;
   isSaved: (jobId: number) => boolean;
-  isFollowingCompany: (companyId: number) => boolean;
+  isApplied: (jobId: number) => boolean;
+  isWithdrawn: (jobId: number) => boolean;
+  canApply: (jobId: number) => boolean;
+  updateApplicationStatus: (jobId: number, status: 'applied' | 'withdrawn') => void;
+  refreshData: () => void;
 }
 
 export function useJobsInteractions() {
   const { toast } = useToast();
   
+  // Hooks backend pour les sauvegardes et candidatures
+  const { data: savedJobsData, loading: savedJobsLoading, refetch: refetchSavedJobs } = useSavedJobs();
+  const { data: applicationsData, loading: applicationsLoading, refetch: refetchApplications } = useMyApplications();
+  const saveJobMutation = useSaveJob();
+  const unsaveJobMutation = useUnsaveJob();
+  const applyToJobMutation = useApplyToJob();
+  
   // États des interactions
-  const [favoriteJobs, setFavoriteJobs] = useState<Set<number>>(new Set());
   const [savedJobs, setSavedJobs] = useState<Set<number>>(new Set());
-  const [followedCompanies, setFollowedCompanies] = useState<Set<number>>(new Set());
+  const [appliedJobs, setAppliedJobs] = useState<Set<number>>(new Set());
+  const [withdrawnJobs, setWithdrawnJobs] = useState<Set<number>>(new Set());
 
-  // Charger les données depuis localStorage
+  // Charger les données depuis le backend
   useEffect(() => {
     if (typeof window === 'undefined') return;
     
     try {
-      const savedFavorites = localStorage.getItem('favoriteJobs');
-      const savedBookmarks = localStorage.getItem('savedJobs');
-      const savedFollowed = localStorage.getItem('followedCompanies');
+      // Charger les sauvegardes depuis le backend
+      // savedJobsData peut être un objet avec une propriété data ou directement un tableau
+      const savedJobs = savedJobsData?.data || savedJobsData;
+      if (savedJobs && Array.isArray(savedJobs)) {
+        const savedJobIds = savedJobs.map((savedJob: any) => 
+          savedJob.job_offer?.id_job_offer || savedJob.id_job_offer
+        ).filter(Boolean);
+        setSavedJobs(new Set(savedJobIds));
+        
+      }
       
-      if (savedFavorites) {
-        setFavoriteJobs(new Set(JSON.parse(savedFavorites)));
-      }
-      if (savedBookmarks) {
-        setSavedJobs(new Set(JSON.parse(savedBookmarks)));
-      }
-      if (savedFollowed) {
-        setFollowedCompanies(new Set(JSON.parse(savedFollowed)));
+      // Charger les candidatures depuis le backend
+      // applicationsData peut être un objet avec une propriété data ou directement un tableau
+      const applications = applicationsData?.data || applicationsData;
+      if (applications && Array.isArray(applications)) {
+        const appliedJobIds: number[] = [];
+        const withdrawnJobIds: number[] = [];
+        
+        applications.forEach((application: any) => {
+          const jobId = application.job_offer?.id_job_offer || application.id_job_offer;
+          if (jobId) {
+            if (application.status === 'withdrawn') {
+              withdrawnJobIds.push(jobId);
+            } else {
+              appliedJobIds.push(jobId);
+            }
+          }
+        });
+        
+        setAppliedJobs(new Set(appliedJobIds));
+        setWithdrawnJobs(new Set(withdrawnJobIds));
+        
       }
     } catch (error) {
-      console.error('Erreur lors du chargement des données localStorage:', error);
+      console.error('Erreur lors du chargement des données:', error);
     }
-  }, []);
+  }, [savedJobsData, applicationsData]);
 
-  // Sauvegarder les favoris
-  const saveFavorites = useCallback((favorites: Set<number>) => {
+  // Nettoyer localStorage au démarrage pour éviter les conflits
+  useEffect(() => {
     if (typeof window !== 'undefined') {
-      localStorage.setItem('favoriteJobs', JSON.stringify([...favorites]));
+      // Supprimer les anciennes données localStorage
+      localStorage.removeItem('appliedJobs');
+      localStorage.removeItem('savedJobs');
+      
+      // Forcer le rafraîchissement des données depuis le backend
+      if (refetchSavedJobs) {
+        refetchSavedJobs();
+      }
+      if (refetchApplications) {
+        refetchApplications();
+      }
     }
-  }, []);
+  }, [refetchSavedJobs, refetchApplications]);
 
-  // Sauvegarder les sauvegardes
-  const saveBookmarks = useCallback((bookmarks: Set<number>) => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('savedJobs', JSON.stringify([...bookmarks]));
+  // Fonction pour forcer le rafraîchissement des données
+  const refreshData = useCallback(() => {
+    if (refetchSavedJobs) {
+      refetchSavedJobs();
     }
-  }, []);
+    if (refetchApplications) {
+      refetchApplications();
+    }
+  }, [refetchSavedJobs, refetchApplications]);
 
-  // Sauvegarder les entreprises suivies
-  const saveFollowedCompanies = useCallback((companies: Set<number>) => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('followedCompanies', JSON.stringify([...companies]));
+  // Toggle sauvegarde avec backend
+  const toggleBookmark = useCallback(async (jobId: number) => {
+    try {
+      if (savedJobs.has(jobId)) {
+        // Supprimer la sauvegarde
+        await unsaveJobMutation.mutate(jobId);
+        setSavedJobs(prev => {
+          const newSet = new Set(prev);
+          newSet.delete(jobId);
+          return newSet;
+        });
+        toast({
+          title: "Sauvegarde supprimée",
+          description: "Cette offre a été retirée de vos sauvegardes",
+          variant: "default"
+        });
+      } else {
+        // Ajouter la sauvegarde
+        await saveJobMutation.mutate(jobId);
+        setSavedJobs(prev => {
+          const newSet = new Set(prev);
+          newSet.add(jobId);
+          return newSet;
+        });
+        toast({
+          title: "Offre sauvegardée",
+          description: "Cette offre a été sauvegardée pour plus tard",
+          variant: "default"
+        });
+      }
+    } catch (error) {
+      console.error('Erreur lors de la sauvegarde:', error);
+      toast({
+        title: "Erreur",
+        description: "Impossible de sauvegarder cette offre",
+        variant: "destructive"
+      });
     }
-  }, []);
+  }, [savedJobs, saveJobMutation, unsaveJobMutation, toast]);
 
-  // Toggle favori
-  const toggleFavorite = useCallback((jobId: number) => {
-    const newFavorites = new Set(favoriteJobs);
-    if (newFavorites.has(jobId)) {
-      newFavorites.delete(jobId);
-      toast({
-        title: "Favori supprimé",
-        description: "Cette offre a été retirée de vos favoris",
-        variant: "default"
-      });
-    } else {
-      newFavorites.add(jobId);
-      toast({
-        title: "Ajouté aux favoris",
-        description: "Cette offre a été ajoutée à vos favoris",
-        variant: "default"
-      });
-    }
-    setFavoriteJobs(newFavorites);
-    saveFavorites(newFavorites);
-  }, [favoriteJobs, toast, saveFavorites]);
+  // Postuler à un emploi avec le backend
+  const applyToJob = useCallback(async (jobId: number) => {
+    try {
+      if (appliedJobs.has(jobId) || withdrawnJobs.has(jobId)) {
+        // Déjà candidaté ou retiré - ne rien faire
+        return;
+      }
 
-  // Toggle sauvegarde
-  const toggleBookmark = useCallback((jobId: number) => {
-    const newBookmarks = new Set(savedJobs);
-    if (newBookmarks.has(jobId)) {
-      newBookmarks.delete(jobId);
+      // Appeler l'API backend pour créer la candidature
+      await applyToJobMutation.mutate(jobId);
+      
+      // Mettre à jour l'état local
+      const newAppliedJobs = new Set(appliedJobs);
+      newAppliedJobs.add(jobId);
+      setAppliedJobs(newAppliedJobs);
+      
+      // Toast de succès simple
       toast({
-        title: "Sauvegarde supprimée",
-        description: "Cette offre a été retirée de vos sauvegardes",
+        title: "Candidature envoyée !",
+        description: "Votre candidature a été transmise avec succès.",
         variant: "default"
       });
-    } else {
-      newBookmarks.add(jobId);
+    } catch (error: any) {
+      console.error('Erreur lors de la candidature:', error);
+      
+      // Toast d'erreur simple
       toast({
-        title: "Offre sauvegardée",
-        description: "Cette offre a été sauvegardée pour plus tard",
-        variant: "default"
-      });
-    }
-    setSavedJobs(newBookmarks);
-    saveBookmarks(newBookmarks);
-  }, [savedJobs, toast, saveBookmarks]);
-
-  // Toggle suivi d'entreprise
-  const toggleFollowCompany = useCallback((companyId: number) => {
-    const newFollowedCompanies = new Set(followedCompanies);
-    if (newFollowedCompanies.has(companyId)) {
-      newFollowedCompanies.delete(companyId);
-      toast({
-        title: "Entreprise non suivie",
-        description: "Vous ne recevrez plus de notifications de cette entreprise",
-        variant: "default"
-      });
-    } else {
-      newFollowedCompanies.add(companyId);
-      toast({
-        title: "Entreprise suivie",
-        description: "Vous recevrez des notifications des nouvelles offres de cette entreprise",
-        variant: "default"
+        title: "Erreur",
+        description: "Impossible d'envoyer votre candidature. Veuillez réessayer.",
+        variant: "destructive"
       });
     }
-    setFollowedCompanies(newFollowedCompanies);
-    saveFollowedCompanies(newFollowedCompanies);
-  }, [followedCompanies, toast, saveFollowedCompanies]);
+  }, [appliedJobs, withdrawnJobs, applyToJobMutation, toast]);
 
   // Partager un emploi
   const shareJob = useCallback(async (job: any) => {
@@ -174,26 +219,59 @@ export function useJobsInteractions() {
   }, [toast]);
 
   // Vérificateurs d'état
-  const isFavorite = useCallback((jobId: number) => favoriteJobs.has(jobId), [favoriteJobs]);
   const isSaved = useCallback((jobId: number) => savedJobs.has(jobId), [savedJobs]);
-  const isFollowingCompany = useCallback((companyId: number) => followedCompanies.has(companyId), [followedCompanies]);
+  const isApplied = useCallback((jobId: number) => appliedJobs.has(jobId), [appliedJobs]);
+  const isWithdrawn = useCallback((jobId: number) => withdrawnJobs.has(jobId), [withdrawnJobs]);
+  const canApply = useCallback((jobId: number) => !appliedJobs.has(jobId) && !withdrawnJobs.has(jobId), [appliedJobs, withdrawnJobs]);
+  
+  // Fonction pour mettre à jour le statut d'une candidature
+  const updateApplicationStatus = useCallback((jobId: number, status: 'applied' | 'withdrawn') => {
+    if (status === 'applied') {
+      // Retirer de withdrawnJobs et ajouter à appliedJobs
+      setWithdrawnJobs(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(jobId);
+        return newSet;
+      });
+      setAppliedJobs(prev => {
+        const newSet = new Set(prev);
+        newSet.add(jobId);
+        return newSet;
+      });
+    } else if (status === 'withdrawn') {
+      // Retirer de appliedJobs et ajouter à withdrawnJobs
+      setAppliedJobs(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(jobId);
+        return newSet;
+      });
+      setWithdrawnJobs(prev => {
+        const newSet = new Set(prev);
+        newSet.add(jobId);
+        return newSet;
+      });
+    }
+  }, []);
 
   // État complet
   const state: JobInteractionsState = {
-    favoriteJobs,
     savedJobs,
-    followedCompanies
+    appliedJobs,
+    withdrawnJobs,
+    savedJobsLoading: savedJobsLoading || applicationsLoading || saveJobMutation.loading || unsaveJobMutation.loading || applyToJobMutation.loading
   };
 
   // Actions
   const actions: JobInteractionsActions = {
-    toggleFavorite,
     toggleBookmark,
-    toggleFollowCompany,
+    applyToJob,
     shareJob,
-    isFavorite,
     isSaved,
-    isFollowingCompany
+    isApplied,
+    isWithdrawn,
+    canApply,
+    updateApplicationStatus,
+    refreshData
   };
 
   return {

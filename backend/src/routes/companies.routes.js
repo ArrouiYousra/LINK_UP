@@ -6,12 +6,46 @@ const router = express.Router();
 
 /**
  * GET /companies
- * Query: page, limit, search
+ * 
+ * AMÉLIORATION : Support des filtres industry et city
+ * 
+ * Query Parameters:
+ * - page: Numéro de page (optionnel, défaut: 1)
+ * - limit: Nombre d'éléments par page (optionnel, défaut: 20)
+ * - search: Recherche textuelle sur nom/description (optionnel)
+ * - industry: Filtre par secteur d'activité (optionnel)
+ * - city: Filtre par ville (optionnel)
+ * 
+ * Exemples d'utilisation:
+ * - GET /companies?page=1&limit=10
+ * - GET /companies?search=tech&industry=IT&city=Paris
+ * - GET /companies?industry=Finance&city=Lyon
+ * 
+ * Réponse:
+ * {
+ *   data: {
+ *     items: Array<Company>,
+ *     page: number,
+ *     limit: number,
+ *     total: number
+ *   }
+ * }
  */
 router.get("/", async (req, res) => {
 	try {
-		const { page, limit, search } = req.query;
-		const result = await getAllCompanies({ page, limit, search });
+		// 🔍 RÉCUPÉRATION DES PARAMÈTRES DE FILTRAGE
+		const { page, limit, search, industry, city } = req.query;
+		
+		// 📊 APPEL DU SERVICE AVEC TOUS LES FILTRES
+		const result = await getAllCompanies({ 
+			page, 
+			limit, 
+			search, 
+			industry,  // ✅ NOUVEAU : Filtre par secteur
+			city       // ✅ NOUVEAU : Filtre par ville
+		});
+		
+		// 📤 RETOUR DES RÉSULTATS
 		res.json({ data: result });
 	} catch (error) {
 		console.error("GET /companies error:", error);

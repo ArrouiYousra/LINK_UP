@@ -12,32 +12,12 @@ import {
   MessageCircle,
   Share2,
   Briefcase,
-  Plus,
-  Check,
 } from 'lucide-react';
-
-// Interface frontend pour les entreprises (format transformé)
-interface Company {
-  id: number;
-  name: string;
-  industry: string;
-  location: string;
-  size: string;
-  description: string;
-  rating: number;
-  jobsAvailable: number;
-  founded: string;
-  website: string;
-  logo: string;
-  benefits: string[];
-}
+import { Company } from '@/types/company';
 
 interface CompanyCardProps {
   company: Company;
   index: number;
-  isFollowed: boolean;
-  onToggleFollow: (companyId: number) => void;
-  onViewDetails: (company: Company) => void;
   onContact: (company: Company) => void;
   onShare: (company: Company) => void;
   onViewOffers: (company: Company) => void;
@@ -46,21 +26,16 @@ interface CompanyCardProps {
 export const CompanyCard = React.memo<CompanyCardProps>(({
   company,
   index,
-  isFollowed,
-  onToggleFollow,
-  onViewDetails,
   onContact,
   onShare,
   onViewOffers,
 }) => {
   // Mémoriser les handlers pour éviter les re-renders
-  const handleToggleFollow = useCallback(() => {
-    onToggleFollow(company.id);
-  }, [company.id, onToggleFollow]);
 
   const handleViewDetails = useCallback(() => {
-    onViewDetails(company);
-  }, [company, onViewDetails]);
+    // Redirection vers la page de présentation de l'entreprise
+    window.location.href = `/companies/${company.id}`;
+  }, [company.id]);
 
   const handleContact = useCallback(() => {
     onContact(company);
@@ -80,8 +55,8 @@ export const CompanyCard = React.memo<CompanyCardProps>(({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay: index * 0.1 }}
     >
-      <Card className="backdrop-blur-sm border-0 shadow-lg hover:shadow-xl transition-all duration-300 group">
-        <CardContent className="p-6">
+      <Card className="backdrop-blur-sm border-0 shadow-lg hover:shadow-xl transition-all duration-300 group h-full flex flex-col min-h-[400px]">
+        <CardContent className="p-6 flex flex-col h-full">
           {/* Header de la carte */}
           <div className="flex items-start justify-between mb-4">
             <div className="flex items-center space-x-3">
@@ -125,23 +100,25 @@ export const CompanyCard = React.memo<CompanyCardProps>(({
           </div>
           
           {/* Description */}
-          <Typography variant="muted" className="text-sm mb-4 line-clamp-2">
-            {company.description}
-          </Typography>
+          <div className="flex-1 mb-4">
+            <Typography variant="muted" className="text-sm line-clamp-3">
+              {company.description}
+            </Typography>
+          </div>
           
           {/* Avantages */}
           {company.benefits.length > 0 && (
             <div className="mb-4">
               <Typography variant="muted" className="text-sm mb-2">Avantages</Typography>
               <div className="flex flex-wrap gap-1">
-                {company.benefits.slice(0, 3).map((benefit, benefitIndex) => (
+                {company.benefits.slice(0, 2).map((benefit, benefitIndex) => (
                   <Badge key={benefitIndex} variant="outline" className="text-xs">
                     {benefit}
                   </Badge>
                 ))}
-                {company.benefits.length > 3 && (
+                {company.benefits.length > 2 && (
                   <Badge variant="outline" className="text-xs">
-                    +{company.benefits.length - 3} autres
+                    +{company.benefits.length - 2} autres
                   </Badge>
                 )}
               </div>
@@ -149,47 +126,43 @@ export const CompanyCard = React.memo<CompanyCardProps>(({
           )}
           
           {/* Actions */}
-          <div className="pt-4 border-t border-border">
+          <div className="pt-4 border-t border-border mt-auto">
             <div className="space-y-3">
               
               {/* Actions principales */}
               <div className="flex gap-2">
-                <Button 
-                  onClick={handleViewOffers}
-                  className="flex-1 bg-cyan-600 hover:bg-cyan-700 text-white"
-                  size="sm"
-                >
-                  <Briefcase className="h-4 w-4 mr-2" />
-                  {company.jobsAvailable > 1 ? 'Voir les offres' : 'Voir l\'offre'}
-                </Button>
-                <Button 
-                  onClick={handleViewDetails}
-                  variant="outline"
-                  size="sm"
-                >
-                  <Eye className="h-4 w-4" />
-                </Button>
+                {company.jobsAvailable > 0 ? (
+                  <Button 
+                    onClick={handleViewOffers}
+                    className="flex-1 bg-cyan-600 hover:bg-cyan-700 text-white"
+                    size="sm"
+                  >
+                    <Briefcase className="h-4 w-4 mr-2" />
+                    {company.jobsAvailable > 1 ? 'Voir les offres' : 'Voir l\'offre'}
+                  </Button>
+                ) : (
+                  <Button 
+                    onClick={handleContact}
+                    className="flex-1 bg-gray-400 hover:bg-gray-500 text-white cursor-not-allowed"
+                    size="sm"
+                    disabled
+                  >
+                    <MessageCircle className="h-4 w-4 mr-2" />
+                    Aucune offre disponible
+                  </Button>
+                )}
               </div>
               
               {/* Actions secondaires */}
               <div className="flex gap-2">
                 <Button 
-                  onClick={handleToggleFollow}
-                  variant={isFollowed ? "default" : "outline"}
+                  onClick={handleViewDetails}
+                  variant="outline"
                   size="sm"
                   className="flex-1"
                 >
-                  {isFollowed ? (
-                    <>
-                      <Check className="h-4 w-4 mr-2" />
-                      Suivi
-                    </>
-                  ) : (
-                    <>
-                      <Plus className="h-4 w-4 mr-2" />
-                      Suivre
-                    </>
-                  )}
+                  <Eye className="h-4 w-4 mr-2" />
+                  Découvrir
                 </Button>
                 
                 <Button 

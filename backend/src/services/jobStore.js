@@ -1,5 +1,4 @@
 import supabase from "../database/db.js";
-import cache from "../utils/cache.js";
 
 // Convert to number or null
 function numOrNull(v) {
@@ -25,26 +24,26 @@ function getTimeAgo(publishedAt) {
 	const diffInMonths = Math.floor(diffInDays / 30);
 	
 	if (diffInSeconds < 60) {
-		return diffInSeconds <= 1 ? "À l'instant" : `${diffInSeconds}s`;
+		return diffInSeconds <= 1 ? "À l'instant" : `Il y a ${diffInSeconds} secondes`;
 	}
 	if (diffInMinutes < 60) {
-		return diffInMinutes === 1 ? "1min" : `${diffInMinutes}min`;
+		return diffInMinutes === 1 ? "Il y a 1 minute" : `Il y a ${diffInMinutes} minutes`;
 	}
 	if (diffInHours < 24) {
-		return diffInHours === 1 ? "1h" : `${diffInHours}h`;
+		return diffInHours === 1 ? "Il y a 1 heure" : `Il y a ${diffInHours} heures`;
 	}
 	if (diffInDays < 7) {
-		return diffInDays === 1 ? "1j" : `${diffInDays}j`;
+		return diffInDays === 1 ? "Il y a 1 jour" : `Il y a ${diffInDays} jours`;
 	}
 	if (diffInDays < 30) {
-		return diffInWeeks === 1 ? "1 semaine" : `${diffInWeeks} semaines`;
+		return diffInWeeks === 1 ? "Il y a 1 semaine" : `Il y a ${diffInWeeks} semaines`;
 	}
 	if (diffInDays < 365) {
-		return diffInMonths === 1 ? "1 mois" : `${diffInMonths} mois`;
+		return diffInMonths === 1 ? "Il y a 1 mois" : `Il y a ${diffInMonths} mois`;
 	}
 	
 	const diffInYears = Math.floor(diffInDays / 365);
-	return diffInYears === 1 ? "1 an" : `${diffInYears} ans`;
+	return diffInYears === 1 ? "Il y a 1 an" : `Il y a ${diffInYears} ans`;
 }
 
 // Create job
@@ -99,22 +98,10 @@ async function createJob({
 
 // Find job by id
 async function findById(id) {
-	// Requête enrichie avec JOIN sur la table company
-	const { data, error } = await supabase
-		.from("job_offer")
-		.select(`
-			*,
-			company (
-				id_company,
-				name,
-				logo,
-				industry,
-				city,
-				country
-			)
-		`)
-		.eq("id_job_offer", id)
-		.single();
+	const { data, error } = await supabase.from("job_offer").select(`
+		*,
+		company:company(id_company, name)
+	`).eq("id_job_offer", id).single();
 
 	if (error && error.code !== "PGRST116") {
 		console.error("[findById] error:", error);
@@ -122,109 +109,101 @@ async function findById(id) {
 	}
 
 	if (data) {
-		// Créer l'objet salary depuis salary_min et salary_max
-		const salary = data.salary_min && data.salary_max ? {
-			min: data.salary_min,
-			max: data.salary_max,
-			currency: "EUR"
-		} : null;
-
-		// Créer l'objet company depuis les données JOIN
-		const company = data.company ? {
-			name: data.company.name,
-			logo: data.company.logo,
-			industry: data.company.industry,
-			location: [data.company.city, data.company.country].filter(Boolean).join(", ")
-		} : null;
-
-		// Enrichir les données avec le même format que searchJobs
-		return {
-			// Mapping des champs pour correspondre au frontend
-			id: data.id_job_offer,                    // id_job_offer → id
-			title: data.title,
-			description: data.description,
-			location: data.location,
-			type: data.contract_type,                 // contract_type → type
-			remote: data.remote === 'true' || data.remote === true,
-			salary: salary,                          // Objet salary calculé
-			postedAt: getTimeAgo(data.published_at),  // Formatage de published_at
-			requirements: data.requirements || [],    // Array des exigences
-			benefits: data.benefits || [],            // Array des avantages
-			company: company?.name || "Entreprise",  // Nom de l'entreprise
-			companyId: data.id_company,               // ID de l'entreprise
-			companyLogo: company?.logo || null,      // Logo de l'entreprise
-			
-			// Champs supplémentaires
-			experience: data.experience,
-			industry: data.industry,
-			contract_duration: data.contract_duration,
-			working_time: data.working_time,
-			formation_required: data.formation_required,
-			urgency: data.urgency,
-			education: data.education,
-			
-			// Champs de compatibilité (pour éviter les erreurs)
-			views: 0,
+		// Utiliser le même format enrichi que searchJobs pour la compatibilité frontend
+		const enrichedJob = {
+			...data,
+			id: data.id_job_offer, // Mapping explicite pour le frontend
 			created_by: data.id_company, // L'entreprise qui a créé l'offre
+			company: data.company?.name || 'Entreprise inconnue', // Nom de l'entreprise
+			companyId: data.id_company, // ID de l'entreprise
+			type: data.contract_type || 'Non spécifié', // Mapping contract_type vers type pour le frontend
+			// Construction de l'objet salary pour le frontend
+			salary: (data.salary_min || data.salary_max) ? {
+				min: data.salary_min || 0,
+				max: data.salary_max || 0,
+				currency: 'EUR'
+			} : null,
+			// Gestion des champs optionnels
+			remote: data.remote || false,
+			experience: data.experience || 'Non spécifié',
+			industry: data.industry || 'Non spécifié',
+			contract_duration: data.contract_duration || 'Non spécifié',
+			working_time: data.working_time || 'Non spécifié',
+			formation_required: data.formation_required || 'Non spécifié',
+			education: data.education || 'Non spécifié',
+			urgency: data.urgency || 'medium',
+			benefits: data.benefits || [],
+			requirements: data.requirements || [],
 			skills: data.requirements ? data.requirements.split(',').map(s => s.trim()) : [],
 			timeAgo: getTimeAgo(data.published_at),
 		};
+
+		return enrichedJob;
 	}
 
 	return null;
 }
 
-// Search jobs avec JOIN sur la table company et cache
-async function searchJobs({ q, location, contractType, page = 1, limit = 20 }) {
-	// Limiter la pagination pour éviter les surcharges
-	limit = Math.min(limit, 100); // Maximum 100 résultats par page
+// Search jobs
+async function searchJobs({ q, location, contractType, minSalary, experience, industry, workMode, education, company, page = 1, limit = 20 }) {
 	page = Number(page) || 1;
 	limit = Number(limit) || 20;
 	const offset = (page - 1) * limit;
 
-	// Générer une clé de cache
-	const cacheKey = cache.generateKey('jobs', { q, location, contractType, page, limit });
-	
-	// Vérifier le cache
-	const cachedResult = cache.get(cacheKey);
-	if (cachedResult) {
-		console.log('🚀 Cache hit pour jobs:', cacheKey);
-		return cachedResult;
-	}
-
-	// Requête enrichie avec JOIN sur la table company
-	let query = supabase
-		.from("job_offer")
-		.select(`
-			*,
-			company (
-				id_company,
-				name,
-				logo,
-				industry,
-				city,
-				country
-			)
-		`, { count: "exact" });
+	let query = supabase.from("job_offer").select(`
+		*,
+		company:company(id_company, name)
+	`, { count: "exact" });
 
 	// Appliquer les filtres
 	if (q) {
-		// Recherche enrichie : titre, description ET nom de l'entreprise
-		query = query.or(`title.ilike.%${q}%,description.ilike.%${q}%,company.name.ilike.%${q}%`);
+		query = query.or(`title.ilike.%${q}%,description.ilike.%${q}%`);
 	}
 	if (location) {
-		// Filtre de localisation plus flexible (contient le texte)
-		query = query.ilike("location", `%${location}%`);
+		query = query.eq("location", location);
 	}
 	if (contractType) {
 		query = query.eq("contract_type", contractType);
 	}
+	if (minSalary) {
+		query = query.gte("salary_min", Number(minSalary));
+	}
+	if (experience) {
+		query = query.ilike("experience", `%${experience}%`);
+	}
+	if (industry) {
+		query = query.ilike("industry", `%${industry}%`);
+	}
+	if (workMode) {
+		// Pour le mode de travail, on peut filtrer sur remote ou d'autres champs
+		if (workMode.toLowerCase().includes('remote')) {
+			query = query.eq("remote", true);
+		} else if (workMode.toLowerCase().includes('présentiel') || workMode.toLowerCase().includes('presentiel')) {
+			query = query.eq("remote", false);
+		}
+	}
+	if (education) {
+		query = query.ilike("formation_required", `%${education}%`);
+	}
+	
+	// 🏢 FILTRE PAR ENTREPRISE
+	// Si un ID d'entreprise est fourni, filtrer par cet ID
+	if (company) {
+		console.log(`[searchJobs] Filtrage par entreprise: ${company} (type: ${typeof company})`);
+		// Si c'est un nombre, filtrer par ID d'entreprise
+		if (!isNaN(company)) {
+			const companyId = parseInt(company);
+			console.log(`[searchJobs] Filtrage par ID d'entreprise: ${companyId}`);
+			query = query.eq("id_company", companyId);
+		} else {
+			// Si c'est une chaîne, filtrer par nom d'entreprise via la jointure
+			console.log(`[searchJobs] Filtrage par nom d'entreprise: ${company}`);
+			query = query.eq("company.name", company);
+		}
+	}
 
-	// Pagination et tri optimisés
-	query = query
-		.order("published_at", { ascending: false })
-		.order("id_job_offer", { ascending: false }) // Tri secondaire pour la stabilité
-		.range(offset, offset + limit - 1);
+	// Pagination et tri
+	query = query.order("published_at", { ascending: false }).range(offset, offset + limit - 1);
 
 	const { data, error, count } = await query;
 
@@ -233,75 +212,57 @@ async function searchJobs({ q, location, contractType, page = 1, limit = 20 }) {
 		throw error;
 	}
 
-	// Enrichir les données avec les calculs nécessaires pour le frontend
-	const items = (data || []).map((job) => {
-		// Créer l'objet salary depuis salary_min et salary_max
-		const salary = job.salary_min && job.salary_max ? {
-			min: job.salary_min,
-			max: job.salary_max,
-			currency: "EUR"
-		} : null;
+	// Ajouter les champs supplémentaires pour la compatibilité
+	const items = (data || []).map((job) => ({
+		...job,
+		id: job.id_job_offer, // Mapping explicite pour le frontend
+		created_by: job.id_company, // L'entreprise qui a créé l'offre
+		company: job.company?.name || 'Entreprise inconnue', // Nom de l'entreprise
+		companyId: job.id_company, // ID de l'entreprise
+		type: job.contract_type || 'Non spécifié', // Mapping contract_type vers type pour le frontend
+		// Construction de l'objet salary pour le frontend
+		salary: (job.salary_min || job.salary_max) ? {
+			min: job.salary_min || 0,
+			max: job.salary_max || 0,
+			currency: 'EUR'
+		} : null,
+		// Gestion des champs optionnels
+		remote: job.remote || false,
+		experience: job.experience || 'Non spécifié',
+		industry: job.industry || 'Non spécifié',
+		contract_duration: job.contract_duration || 'Non spécifié',
+		working_time: job.working_time || 'Non spécifié',
+		formation_required: job.formation_required || 'Non spécifié',
+		education: job.education || 'Non spécifié',
+		urgency: job.urgency || 'medium',
+		benefits: job.benefits || [],
+		requirements: job.requirements || [],
+		skills: job.requirements ? job.requirements.split(',').map(s => s.trim()) : [],
+		timeAgo: getTimeAgo(job.published_at),
+	}));
 
-		// Créer l'objet company depuis les données JOIN
-		const company = job.company ? {
-			name: job.company.name,
-			logo: job.company.logo,
-			industry: job.company.industry,
-			location: [job.company.city, job.company.country].filter(Boolean).join(", ")
-		} : null;
-
-		return {
-			// Mapping des champs pour correspondre au frontend
-			id: job.id_job_offer,                    // id_job_offer → id
-			title: job.title,
-			description: job.description,
-			location: job.location,
-			type: job.contract_type,                 // contract_type → type
-			remote: job.remote === 'true' || job.remote === true,
-			salary: salary,                          // Objet salary calculé
-			postedAt: getTimeAgo(job.published_at),  // Formatage de published_at
-			requirements: job.requirements || [],    // Array des exigences
-			benefits: job.benefits || [],            // Array des avantages
-			company: company?.name || "Entreprise",  // Nom de l'entreprise
-			companyId: job.id_company,               // ID de l'entreprise
-			companyLogo: company?.logo || null,      // Logo de l'entreprise
-			
-			// Champs supplémentaires
-			experience: job.experience,
-			industry: job.industry,
-			contract_duration: job.contract_duration,
-			working_time: job.working_time,
-			formation_required: job.formation_required,
-			urgency: job.urgency,
-			education: job.education,
-			
-			// Champs de compatibilité (pour éviter les erreurs)
-			views: 0,
-			created_by: null,
-			skills: [],
-			timeAgo: getTimeAgo(job.published_at),
-		};
-	});
-
-	const result = { items, page, limit, total: count || 0 };
-	
-	// Mettre en cache le résultat (5 minutes)
-	cache.set(cacheKey, result, 300);
-	console.log('💾 Cache miss pour jobs, résultat mis en cache:', cacheKey);
-	
-	return result;
+	return { items, page, limit, total: count || 0 };
 }
 
 
 // Update job
 async function updateJob(id, changes = {}) {
-	const allowedFields = ["title", "description", "location", "contract_type", "id_company"];
+	const allowedFields = [
+		"title", "description", "location", "contract_type", "id_company",
+		"salary_min", "salary_max", "salary", "remote", "experience", 
+		"industry", "contract_duration", "working_time", "formation_required"
+	];
 	const updateData = {};
 
 	// Filtrer les champs autorisés
 	Object.keys(changes).forEach((key) => {
 		if (allowedFields.includes(key) && changes[key] !== undefined) {
-			updateData[key] = changes[key];
+			// Traitement spécial pour les champs numériques
+			if (["salary_min", "salary_max", "salary"].includes(key)) {
+				updateData[key] = numOrNull(changes[key]);
+			} else {
+				updateData[key] = changes[key];
+			}
 		}
 	});
 
@@ -316,7 +277,28 @@ async function updateJob(id, changes = {}) {
 
 	if (data) {
 		// Ajouter les champs supplémentaires pour la compatibilité
+		data.id = data.id_job_offer; // Mapping explicite pour le frontend
 		data.created_by = data.id_company; // L'entreprise qui a créé l'offre
+		data.company = data.company?.name || 'Entreprise inconnue'; // Nom de l'entreprise
+		data.companyId = data.id_company; // ID de l'entreprise
+		data.type = data.contract_type || 'Non spécifié'; // Mapping contract_type vers type pour le frontend
+		// Construction de l'objet salary pour le frontend
+		data.salary = (data.salary_min || data.salary_max) ? {
+			min: data.salary_min || 0,
+			max: data.salary_max || 0,
+			currency: 'EUR'
+		} : null;
+		// Gestion des champs optionnels
+		data.remote = data.remote || false;
+		data.experience = data.experience || 'Non spécifié';
+		data.industry = data.industry || 'Non spécifié';
+		data.contract_duration = data.contract_duration || 'Non spécifié';
+		data.working_time = data.working_time || 'Non spécifié';
+		data.formation_required = data.formation_required || 'Non spécifié';
+		data.education = data.education || 'Non spécifié';
+		data.urgency = data.urgency || 'medium';
+		data.benefits = data.benefits || [];
+		data.requirements = data.requirements || [];
 		data.skills = data.requirements ? data.requirements.split(',').map(s => s.trim()) : [];
 	}
 
@@ -341,7 +323,10 @@ async function getAllJobs({ page = 1, limit = 20, search = null } = {}) {
 		limit = Number(limit) || 20;
 		const offset = (page - 1) * limit;
 
-		let query = supabase.from("job_offer").select("*", { count: "exact" });
+		let query = supabase.from("job_offer").select(`
+			*,
+			company:company(id_company, name)
+		`, { count: "exact" });
 
 		if (search) {
 			query = query.or(`title.ilike.%${search}%,description.ilike.%${search}%`);
@@ -359,6 +344,27 @@ async function getAllJobs({ page = 1, limit = 20, search = null } = {}) {
 		// Ajouter timeAgo à toutes les offres
 		const items = (data || []).map((job) => ({
 			...job,
+			id: job.id_job_offer, // Mapping explicite pour le frontend
+			company: job.company?.name || 'Entreprise inconnue', // Nom de l'entreprise
+			companyId: job.id_company, // ID de l'entreprise
+			type: job.contract_type || 'Non spécifié', // Mapping contract_type vers type pour le frontend
+			// Construction de l'objet salary pour le frontend
+			salary: (job.salary_min || job.salary_max) ? {
+				min: job.salary_min || 0,
+				max: job.salary_max || 0,
+				currency: 'EUR'
+			} : null,
+			// Gestion des champs optionnels
+			remote: job.remote || false,
+			experience: job.experience || 'Non spécifié',
+			industry: job.industry || 'Non spécifié',
+			contract_duration: job.contract_duration || 'Non spécifié',
+			working_time: job.working_time || 'Non spécifié',
+			formation_required: job.formation_required || 'Non spécifié',
+			education: job.education || 'Non spécifié',
+			urgency: job.urgency || 'medium',
+			benefits: job.benefits || [],
+			requirements: job.requirements || [],
 			timeAgo: getTimeAgo(job.published_at),
 		}));
 

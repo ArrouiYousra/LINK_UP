@@ -1,5 +1,6 @@
 import express from "express";
 import auth from "../middlewares/auth.js";
+import supabase from "../database/db.js";
 import {
 	createApplication,
 	getApplicationsByUser,
@@ -8,6 +9,7 @@ import {
 	removeApplication,
 	getApplicationStats,
 } from "../services/applicationStore.js";
+import { validateApplicationDocuments } from "../utils/documentValidator.js";
 
 const router = express.Router();
 
@@ -46,6 +48,17 @@ router.post("/", auth(), async (req, res) => {
 			console.log(`[POST /applications] Erreur: id_job_offer manquant`);
 			return res.status(400).json({ error: "id_job_offer est requis" });
 		}
+
+		// VALIDATION: Vérifier que l'utilisateur a uploadé les 2 documents requis
+		const userId = req.user.sub;
+		const documentValidation = await validateApplicationDocuments(userId, id_job_offer);
+
+		if (!documentValidation.isValid) {
+			console.log(`[POST /applications] Erreur: ${documentValidation.error}`);
+			return res.status(400).json({ error: documentValidation.error });
+		}
+
+		console.log(`[POST /applications] Documents validés:`, documentValidation.documents?.map(d => d.document_type));
 
 		// VALIDATION: Vérifier que le statut est valide
 		const validStatuses = ["pending", "reviewed", "interview", "accepted", "rejected", "withdrawn", "archived"];
@@ -94,7 +107,6 @@ router.post("/", auth(), async (req, res) => {
  */
 router.get("/my", auth(), async (req, res) => {
 	try {
-		console.log(`[GET /applications/my] Récupération candidatures - Utilisateur: ${req.user.sub}`);
 		
 		// EXTRACTION: Récupérer les paramètres de filtrage
 		const { status, is_archived } = req.query;
@@ -107,20 +119,21 @@ router.get("/my", auth(), async (req, res) => {
 		
 		if (status) {
 			filteredApplications = filteredApplications.filter(app => app.status === status);
-			console.log(`[GET /applications/my] Filtrage par statut: ${status} - ${filteredApplications.length} candidatures`);
 		}
 		
 		if (is_archived !== undefined) {
 			const archivedFilter = is_archived === 'true';
 			filteredApplications = filteredApplications.filter(app => app.is_archived === archivedFilter);
-			console.log(`[GET /applications/my] Filtrage par archivage: ${archivedFilter} - ${filteredApplications.length} candidatures`);
 		}
 		
-		console.log(`[GET /applications/my] ${filteredApplications.length} candidatures retournées pour l'utilisateur ${req.user.sub}`);
 		res.json({ data: filteredApplications });
 	} catch (error) {
 		console.error("[GET /applications/my] Erreur serveur:", error);
-		res.status(500).json({ error: "Erreur serveur" });
+		res.status(500).json({ 
+			error: "Erreur serveur", 
+			details: error.message,
+			userId: req.user.sub 
+		});
 	}
 });
 
@@ -211,6 +224,44 @@ router.put("/:jobId/status", auth(), async (req, res) => {
 });
 
 /**
+ * PUT /applications/:jobId/archive (protégée)
+ * Archive ou désarchive une candidature
+ * Body: { is_archived: boolean }
+ */
+router.put("/:jobId/archive", auth(), async (req, res) => {
+	try {
+		const { is_archived } = req.body || {};
+		
+		if (typeof is_archived !== 'boolean') {
+			return res.status(400).json({ error: "is_archived doit être un booléen" });
+		}
+
+		// Mise à jour directe du flag is_archived sans changer le statut
+		const { data, error } = await supabase
+			.from('apply')
+			.update({ is_archived })
+			.eq('id_user', req.user.sub)
+			.eq('id_job_offer', req.params.jobId)
+			.select()
+			.single();
+		
+		if (error) {
+			throw error;
+		}
+		
+		const updated = data;
+		if (!updated) {
+			return res.status(404).json({ error: "Candidature introuvable" });
+		}
+
+		res.json({ data: updated });
+	} catch (error) {
+		console.error("PUT /applications/:jobId/archive error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
  * DELETE /applications/:jobId (protégée)
  * Supprime une candidature
  */
@@ -238,6 +289,57 @@ router.get("/stats", auth(["admin"]), async (req, res) => {
 		res.json({ data: stats });
 	} catch (error) {
 		console.error("GET /applications/stats error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * PUT /applications/:jobId/bookmark (protégée)
+ * Marquer/démarquer une candidature comme favori
+ */
+router.put("/:jobId/bookmark", auth(), async (req, res) => {
+	try {
+		console.log(`[PUT /applications/:jobId/bookmark] Toggle bookmark - Utilisateur: ${req.user.sub}, Job: ${req.params.jobId}`);
+		
+		const { is_bookmarked } = req.body;
+		
+		if (typeof is_bookmarked !== 'boolean') {
+			return res.status(400).json({ error: "is_bookmarked doit être un booléen" });
+		}
+
+		// Pour l'instant, on simule la fonctionnalité
+		// TODO: Ajouter une colonne is_bookmarked dans la table apply
+		res.json({ 
+			data: { 
+				jobId: req.params.jobId, 
+				is_bookmarked,
+				message: is_bookmarked ? "Candidature ajoutée aux favoris" : "Candidature retirée des favoris"
+			} 
+		});
+	} catch (error) {
+		console.error("[PUT /applications/:jobId/bookmark] Erreur serveur:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * POST /applications/:jobId/feedback-request (protégée)
+ * Demander un retour détaillé sur une candidature
+ */
+router.post("/:jobId/feedback-request", auth(), async (req, res) => {
+	try {
+		console.log(`[POST /applications/:jobId/feedback-request] Demande de retour - Utilisateur: ${req.user.sub}, Job: ${req.params.jobId}`);
+		
+		// Pour l'instant, on simule la fonctionnalité
+		// TODO: Implémenter l'envoi d'email au recruteur
+		res.json({ 
+			data: { 
+				jobId: req.params.jobId,
+				message: "Demande de retour envoyée au recruteur"
+			} 
+		});
+	} catch (error) {
+		console.error("[POST /applications/:jobId/feedback-request] Erreur serveur:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });

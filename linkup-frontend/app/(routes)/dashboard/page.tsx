@@ -28,9 +28,7 @@ import { useConversations } from "@/hooks/use-messages";
 import { UserAvatar, CompanyAvatar } from "@/components/ui/user-avatar";
 import { 
   TrendingUp, 
-  Users,
   Briefcase, 
-  Eye,
   Heart,
   MessageCircle,
   Star,
@@ -47,7 +45,6 @@ import {
   Target,
   Award,
   Zap,
-  Building2,
   DollarSign,
   Globe,
   FileText,
@@ -66,7 +63,7 @@ function DashboardContent() {
   const [activeTab, setActiveTab] = useState("jobs");
   const { toast } = useToast();
   const router = useRouter();
-  const { user: authUser, isAuthenticated } = useAuth();
+  const { user: authUser, isAuthenticated, isLoading: authLoading } = useAuth();
   const { 
     completion, 
     isProfileComplete, 
@@ -75,22 +72,38 @@ function DashboardContent() {
     refreshCompletion
   } = useProfileCompletion();
 
-  // Récupérer les données depuis l'API
-  const { data: jobs, loading: jobsLoading } = useJobs({ limit: 5 });
+  // Condition pour déclencher les hooks API
+  const shouldFetchData = !authLoading && isAuthenticated && !!authUser;
+  
+  // Récupérer les données depuis l'API - SEULEMENT si l'utilisateur est authentifié
+  const { data: jobs, loading: jobsLoading } = useJobs({ 
+    limit: 5,
+    enabled: shouldFetchData // Ne déclencher que si authentification complète
+  });
   
   // MODIFICATION FRONTEND: Utiliser l'algorithme de matching réel
   const { data: matchingJobs, loading: matchingJobsLoading } = useMatchingJobs({ 
     limit: 5, 
-    minScore: 50 // Seulement les offres avec un score >= 50%
+    minScore: 50, // Seulement les offres avec un score >= 50%
+    enabled: shouldFetchData // Ne déclencher que si authentification complète
   });
   
   // Hooks conditionnels - seulement si l'utilisateur est authentifié
-  const { data: applications, loading: applicationsLoading } = useMyApplications();
-  const { data: conversations, loading: conversationsLoading } = useConversations();
-  const { data: savedJobs, loading: savedJobsLoading } = useSavedJobs();
+  const { data: applications, loading: applicationsLoading } = useMyApplications({
+    enabled: shouldFetchData // Ne déclencher que si authentification complète
+  });
+  
+  const { data: conversations, loading: conversationsLoading } = useConversations({
+    enabled: shouldFetchData // Ne déclencher que si authentification complète
+  });
+  const { data: savedJobs, loading: savedJobsLoading } = useSavedJobs({
+    enabled: shouldFetchData // Ne déclencher que si authentification complète
+  });
   
   // Récupérer les tendances réelles depuis l'API
-  const { data: trendsData, loading: trendsLoading, error: trendsError } = useUserTrends();
+  const { data: trendsData, loading: trendsLoading, error: trendsError } = useUserTrends({
+    enabled: shouldFetchData // Ne déclencher que si authentification complète
+  });
   
   
   // Récupérer la photo de profil
@@ -114,18 +127,8 @@ function DashboardContent() {
   const applicationsData = applications?.data || [];
   const conversationsData = conversations?.data || [];
   const savedJobsData = savedJobs?.data || [];
+  
 
-  // Debug: Afficher les données utilisateur (temporaire)
-  if (authUser && 'id_user' in authUser) {
-    console.log('🔍 Dashboard - Données utilisateur complètes:', authUser);
-    console.log('🔍 Dashboard - Champs spécifiques:', {
-      name: `${authUser.firstname} ${authUser.lastname}`,
-      profession: authUser.bio_pro,
-      city: authUser.city,
-      country: authUser.country,
-      phone: authUser.phone
-    });
-  }
 
   // MODIFICATION FRONTEND: Données utilisateur réelles uniquement
   const user = authUser && 'id_user' in authUser ? {
@@ -137,8 +140,8 @@ function DashboardContent() {
     profileCompletion: profileCompletionPercentage,
     connections: authUser.connexion_index || 0,
     profileViews: authUser.profile_views || 0,
-    applications: applicationsData?.data?.length || 0,
-    messages: conversationsData?.length || 0 // Nombre de conversations
+    applications: Array.isArray(applicationsData) ? applicationsData.length : (applicationsData?.data?.length || 0),
+    messages: Array.isArray(conversationsData) ? conversationsData.length : (conversationsData?.data?.length || 0) // Nombre de conversations
   } : null; // ✅ Pas de données fallback mockées
 
   // Calculer les pourcentages de changement basés sur les données réelles
@@ -230,8 +233,15 @@ function DashboardContent() {
       };
     }
     // Fallback vers la simulation si l'API n'est pas disponible
-    return getApplicationsTrend(user.applications, user.id);
-  }, [trendsData, user.applications, user.id]);
+    if (user?.applications && user?.id) {
+      return getApplicationsTrend(user.applications, user.id);
+    }
+    // Retourner des valeurs par défaut si user est null
+    return {
+      change: "0%",
+      trend: "stable"
+    };
+  }, [trendsData, user?.applications, user?.id]);
   
   const messagesTrend = useMemo(() => {
     if (trendsData?.data?.messages) {
@@ -242,108 +252,82 @@ function DashboardContent() {
       };
     }
     // Fallback vers la simulation si l'API n'est pas disponible
-    return getMessagesTrend(user.messages, user.id);
-  }, [trendsData, user.messages, user.id]);
+    if (user?.messages && user?.id) {
+      return getMessagesTrend(user.messages, user.id);
+    }
+    // Retourner des valeurs par défaut si user est null
+    return {
+      change: "0%",
+      trend: "stable"
+    };
+  }, [trendsData, user?.messages, user?.id]);
 
-  // Debug: Afficher les calculs de tendances
-  useEffect(() => {
-    const isUsingFallback = !authUser || !('id_user' in authUser);
-    const applicationsSource = applicationsData?.data?.length !== undefined ? 'API' : 'fallback';
-    const messagesSource = conversationsData?.length !== undefined ? 'API' : 'fallback';
-    const trendsSource = trendsData?.data ? 'API_REAL' : 'SIMULATION';
-    
-    console.log('🔍 Dashboard - Calculs de tendances:', {
-      isUsingFallback,
-      userId: user.id,
-      trendsSource,
-      applications: {
-        count: user.applications,
-        trend: applicationsTrend,
-        source: applicationsSource,
-        realData: trendsData?.data?.applications || null
-      },
-      messages: {
-        count: user.messages,
-        trend: messagesTrend,
-        source: messagesSource,
-        realData: trendsData?.data?.messages || null
-      },
-      apiTrends: trendsData?.data || null,
-      timestamp: new Date().toISOString()
-    });
-    
-    // Afficher un avertissement si on utilise les données de fallback
-    if (isUsingFallback) {
-      console.warn('⚠️ Dashboard - Utilisation des données de fallback. Les pourcentages sont calculés avec variabilité temporelle.');
-    }
-    
-    // Afficher un message de succès si on utilise les vraies données
-    if (trendsData?.data) {
-      console.log('✅ Dashboard - Utilisation des vraies données de tendances depuis l\'API !');
-    }
-    
-    // Afficher les erreurs de l'API des tendances
-    if (trendsError) {
-      console.error('❌ Dashboard - Erreur API tendances:', trendsError);
-    }
-    
-  }, [
-    user.applications, 
-    user.messages, 
-    user.id, 
-    authUser?.id_user,
-    applicationsData?.data?.length,
-    conversationsData?.length,
-    trendsData?.data,
-    trendsError
-  ]);
 
   // Statistiques principales avec calculs dynamiques
   const stats = [
     {
       title: "Candidatures",
-      value: user.applications.toString(),
+      value: (user?.applications || 0).toString(),
       change: applicationsTrend.change,
       trend: applicationsTrend.trend,
       icon: Briefcase,
-      color: "text-cyan-500"
+      color: "text-cyan-500",
+      loading: applicationsLoading,
+      error: applications?.error
     },
     {
       title: "Messages",
-      value: user.messages.toString(),
+      value: (user?.messages || 0).toString(),
       change: messagesTrend.change,
       trend: messagesTrend.trend,
       icon: MessageCircle,
-      color: "text-teal-500"
+      color: "text-teal-500",
+      loading: conversationsLoading,
+      error: conversations?.error
     }
   ];
 
 
   // MODIFICATION FRONTEND: Offres d'emploi recommandées avec vrai algorithme de matching
-  const recommendedJobs = (matchingJobs?.data || []).slice(0, 3).map((job: any) => ({
-    id: job.id_job_offer,
-    title: job.title,
-    company: job.company?.name || "Entreprise",
-    companyWebsite: job.company?.website,
-    location: job.location,
-    type: job.contract_type,
-    salary: job.salary_min && job.salary_max ? `${job.salary_min}-${job.salary_max}k€` : "Salaire non spécifié",
-    match: job.matching?.score || 0, // ✅ VRAI ALGORITHME DE MATCHING
-    matchDetails: job.matching?.details || {}, // Détails du matching
-    recommendation: job.matching?.recommendation || "Correspondance calculée",
-    postedAt: new Date(job.published_at).toLocaleDateString('fr-FR'),
-    skills: job.industry ? [job.industry] : ["Technologies"],
-    isBookmarked: Array.isArray(savedJobsData?.data) ? savedJobsData.data.some((saved: any) => saved.job_offer?.id_job_offer === job.id_job_offer) : false
-  })) || []; // ✅ Plus de données mockées
+  const recommendedJobs = useMemo(() => {
+    const jobs = matchingJobs?.data || [];
+    
+    // Vérifier si les données sont valides
+    if (!Array.isArray(jobs) || jobs.length === 0) {
+      return [];
+    }
+    
+    // Déduplication basée sur l'ID de l'offre et tri par score de matching
+    const uniqueJobs = jobs
+      .filter((job: any, index: number, self: any[]) => 
+        job.id_job_offer && index === self.findIndex((j: any) => j.id_job_offer === job.id_job_offer)
+      )
+      .sort((a: any, b: any) => (b.matching?.score || 0) - (a.matching?.score || 0))
+      .slice(0, 3);
+    
+    return uniqueJobs.map((job: any) => ({
+      id: job.id_job_offer,
+      title: job.title || "Titre non disponible",
+      company: job.company?.name || "Entreprise",
+      companyWebsite: job.company?.website,
+      location: job.location || "Localisation non spécifiée",
+      type: job.contract_type || "Type non spécifié",
+      salary: job.salary_min && job.salary_max ? `${job.salary_min}-${job.salary_max}k€` : "Salaire non spécifié",
+      match: Math.round(job.matching?.score || 0), // ✅ VRAI ALGORITHME DE MATCHING
+      matchDetails: job.matching?.details || {}, // Détails du matching
+      recommendation: job.matching?.recommendation || "Correspondance calculée",
+      postedAt: job.published_at ? new Date(job.published_at).toLocaleDateString('fr-FR') : "Date non disponible",
+      skills: job.industry ? [job.industry] : ["Technologies"],
+      isBookmarked: Array.isArray(savedJobsData) ? savedJobsData.some((saved: any) => saved.job_offer?.id_job_offer === job.id_job_offer) : false
+    }));
+  }, [matchingJobs?.data, savedJobsData?.data]);
 
   // Emplois sauvegardés - utiliser les données de l'API
-  const savedJobsList = (savedJobsData?.data || []).slice(0, 3).map((saved: any) => ({
+  const savedJobsList = (savedJobsData || []).slice(0, 3).map((saved: any) => ({
     id: saved.job_offer?.id_job_offer,
     title: saved.job_offer?.title || "Titre non disponible",
     company: saved.job_offer?.company?.name || "Entreprise non spécifiée",
-    companyLogo: saved.job_offer?.company?.website ? 
-      `https://logo.clearbit.com/${new URL(saved.job_offer.company.website).hostname}` : 
-      "https://images.unsplash.com/photo-1560472354-b33ff0c44a43?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&q=80",
+    companyWebsite: saved.job_offer?.company?.website || null,
     location: saved.job_offer?.location || "Localisation non spécifiée",
     type: saved.job_offer?.contract_type || "Type non spécifié",
     salary: saved.job_offer?.salary_min && saved.job_offer?.salary_max ? 
@@ -356,10 +340,16 @@ function DashboardContent() {
   }));
 
   // Candidatures en cours - utiliser les données de l'API
-  const recentApplications = (Array.isArray(applicationsData?.data) ? applicationsData.data.slice(0, 3).map((app: any) => ({
+  const recentApplications = (Array.isArray(applicationsData) ? applicationsData.slice(0, 3).map((app: any) => ({
     id: app.id_job_offer,
     jobTitle: app.job_offer?.title || "Poste non spécifié",
     company: app.job_offer?.company?.name || "Entreprise",
+    companyWebsite: app.job_offer?.company?.website || null,
+    location: app.job_offer?.location || "Localisation non spécifiée",
+    type: app.job_offer?.contract_type || "Type non spécifié",
+    salary: app.job_offer?.salary_min && app.job_offer?.salary_max ? 
+      `${app.job_offer.salary_min}-${app.job_offer.salary_max}k€` : "Salaire non spécifié",
+    industry: app.job_offer?.industry || app.job_offer?.company?.industry,
     status: app.status === 'pending' ? 'En attente' : 
             app.status === 'reviewed' ? 'En cours' :
             app.status === 'accepted' ? 'Accepté' :
@@ -386,13 +376,13 @@ function DashboardContent() {
 
 
   // MODIFICATION FRONTEND: Vérifier que l'utilisateur est connecté
-  if (!user) {
+  if (authLoading || !user) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-muted/30 via-background to-primary/5 pt-20">
         <Container className="py-8">
           <div className="text-center">
             <Typography variant="h2" className="mb-4">
-              Chargement de votre profil...
+              {authLoading ? 'Initialisation de l\'authentification...' : 'Chargement de votre profil...'}
             </Typography>
             <Typography variant="muted">
               Veuillez patienter pendant que nous récupérons vos données.
@@ -410,18 +400,18 @@ function DashboardContent() {
         <div className="mb-8">
           <div className="flex items-center space-x-4 mb-6">
             <UserAvatar
-                src={user.avatar} 
-              name={user.name}
+                src={user?.avatar} 
+              name={user?.name}
               size="xl"
               onClick={handleAvatarClick}
               className="cursor-pointer"
             />
             <div>
               <Typography variant="h2" className="text-2xl font-bold">
-                Bonjour, {user.name.split(' ')[0]} ! 👋
+                Bonjour, {user?.name?.split(' ')[0] || 'Utilisateur'} ! 👋
               </Typography>
               <Typography variant="muted" className="text-lg">
-                {user.title} • {user.location}
+                {user?.title || 'Titre'} • {user?.location || 'Localisation'}
               </Typography>
             </div>
           </div>
@@ -436,8 +426,8 @@ function DashboardContent() {
                 <div className="text-center">
                   <div className="relative inline-block mb-4">
                     <UserAvatar
-                        src={user.avatar} 
-                      name={user.name}
+                        src={user?.avatar} 
+                      name={user?.name}
                       size="xl"
                       onClick={handleAvatarClick}
                       className="mx-auto cursor-pointer"
@@ -452,22 +442,22 @@ function DashboardContent() {
                     </Button>
                   </div>
                   <Typography variant="h4" className="font-semibold mb-1">
-                    {user.name}
+                    {user?.name || 'Nom'}
                   </Typography>
                   <Typography variant="muted" className="text-sm mb-3">
-                    {user.title}
+                    {user?.title || 'Titre'}
                   </Typography>
                   
                   {/* Barre de progression du profil */}
                   <div className="mb-4">
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-sm font-medium">Profil complet</span>
-                      <span className="text-sm text-cyan-600 font-semibold">{user.profileCompletion}%</span>
+                      <span className="text-sm text-cyan-600 font-semibold">{user?.profileCompletion || 0}%</span>
                     </div>
                     <div className="w-full bg-muted rounded-full h-2">
                       <div 
                         className="bg-gradient-to-r from-cyan-500 to-teal-600 h-2 rounded-full transition-all duration-500" 
-                        style={{ width: `${user.profileCompletion}%` }}
+                        style={{ width: `${user?.profileCompletion || 0}%` }}
                       ></div>
                     </div>
                   </div>
@@ -487,8 +477,8 @@ function DashboardContent() {
                       className="flex-1 hover:bg-cyan-50 hover:border-cyan-300 hover:text-cyan-700 transition-colors"
                       onClick={() => {
                         // Fonctionnalité de partage
-                        const profileUrl = `${window.location.origin}/profile/${user.id}`;
-                        const shareText = `Découvrez le profil de ${user.name} sur LinkUp - ${user.title}`;
+                        const profileUrl = `${window.location.origin}/profile/${user?.id}`;
+                        const shareText = `Découvrez le profil de ${user?.name} sur LinkUp - ${user?.title}`;
                         
                         if (navigator.share) {
                           navigator.share({
@@ -547,19 +537,13 @@ function DashboardContent() {
                     Rechercher des emplois
                   </Button>
                 </Link>
-                <Link href="/network">
-                  <Button variant="outline" className="w-full justify-start" size="sm">
-                    <Users className="h-4 w-4 mr-2" />
-                    Explorer le réseau
-                  </Button>
-                </Link>
                 <Link href="/messages">
                   <Button variant="outline" className="w-full justify-start" size="sm">
                     <MessageCircle className="h-4 w-4 mr-2" />
                     Messages
                   </Button>
                 </Link>
-                <Link href="/saved-jobs">
+                <Link href="/my-applications?filter=bookmarked">
                   <Button variant="outline" className="w-full justify-start" size="sm">
                     <Bookmark className="h-4 w-4 mr-2" />
                     Emplois sauvegardés
@@ -638,10 +622,16 @@ function DashboardContent() {
                         Votre profil est complété à 100%. Vous êtes maintenant visible par les recruteurs !
                       </Typography>
                       <div className="flex items-center space-x-4">
-                        <Link href="/profile">
+                        <Link href="/jobs">
                           <Button className="bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700">
-                            <Edit3 className="h-4 w-4 mr-2" />
-                            Modifier mon profil
+                            <Briefcase className="h-4 w-4 mr-2" />
+                            Rechercher des emplois
+                          </Button>
+                        </Link>
+                        <Link href="/my-applications">
+                          <Button variant="outline" className="border-cyan-300 text-cyan-700 hover:bg-cyan-50">
+                            <Send className="h-4 w-4 mr-2" />
+                            Mes candidatures
                           </Button>
                         </Link>
                       </div>
@@ -694,17 +684,38 @@ function DashboardContent() {
                           {stat.title}
                         </Typography>
                           <Typography variant="h3" className="text-2xl font-bold mb-2">
-                          {stat.value}
+                          {stat.loading ? (
+                            <div className="flex items-center">
+                              <RefreshCw className="h-5 w-5 animate-spin mr-2" />
+                              Chargement...
+                            </div>
+                          ) : stat.error ? (
+                            <span className="text-red-500">Erreur</span>
+                          ) : (
+                            stat.value
+                          )}
                         </Typography>
                           <div className="flex items-center">
-                            <TrendingUp className={`h-4 w-4 mr-1 ${stat.color}`} />
-                            <span className={`text-sm font-medium ${stat.color}`}>
-                            {stat.change}
-                          </span>
+                            {stat.loading ? (
+                              <span className="text-sm text-muted-foreground">Calcul en cours...</span>
+                            ) : stat.error ? (
+                              <span className="text-sm text-red-500">Données indisponibles</span>
+                            ) : (
+                              <>
+                                <TrendingUp className={`h-4 w-4 mr-1 ${stat.color}`} />
+                                <span className={`text-sm font-medium ${stat.color}`}>
+                                {stat.change}
+                              </span>
+                              </>
+                            )}
                         </div>
                       </div>
                         <div className={`h-12 w-12 rounded-xl bg-gradient-to-r from-cyan-500/10 to-teal-600/10 flex items-center justify-center`}>
-                          <stat.icon className={`h-6 w-6 ${stat.color}`} />
+                          {stat.loading ? (
+                            <RefreshCw className="h-6 w-6 animate-spin text-muted-foreground" />
+                          ) : (
+                            <stat.icon className={`h-6 w-6 ${stat.color}`} />
+                          )}
                       </div>
                     </div>
                   </CardContent>
@@ -717,8 +728,7 @@ function DashboardContent() {
             <div className="flex space-x-1 bg-muted rounded-lg p-1">
               {[
                 { id: "jobs", label: "Emplois", icon: Briefcase },
-                { id: "applications", label: "Candidatures", icon: Send },
-                { id: "network", label: "Réseau", icon: Users }
+                { id: "applications", label: "Candidatures", icon: Send }
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -765,7 +775,12 @@ function DashboardContent() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {recommendedJobs.length > 0 ? (
+                  {matchingJobsLoading ? (
+                    <div className="text-center py-8">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cyan-600 mx-auto mb-4"></div>
+                      <Typography variant="muted">Calcul des recommandations...</Typography>
+                    </div>
+                  ) : recommendedJobs.length > 0 ? (
                     recommendedJobs.map((job: any, index: number) => (
                       <motion.div
                         key={job.id || `job-${index}`}
@@ -809,16 +824,16 @@ function DashboardContent() {
                           variant="ghost" 
                           size="icon"
                           onClick={() => {
-                            // Toggle bookmark (simulation)
+                            // TODO: Implémenter la vraie fonctionnalité de bookmark
                             toast({
-                              title: "Favori ajouté",
-                              description: "L'offre a été ajoutée à vos favoris",
+                              title: job.isBookmarked ? "Favori retiré" : "Favori ajouté",
+                              description: job.isBookmarked ? "L'offre a été retirée de vos favoris" : "L'offre a été ajoutée à vos favoris",
                               variant: "default",
                               duration: 3000,
                             });
                           }}
                         >
-                            <Heart className={`h-4 w-4 ${job.isBookmarked ? 'text-red-500 fill-current' : 'text-muted-foreground'}`} />
+                          <Heart className={`h-4 w-4 ${job.isBookmarked ? 'text-red-500 fill-current' : 'text-muted-foreground'}`} />
                         </Button>
                         <Link href={`/jobs/${job.id}`}>
                           <Button size="sm" className="bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700">
@@ -828,6 +843,22 @@ function DashboardContent() {
                       </div>
                       </motion.div>
                     ))
+                  ) : matchingJobs?.error ? (
+                    <div className="text-center py-8">
+                      <AlertCircle className="h-12 w-12 mx-auto text-red-500 mb-4" />
+                      <Typography variant="large" className="text-red-600 mb-2">
+                        Erreur de chargement
+                      </Typography>
+                      <Typography variant="small" className="text-muted-foreground mb-4">
+                        Impossible de charger les recommandations
+                      </Typography>
+                      <Link href="/jobs">
+                        <Button variant="outline">
+                          <Search className="h-4 w-4 mr-2" />
+                          Rechercher des emplois
+                        </Button>
+                      </Link>
+                    </div>
                   ) : (
                     <div className="text-center py-8">
                       <Briefcase className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
@@ -850,6 +881,115 @@ function DashboardContent() {
             </Card>
             )}
 
+            {activeTab === "applications" && (
+              <Card className="backdrop-blur-sm border-0 shadow-lg">
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <CardTitle>Mes candidatures</CardTitle>
+                      <CardDescription>
+                        Suivez l'état de vos candidatures
+                      </CardDescription>
+                    </div>
+                    <div className="flex space-x-2">
+                      <Link href="/my-applications">
+                        <Button variant="outline" size="sm">
+                          <ArrowRight className="h-4 w-4 mr-2" />
+                          Voir plus
+                        </Button>
+                      </Link>
+                      <Link href="/jobs">
+                        <Button variant="outline" size="sm">
+                          <Plus className="h-4 w-4 mr-2" />
+                          Nouvelle candidature
+                        </Button>
+                      </Link>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {recentApplications.length > 0 ? (
+                      recentApplications.map((application: any, index: number) => (
+                        <motion.div
+                          key={application.id || `application-${index}`}
+                          initial={{ opacity: 0, y: 20 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.3, delay: index * 0.1 }}
+                          className="flex items-center space-x-4 p-6 border border-border rounded-xl hover:bg-muted/50 transition-all duration-300"
+                        >
+                          <CompanyAvatar
+                            name={application.company}
+                            website={application.companyWebsite}
+                            size="lg"
+                          />
+                          <div className="flex-1">
+                            <div className="mb-3">
+                              <Typography variant="small" className="font-semibold text-foreground mb-1">
+                                {application.jobTitle}
+                              </Typography>
+                              <div className="flex items-center space-x-2">
+                                <span className="text-sm font-medium text-muted-foreground">
+                                  {application.company}
+                                </span>
+                                <span className="text-xs text-muted-foreground">•</span>
+                                <span className="text-sm text-muted-foreground">
+                                  {application.location}
+                                </span>
+                              </div>
+                            </div>
+                            
+                            <div className="flex items-center space-x-3 mb-2">
+                              <Badge variant="outline" className="text-xs">
+                                {application.type}
+                              </Badge>
+                              <span className="text-sm font-medium text-foreground">
+                                {application.salary}
+                              </span>
+                              {application.industry && (
+                                <Badge variant="secondary" className="text-xs">
+                                  {application.industry}
+                                </Badge>
+                              )}
+                            </div>
+                            
+                            <div className="flex items-center justify-between text-xs text-muted-foreground">
+                              <span>Candidature: {application.appliedDate}</span>
+                              <span>Match: {application.match}%</span>
+                            </div>
+                          </div>
+                          <div className="flex flex-col items-end space-y-2">
+                            <Badge className={getStatusColor(application.status)}>
+                              {application.status}
+                            </Badge>
+                            <Button variant="ghost" size="icon">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </motion.div>
+                      ))
+                    ) : (
+                      <div className="text-center py-8">
+                        <Send className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                        <Typography variant="large" className="text-muted-foreground mb-2">
+                          Aucune candidature récente
+                        </Typography>
+                        <Typography variant="small" className="text-muted-foreground mb-4">
+                          Commencez à postuler pour suivre vos candidatures
+                        </Typography>
+                        <Link href="/jobs">
+                          <Button variant="outline">
+                            <Plus className="h-4 w-4 mr-2" />
+                            Rechercher des emplois
+                          </Button>
+                        </Link>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
             {/* Section Emplois Sauvegardés */}
             <Card className="backdrop-blur-sm border-0 shadow-lg">
               <CardHeader>
@@ -860,7 +1000,7 @@ function DashboardContent() {
                       Vos emplois favoris ({savedJobsList.length})
                     </CardDescription>
                   </div>
-                  <Link href="/saved-jobs">
+                  <Link href="/my-applications?filter=bookmarked">
                     <Button variant="outline" size="sm">
                       <Bookmark className="h-4 w-4 mr-2" />
                       Voir tout
@@ -885,50 +1025,41 @@ function DashboardContent() {
                           size="lg"
                         />
                         <div className="flex-1">
-                          <div className="flex items-center space-x-2 mb-2">
-                            <Typography variant="small" className="font-semibold">
+                          <div className="mb-3">
+                            <Typography variant="small" className="font-semibold text-foreground mb-1">
                               {job.title}
                             </Typography>
-                            <Badge className="bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300">
-                              Sauvegardé
+                            <div className="flex items-center space-x-2">
+                              <span className="text-sm font-medium text-muted-foreground">
+                                {job.company}
+                              </span>
+                              <span className="text-xs text-muted-foreground">•</span>
+                              <span className="text-sm text-muted-foreground">
+                                {job.location}
+                              </span>
+                            </div>
+                          </div>
+                          
+                          <div className="flex items-center space-x-3 mb-2">
+                            <Badge variant="outline" className="text-xs">
+                              {job.type}
                             </Badge>
-                          </div>
-                          <div className="flex items-center space-x-4 text-sm text-muted-foreground">
-                            <span className="flex items-center">
-                              <Building2 className="h-4 w-4 mr-1" />
-                              {job.company}
+                            <span className="text-sm font-medium text-foreground">
+                              {job.salary}
                             </span>
-                            <span className="flex items-center">
-                              <MapPin className="h-4 w-4 mr-1" />
-                              {job.location}
-                            </span>
-                            <span className="flex items-center">
-                              <Clock className="h-4 w-4 mr-1" />
-                              Sauvegardé {job.savedAt}
-                            </span>
-                          </div>
-                          <div className="flex items-center space-x-4 mt-2">
-                            <Badge variant="outline">{job.type}</Badge>
-                            <span className="text-sm text-muted-foreground">{job.salary}</span>
                             {job.industry && (
                               <Badge variant="secondary" className="text-xs">
                                 {job.industry}
                               </Badge>
                             )}
                           </div>
-                          {job.publishedAt && (
-                            <div className="text-xs text-muted-foreground mt-1">
-                              Publié le {job.publishedAt}
-                            </div>
-                          )}
-                        </div>
-                        <div className="flex space-x-2">
-                          <Button variant="outline" size="sm">
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                          <Button variant="outline" size="sm" className="text-red-600 hover:text-red-700">
-                            <Bookmark className="h-4 w-4" />
-                          </Button>
+                          
+                          <div className="flex items-center justify-between text-xs text-muted-foreground">
+                            <span>Sauvegardé le {job.savedAt}</span>
+                            {job.publishedAt && (
+                              <span>Publié le {job.publishedAt}</span>
+                            )}
+                          </div>
                         </div>
                       </motion.div>
                     ))
@@ -947,136 +1078,6 @@ function DashboardContent() {
               </CardContent>
             </Card>
 
-            {activeTab === "applications" && (
-              <Card className="backdrop-blur-sm border-0 shadow-lg">
-              <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <CardTitle>Mes candidatures</CardTitle>
-                      <CardDescription>
-                        Suivez l'état de vos candidatures
-                      </CardDescription>
-                    </div>
-                    <Link href="/jobs">
-                      <Button variant="outline" size="sm">
-                        <Plus className="h-4 w-4 mr-2" />
-                        Nouvelle candidature
-                      </Button>
-                    </Link>
-                  </div>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {recentApplications.length > 0 ? (
-                    recentApplications.map((application: any, index: number) => (
-                      <motion.div
-                        key={application.id || `application-${index}`}
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.3, delay: index * 0.1 }}
-                        className="flex items-center space-x-4 p-6 border border-border rounded-xl hover:bg-muted/50 transition-all duration-300"
-                      >
-                        <div className="h-12 w-12 rounded-lg bg-gradient-to-r from-cyan-500/10 to-teal-600/10 flex items-center justify-center">
-                          <Briefcase className="h-6 w-6 text-cyan-600" />
-                  </div>
-                        <div className="flex-1">
-                          <div className="flex items-center space-x-2 mb-2">
-                            <Typography variant="small" className="font-semibold">
-                              {application.jobTitle}
-                            </Typography>
-                            <Badge className="bg-cyan-100 text-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-300">
-                              {application.match}% match
-                            </Badge>
-                  </div>
-                          <Typography variant="muted" className="text-sm mb-2">
-                            {application.company}
-                          </Typography>
-                          <div className="flex items-center space-x-4 text-xs text-muted-foreground">
-                            <span>Candidature: {application.appliedDate}</span>
-                            <span>Prochaine étape: {application.nextStep}</span>
-                    </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                          <Badge className={getStatusColor(application.status)}>
-                            {application.status}
-                          </Badge>
-                          <Button variant="ghost" size="icon">
-                            <MoreHorizontal className="h-4 w-4" />
-                  </Button>
-                        </div>
-                      </motion.div>
-                    ))
-                  ) : (
-                    <div className="text-center py-8">
-                      <Send className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                      <Typography variant="large" className="text-muted-foreground mb-2">
-                        Aucune candidature récente
-                      </Typography>
-                      <Typography variant="small" className="text-muted-foreground mb-4">
-                        Commencez à postuler pour suivre vos candidatures
-                      </Typography>
-                      <Link href="/jobs">
-                        <Button variant="outline">
-                          <Plus className="h-4 w-4 mr-2" />
-                          Rechercher des emplois
-                        </Button>
-                      </Link>
-                    </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-            )}
-
-            {activeTab === "network" && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <Card className="backdrop-blur-sm border-0 shadow-lg">
-              <CardHeader>
-                    <CardTitle>Connexions récentes</CardTitle>
-                    <CardDescription>
-                      Vos nouvelles connexions
-                    </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {/* TODO: Implémenter les vraies connexions */}
-                  <div className="text-center py-8">
-                    <Users className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                    <Typography variant="large" className="text-muted-foreground mb-2">
-                      Aucune connexion récente
-                            </Typography>
-                    <Typography variant="small" className="text-muted-foreground">
-                      Connectez-vous avec d'autres professionnels
-                        </Typography>
-                        </div>
-                </div>
-              </CardContent>
-            </Card>
-
-                <Card className="backdrop-blur-sm border-0 shadow-lg">
-              <CardHeader>
-                    <CardTitle>Suggérer des connexions</CardTitle>
-                    <CardDescription>
-                      Personnes que vous pourriez connaître
-                    </CardDescription>
-              </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      {/* TODO: Implémenter les vraies suggestions de connexions */}
-                      <div className="text-center py-8">
-                        <Users className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                        <Typography variant="large" className="text-muted-foreground mb-2">
-                          Aucune suggestion disponible
-                            </Typography>
-                        <Typography variant="small" className="text-muted-foreground">
-                          Les suggestions de connexions seront bientôt disponibles
-                            </Typography>
-                          </div>
-                    </div>
-              </CardContent>
-            </Card>
-              </div>
-            )}
           </div>
         </div>
       </Container>

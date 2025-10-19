@@ -47,8 +47,8 @@ const router = express.Router();
  */
 router.get("/", async (req, res) => {
 	try {
-		const { q, location, contractType, page, limit } = req.query;
-		const result = await searchJobs({ q, location, contractType, page, limit });
+		const { q, location, contractType, minSalary, experience, industry, workMode, education, company, page, limit } = req.query;
+		const result = await searchJobs({ q, location, contractType, minSalary, experience, industry, workMode, education, company, page, limit });
 		res.json({ data: result }); // { data: { items, page, limit, total } }
 	} catch (error) {
 		console.error("GET /jobs error:", error);

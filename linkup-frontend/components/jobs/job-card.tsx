@@ -9,49 +9,47 @@ import { Button } from '@/components/ui/button';
 import { Typography } from '@/components/ui/typography';
 import { 
   Building, 
-  Heart, 
   Bookmark, 
   Share2, 
   Clock, 
   MapPin, 
   DollarSign, 
   Users, 
-  Star, 
   Briefcase, 
   Plus, 
   Check 
 } from 'lucide-react';
-import { Job } from '@/types/jobs'; // Import du type Job centralisé
+import { Job } from '@/types/jobs';
 
 // Interface Job supprimée - utilise le type centralisé de @/types/jobs
 
 interface JobCardProps {
   job: Job;
-  isFavorite: boolean;
   isSaved: boolean;
-  isFollowingCompany: boolean;
-  onToggleFavorite: (jobId: number) => void;
+  isApplied?: boolean;
+  isWithdrawn?: boolean;
+  canApply?: boolean;
+  isSaving?: boolean;
   onToggleBookmark: (jobId: number) => void;
   onShareJob: (job: Job) => void;
   onViewJobDetails: (jobId: number) => void;
-  onToggleFollowCompany: (companyId: number) => void;
+  onApplyToJob: (jobId: number) => void;
+  onOpenApplicationModal: (job: Job) => void;
 }
 
 export const JobCard = memo<JobCardProps>(({
   job,
-  isFavorite,
   isSaved,
-  isFollowingCompany,
-  onToggleFavorite,
+  isApplied = false,
+  isWithdrawn = false,
+  canApply = true,
+  isSaving = false,
   onToggleBookmark,
   onShareJob,
   onViewJobDetails,
-  onToggleFollowCompany,
+  onApplyToJob,
+  onOpenApplicationModal,
 }) => {
-  const handleToggleFavorite = useCallback(() => {
-    onToggleFavorite(job.id);
-  }, [job.id, onToggleFavorite]);
-
   const handleToggleBookmark = useCallback(() => {
     onToggleBookmark(job.id);
   }, [job.id, onToggleBookmark]);
@@ -64,9 +62,11 @@ export const JobCard = memo<JobCardProps>(({
     onViewJobDetails(job.id);
   }, [job.id, onViewJobDetails]);
 
-  const handleToggleFollowCompany = useCallback(() => {
-    onToggleFollowCompany(job.companyId);
-  }, [job.companyId, onToggleFollowCompany]);
+  const handleApplyToJob = useCallback(() => {
+    if (canApply) {
+      onOpenApplicationModal(job);
+    }
+  }, [canApply, job, onOpenApplicationModal]);
 
   return (
     <Card className="backdrop-blur-sm border-0 shadow-lg hover:shadow-xl transition-all duration-300">
@@ -79,6 +79,12 @@ export const JobCard = memo<JobCardProps>(({
             <div className="flex-1">
               <div className="flex items-center space-x-2 mb-1">
                 <CardTitle className="text-lg">{job.title}</CardTitle>
+                {canApply && !isApplied && !isWithdrawn && (
+                  <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 border border-green-200">
+                    <Plus className="h-3 w-3 mr-1" />
+                    Disponible
+                  </span>
+                )}
               </div>
               <CardDescription className="text-base">
                 {job.company} • {job.location}
@@ -89,20 +95,12 @@ export const JobCard = memo<JobCardProps>(({
             <Button 
               variant="outline"
               size="sm"
-              onClick={handleToggleFavorite}
-              className={isFavorite ? "text-destructive border-destructive" : ""}
-            >
-              <Heart className={`h-4 w-4 mr-2 ${isFavorite ? "fill-current" : ""}`} />
-              {isFavorite ? 'Favori' : 'Favoris'}
-            </Button>
-            <Button 
-              variant="outline"
-              size="sm"
               onClick={handleToggleBookmark}
+              disabled={isSaving}
               className={isSaved ? "text-primary border-primary" : ""}
             >
               <Bookmark className={`h-4 w-4 mr-2 ${isSaved ? "fill-current" : ""}`} />
-              {isSaved ? 'Sauvé' : 'Sauvegarder'}
+              {isSaving ? 'Sauvegarde...' : (isSaved ? 'Sauvegardée' : 'Sauvegarder')}
             </Button>
             <Button 
               variant="outline"
@@ -124,7 +122,7 @@ export const JobCard = memo<JobCardProps>(({
           <div className="flex flex-wrap gap-2">
             {(job.requirements || []).slice(0, 3).map((req, index) => (
               <span
-                key={index}
+                key={`req-${index}-${req.slice(0, 10)}`}
                 className="px-2 py-1 bg-secondary text-secondary-foreground text-xs rounded"
               >
                 {req}
@@ -149,11 +147,16 @@ export const JobCard = memo<JobCardProps>(({
                   <span>Remote</span>
                 </div>
               )}
-              {job.salary && (
+              {job.salary && job.salary.min && job.salary.max && (
                 <div className="flex items-center space-x-1">
                   <DollarSign className="h-4 w-4" />
                   <span>
-                    {job.salary.min.toLocaleString()} - {job.salary.max.toLocaleString()} {job.salary.currency}
+                    {job.salary.min > 0 && job.salary.max > 0 
+                      ? `${job.salary.min.toLocaleString()} - ${job.salary.max.toLocaleString()} ${job.salary.currency}`
+                      : job.salary.min > 0 
+                        ? `À partir de ${job.salary.min.toLocaleString()} ${job.salary.currency}`
+                        : `Jusqu'à ${job.salary.max.toLocaleString()} ${job.salary.currency}`
+                    }
                   </span>
                 </div>
               )}
@@ -168,34 +171,48 @@ export const JobCard = memo<JobCardProps>(({
                 <span>50-200 employés</span>
               </div>
               <div className="flex items-center space-x-1">
-                <Star className="h-4 w-4 fill-primary text-primary" />
-                <span>4.5</span>
+                <Clock className="h-4 w-4" />
+                <span>{job.timeAgo || job.postedAt}</span>
               </div>
             </div>
             <div className="flex gap-2">
               <Button 
-                onClick={handleViewJobDetails}
-                className="flex-1 bg-cyan-600 hover:bg-cyan-700 text-white"
-              >
-                <Briefcase className="h-4 w-4 mr-2" />
-                Voir l'offre
-              </Button>
-              <Button 
-                onClick={handleToggleFollowCompany}
-                variant={isFollowingCompany ? "default" : "outline"}
+                onClick={handleApplyToJob}
+                variant="outline"
                 size="sm"
+                disabled={!canApply}
+                className={
+                  isApplied 
+                    ? "bg-gray-100 text-gray-500 cursor-not-allowed border-gray-200" 
+                    : isWithdrawn 
+                    ? "bg-gray-100 text-gray-500 cursor-not-allowed border-gray-200" 
+                    : "bg-cyan-600 hover:bg-cyan-700 text-white border-cyan-600"
+                }
               >
-                {isFollowingCompany ? (
+                {isApplied ? (
                   <>
                     <Check className="h-4 w-4 mr-2" />
-                    Suivi
+                    Déjà postulé
+                  </>
+                ) : isWithdrawn ? (
+                  <>
+                    <Users className="h-4 w-4 mr-2" />
+                    Candidature retirée
                   </>
                 ) : (
                   <>
-                    <Plus className="h-4 w-4 mr-2" />
-                    Suivre
+                    <Briefcase className="h-4 w-4 mr-2" />
+                    Postuler maintenant
                   </>
                 )}
+              </Button>
+              <Button 
+                onClick={handleViewJobDetails}
+                className="flex-1"
+                variant="outline"
+              >
+                <Briefcase className="h-4 w-4 mr-2" />
+                Voir l'offre
               </Button>
             </div>
           </div>

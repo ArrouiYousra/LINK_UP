@@ -9,7 +9,7 @@ router.post("/:jobId", auth(), async (req, res) => {
 	try {
 		const { jobId } = req.params;
 		const { document_type, file_name, file_url } = req.body;
-		const userId = req.user.id_user;
+		const userId = req.user.sub; // Le JWT contient l'ID dans 'sub'
 
 		if (!document_type || !file_name || !file_url) {
 			return res.status(400).json({ error: "Type de document, nom de fichier et URL requis" });
@@ -37,7 +37,7 @@ router.post("/:jobId", auth(), async (req, res) => {
 router.get("/:jobId", auth(), async (req, res) => {
 	try {
 		const { jobId } = req.params;
-		const userId = req.user.id_user;
+		const userId = req.user.sub; // Le JWT contient l'ID dans 'sub'
 
 		const documents = await getApplicationDocumentsForApplication(userId, jobId);
 		res.json({ documents });
@@ -51,7 +51,7 @@ router.get("/:jobId", auth(), async (req, res) => {
 router.delete("/:documentId", auth(), async (req, res) => {
 	try {
 		const { documentId } = req.params;
-		const userId = req.user.id_user;
+		const userId = req.user.sub; // Le JWT contient l'ID dans 'sub'
 
 		const result = await deleteApplicationDocument(documentId, userId);
 		

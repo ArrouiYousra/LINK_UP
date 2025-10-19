@@ -1,5 +1,6 @@
 import express from "express";
 import jwt from "jsonwebtoken";
+import auth from "../middlewares/auth.js";
 import { createCompany, verifyCompanyCredentials } from "../services/companyStore.js";
 
 const router = express.Router();
@@ -76,22 +77,21 @@ router.post("/login", async (req, res) => {
 		const token = jwt.sign(
 			{
 				sub: company.id_company,
-				role: "company", // Utiliser 'role' pour la cohérence avec users
-				email: company.recruiter_mail, // Utiliser 'email' pour la cohérence
+				type: "company",
+				recruiter_mail: company.recruiter_mail,
 				name: company.name,
 			},
 			process.env.JWT_SECRET,
-			{ expiresIn: process.env.JWT_EXPIRES_IN || "7d" }
+			{ expiresIn: "7d" }
 		);
 
 		res.json({
-			message: "Connexion réussie",
+			message: "Connexion entreprise réussie",
 			token: token,
-			user: {
+			company: {
 				id: company.id_company,
-				email: company.recruiter_mail,
-				role: "company",
-				name: company.name
+				name: company.name,
+				recruiter_mail: company.recruiter_mail
 			}
 		});
 	} catch (error) {
@@ -102,15 +102,13 @@ router.post("/login", async (req, res) => {
 
 /**
  * POST /auth/companies/logout
- * Cookie: token=<token>
  */
 router.post("/logout", auth(), (req, res) => {
 	try {
-		// Récupérer le token depuis Authorization header (priorité) ou cookies (fallback)
 		const authHeader = req.headers.authorization;
 		const token = authHeader && authHeader.startsWith('Bearer ') 
 			? authHeader.slice(7) 
-			: req.cookies?.token;
+			: null;
 		
 		const decoded = jwt.decode(token);
 		const exp = decoded && decoded.exp ? decoded.exp : null;
@@ -121,9 +119,6 @@ router.post("/logout", auth(), (req, res) => {
 			})
 			.catch((e) => console.warn("revoke import err", e));
 
-		// Nettoyer les cookies côté serveur
-		res.clearCookie('token');
-		
 		return res.json({ ok: true });
 	} catch (err) {
 		console.error("Logout company error:", err);

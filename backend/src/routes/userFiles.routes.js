@@ -14,7 +14,7 @@ const upload = multer(); // in-memory
  */
 router.post("/upload", auth(), upload.single("file"), async (req, res) => {
 	try {
-		const id_user = req.user.sub;
+		const id_user = req.user.sub; // Le JWT contient l'ID dans 'sub'
 		const file_type = req.body.file_type || req.file.mimetype;
 		if (!req.file) return res.status(400).json({ error: "file is required" });
 
@@ -32,7 +32,7 @@ router.post("/upload", auth(), upload.single("file"), async (req, res) => {
  */
 router.get("/me", auth(), async (req, res) => {
 	try {
-		const id_user = req.user.sub;
+		const id_user = req.user.sub; // Le JWT contient l'ID dans 'sub'
 		const files = await listFilesForUser(id_user);
 		res.json({ data: files });
 	} catch (err) {
@@ -49,7 +49,7 @@ router.get("/me", auth(), async (req, res) => {
 router.get("/profile-picture", auth(), async (req, res) => {
 	try {
 		console.log(`[GET /user-files/profile-picture] Utilisateur: ${req.user.sub}`);
-		const id_user = req.user.sub;
+		const id_user = req.user.sub; // Le JWT contient l'ID dans 'sub'
 		const profilePicture = await getProfilePicture(id_user);
 		
 		console.log(`[GET /user-files/profile-picture] Photo de profil: ${profilePicture || 'Aucune'}`);
@@ -67,7 +67,7 @@ router.get("/profile-picture", auth(), async (req, res) => {
  */
 router.delete("/profile-picture", auth(), async (req, res) => {
 	try {
-		const id_user = req.user.sub;
+		const id_user = req.user.sub; // Le JWT contient l'ID dans 'sub'
 		console.log(`[DELETE /user-files/profile-picture] Suppression de la photo de profil pour l'utilisateur: ${id_user}`);
 		
 		// Trouver le fichier photo de profil
@@ -131,7 +131,7 @@ router.delete("/profile-picture", auth(), async (req, res) => {
  */
 router.delete("/:id", auth(), async (req, res) => {
 	try {
-		const id_user = req.user.sub;
+		const id_user = req.user.sub; // Le JWT contient l'ID dans 'sub'
 		const id = req.params.id;
 		const result = await deleteFile(id, id_user);
 		if (!result.deleted) {

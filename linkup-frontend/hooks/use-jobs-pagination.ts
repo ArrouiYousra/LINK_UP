@@ -51,9 +51,10 @@ export function useJobsPagination(options: UseJobsPaginationOptions = {}) {
     limit: itemsPerPage
   });
 
+
   // Calcul des métadonnées de pagination
   const paginationState = useMemo((): PaginationState => {
-    const totalItems = data?.total || 0;
+    const totalItems = data?.data?.total || data?.total || 0;
     const totalPages = Math.ceil(totalItems / itemsPerPage);
     const hasMore = currentPage < totalPages;
     const hasPrevious = currentPage > 1;
@@ -66,7 +67,7 @@ export function useJobsPagination(options: UseJobsPaginationOptions = {}) {
       hasMore,
       hasPrevious
     };
-  }, [data?.total, currentPage, itemsPerPage]);
+  }, [data?.data?.total, data?.total, currentPage, itemsPerPage]);
 
   // Actions de pagination
   const goToPage = useCallback((page: number) => {
@@ -106,9 +107,12 @@ export function useJobsPagination(options: UseJobsPaginationOptions = {}) {
     resetPagination
   };
 
+  // Récupération des jobs avec support de la structure imbriquée
+  const jobs = data?.data?.items || data?.items || [];
+
   return {
     // Données
-    jobs: data?.items || [],
+    jobs,
     loading,
     error,
     refetch,

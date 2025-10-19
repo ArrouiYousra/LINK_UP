@@ -84,15 +84,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         // Vérifier si un token existe (géré par js-cookie dans apiClient)
         const token = apiClient.getToken();
+        
         if (token) {
+          // Attendre un petit délai pour s'assurer que les cookies sont synchronisés
+          await new Promise(resolve => setTimeout(resolve, 100));
+          
           // Vérifier si le token est valide en récupérant les infos utilisateur/entreprise
           let response = await apiClient.getCurrentUser();
+          
           if (response.success && response.data) {
             setUser(response.data);
           } else {
             // Essayer de récupérer les infos entreprise
             try {
               response = await apiClient.getCurrentCompany();
+              
               if (response.success && response.data) {
                 setUser(response.data);
               } else {
@@ -105,6 +111,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               apiClient.logout();
             }
           }
+        } else {
+          // Pas de token, utilisateur non connecté
+          setUser(null);
         }
       } catch (error) {
         console.error('Erreur lors de la vérification de l\'authentification:', error);
@@ -133,20 +142,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const response = await apiClient.loginUser({ email, password });
       
       if (response.success && response.data && response.data.token) {
-        // Après connexion, récupérer les infos utilisateur
-        const userResponse = await apiClient.getCurrentUser();
-        
-        if (userResponse.success && userResponse.data) {
-          setUser(userResponse.data);
+        // Le token est automatiquement stocké par apiClient.loginUser()
+        // Utiliser les données utilisateur de la réponse de connexion
+        if (response.data.user) {
+          setUser(response.data.user);
           
           toast({
             title: 'Connexion réussie',
-            description: `Bienvenue ${userResponse.data.firstname || 'utilisateur'} !`,
+            description: `Bienvenue ${response.data.user.firstname || 'utilisateur'} !`,
             variant: 'default',
           });
           
           return true;
         } else {
+          // Fallback : récupérer les infos utilisateur si pas dans la réponse
+          try {
+            const userResponse = await apiClient.getCurrentUser();
+            if (userResponse.success && userResponse.data) {
+              setUser(userResponse.data);
+              
+              toast({
+                title: 'Connexion réussie',
+                description: `Bienvenue ${userResponse.data.firstname || 'utilisateur'} !`,
+                variant: 'default',
+              });
+              
+              return true;
+            }
+          } catch (userError) {
+            console.error('Erreur lors de la récupération des infos utilisateur:', userError);
+          }
+          
           toast({
             title: 'Erreur de connexion',
             description: 'Impossible de récupérer les informations utilisateur',
@@ -194,18 +220,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const response = await apiClient.loginCompany({ recruiter_mail, password });
       
       if (response.success && response.data?.token) {
-        // Après connexion, récupérer les infos entreprise
-        const companyResponse = await apiClient.getCurrentCompany();
-        if (companyResponse.success && companyResponse.data) {
-          setUser(companyResponse.data);
+        // Utiliser les données entreprise de la réponse de connexion
+        if (response.data.user) {
+          setUser(response.data.user);
           
           toast({
             title: 'Connexion réussie',
-            description: `Bienvenue ${companyResponse.data.name || 'entreprise'} !`,
+            description: `Bienvenue ${response.data.user.name || 'entreprise'} !`,
             variant: 'default',
           });
           
           return true;
+        } else {
+          // Fallback : récupérer les infos entreprise si pas dans la réponse
+          try {
+            const companyResponse = await apiClient.getCurrentCompany();
+            if (companyResponse.success && companyResponse.data) {
+              setUser(companyResponse.data);
+              
+              toast({
+                title: 'Connexion réussie',
+                description: `Bienvenue ${companyResponse.data.name || 'entreprise'} !`,
+                variant: 'default',
+              });
+              
+              return true;
+            }
+          } catch (companyError) {
+            console.error('Erreur lors de la récupération des infos entreprise:', companyError);
+          }
         }
       } else {
         toast({
@@ -238,12 +281,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
    * 
    * Nettoie toutes les données d'authentification et redirige vers l'accueil
    */
-  const logout = () => {
+  const logout = async () => {
     // ========================================
     // NETTOYAGE DE L'ÉTAT
     // ========================================
     
-    apiClient.logout();
+    await apiClient.logout();
     setUser(null);
     
     toast({
@@ -282,9 +325,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
    */
   const refreshUser = async () => {
     try {
-      const response = await apiClient.getCurrentUser();
-      if (response.success && response.data) {
-        setUser(response.data);
+      // Vérifier le type d'utilisateur connecté
+      const token = apiClient.getToken();
+      if (!token) return;
+      
+      try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        const userRole = payload.role;
+        
+        if (userRole === 'company') {
+          // Utilisateur entreprise
+          const response = await apiClient.getCurrentCompany();
+          if (response.success && response.data) {
+            setUser(response.data);
+          }
+        } else {
+          // Utilisateur normal
+          const response = await apiClient.getCurrentUser();
+          if (response.success && response.data) {
+            setUser(response.data);
+          }
+        }
+      } catch (tokenError) {
+        console.error('Erreur lors du décodage du token:', tokenError);
+        // Fallback vers getCurrentUser
+        const response = await apiClient.getCurrentUser();
+        if (response.success && response.data) {
+          setUser(response.data);
+        }
       }
     } catch (error) {
       console.error('Erreur lors du rafraîchissement du profil:', error);

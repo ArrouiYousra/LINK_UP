@@ -436,7 +436,8 @@ export async function getMatchingJobs(userId, options = {}) {
           name,
           industry,
           city,
-          country
+          country,
+          website
         )
       `)
       .order('published_at', { ascending: false })
@@ -491,7 +492,8 @@ export async function getMatchingUsers(jobId, options = {}) {
           name,
           industry,
           city,
-          country
+          country,
+          website
         )
       `)
       .eq('id_job_offer', jobId)

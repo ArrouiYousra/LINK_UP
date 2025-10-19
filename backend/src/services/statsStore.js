@@ -123,6 +123,47 @@ async function getCompanyStats() {
 }
 
 /**
+ * Récupère les entreprises avec le plus d'offres (pour la section "Entreprises à la une")
+ */
+async function getTopCompanies(limit = 3) {
+	try {
+		// Récupérer les entreprises avec le nombre d'offres, triées par nombre d'offres décroissant
+		const { data: companies, error } = await supabase
+			.from('company')
+			.select(`
+				id_company,
+				name,
+				industry,
+				job_offers:job_offer(count)
+			`)
+			.order('created_at', { ascending: false }); // Tri par défaut
+
+		if (error) {
+			console.error("getTopCompanies error:", error);
+			throw error;
+		}
+
+		// Transformer les données et trier par nombre d'offres
+		const enrichedCompanies = (companies || []).map(company => ({
+			id_company: company.id_company,
+			name: company.name,
+			industry: company.industry,
+			jobsAvailable: company.job_offers?.[0]?.count || 0
+		}));
+
+		// Filtrer les entreprises avec au moins 1 offre, trier par nombre d'offres décroissant et limiter
+		return enrichedCompanies
+			.filter(company => company.jobsAvailable > 0) // ✅ Seulement les entreprises avec des offres
+			.sort((a, b) => b.jobsAvailable - a.jobsAvailable)
+			.slice(0, limit);
+
+	} catch (err) {
+		console.error("getTopCompanies error:", err);
+		throw err;
+	}
+}
+
+/**
  * Statistiques des offres par industrie
  */
 async function getIndustryStats() {
@@ -178,4 +219,4 @@ async function getApplicationStatusStats() {
 	}
 }
 
-export { getGlobalStats, getCompanyStats, getIndustryStats, getApplicationStatusStats };
+export { getGlobalStats, getCompanyStats, getTopCompanies, getIndustryStats, getApplicationStatusStats };

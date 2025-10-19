@@ -62,7 +62,16 @@ export async function getSavedJobs(id_user) {
 						location,
 						contract_type,
 						salary_min,
-						salary_max
+						salary_max,
+						industry,
+						experience,
+						published_at,
+						company (
+							id_company,
+							name,
+							website,
+							industry
+						)
 					)
 				`
 			)

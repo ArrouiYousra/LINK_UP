@@ -36,10 +36,15 @@ export function useMessages() {
   }));
 }
 
-export function useConversations() {
-  return useApi<Conversation[]>(() => apiClient.request('/messages/conversations', {
-    method: 'GET',
-  }));
+export function useConversations(options?: { enabled?: boolean }) {
+  return useApi<Conversation[]>(
+    () => apiClient.request('/messages/conversations', {
+      method: 'GET',
+    }),
+    [],
+    true,
+    options?.enabled !== false
+  );
 }
 
 export function useMessagesWithUser(userId: number) {
