@@ -53,31 +53,16 @@ function MessagesContent() {
 
   // Debug: Afficher les données reçues de l'API
   useEffect(() => {
-    if (conversationsData) {
-      console.log('🔍 Messages Page - Conversations reçues de l\'API:', conversationsData);
-      console.log('🔍 Messages Page - Nombre de conversations:', conversationsData.length || 0);
-    }
     if (conversationsError) {
       console.error('❌ Messages Page - Erreur API conversations:', conversationsError);
     }
-  }, [conversationsData, conversationsError]);
+  }, [conversationsError]);
 
   useEffect(() => {
-    if (messagesData) {
-      console.log('🔍 Messages Page - Messages reçus de l\'API:', messagesData);
-      console.log('🔍 Messages Page - Nombre de messages:', messagesData.length || 0);
-    }
     if (messagesError) {
       console.error('❌ Messages Page - Erreur API messages:', messagesError);
     }
-  }, [messagesData, messagesError]);
-
-  useEffect(() => {
-    if (authUser) {
-      console.log('🔍 Messages Page - Utilisateur connecté:', authUser);
-      console.log('🔍 Messages Page - ID utilisateur:', currentUserId);
-    }
-  }, [authUser, currentUserId]);
+  }, [messagesError]);
 
   // Transformer les données de l'API au format attendu par le frontend
   const transformConversations = (apiData: any[]) => {

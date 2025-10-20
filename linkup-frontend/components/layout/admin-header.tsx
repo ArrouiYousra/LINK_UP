@@ -9,9 +9,10 @@
 
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTheme } from "next-themes";
 import { Container } from "@/components/layout/container";
 import { Button } from "@/components/ui/button";
 import { Typography } from "@/components/ui/typography";
@@ -29,9 +30,8 @@ import {
   LogOut,
   Menu,
   X,
-  Home,
-  Activity,
-  Zap
+  Sun,
+  Moon
 } from "lucide-react";
 
 const adminNavItems = [
@@ -64,20 +64,21 @@ const adminNavItems = [
     label: "Candidatures",
     icon: FileText,
     description: "Gestion des candidatures"
-  },
-  {
-    href: "/admin-dashboard/analytics",
-    label: "Analytics",
-    icon: Activity,
-    description: "Statistiques avancées"
   }
 ];
 
 export function AdminHeader() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
   const { user, logout } = useAuth();
   const { isAdmin } = useUserType();
+  const { theme, setTheme } = useTheme();
+
+  // Éviter l'erreur d'hydratation
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const handleLogout = async () => {
     await logout();
@@ -95,34 +96,22 @@ export function AdminHeader() {
   }
 
   return (
-    <header className="bg-white shadow-sm border-b sticky top-0 z-50">
+    <header className="bg-background/80 backdrop-blur-sm border-b sticky top-0 z-50">
       <Container>
         <div className="flex items-center justify-between h-16">
           {/* Logo et titre */}
           <div className="flex items-center gap-4">
             <Link href="/admin-dashboard" className="flex items-center gap-3">
-              <div className="flex items-center gap-2">
+              <div className="h-48 w-48 flex items-center justify-center">
                 <img 
                   src="/assets/reallogo.png" 
                   alt="LinkUp" 
-                  className="h-8 w-auto"
+                  className="h-42 w-42 object-contain"
                 />
-                <div className="h-6 w-px bg-gray-300"></div>
-                <div className="h-8 w-8 bg-blue-600 rounded-lg flex items-center justify-center">
-                  <Shield className="h-5 w-5 text-white" />
-                </div>
-              </div>
-              <div>
-                <Typography variant="h3" className="font-bold text-gray-900 text-lg">
-                  Administration
-                </Typography>
-                <Typography variant="xs" className="text-muted-foreground">
-                  Panel de contrôle
-                </Typography>
               </div>
             </Link>
             
-            <Badge className="bg-blue-100 text-blue-800">
+            <Badge className="bg-primary/10 text-primary">
               <Shield className="h-3 w-3 mr-1" />
               Admin
             </Badge>
@@ -151,13 +140,21 @@ export function AdminHeader() {
 
           {/* Actions utilisateur */}
           <div className="flex items-center gap-4">
-            {/* Retour au site principal */}
-            <Link href="/">
-              <Button variant="outline" size="sm">
-                <Home className="h-4 w-4 mr-2" />
-                <span className="hidden sm:inline">Site principal</span>
+            {/* Theme Toggle */}
+            {mounted && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-9 w-9 hover:bg-gray-100 dark:hover:bg-gray-800"
+                onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              >
+                {theme === "dark" ? (
+                  <Sun className="h-4 w-4 text-gray-600 dark:text-gray-300" />
+                ) : (
+                  <Moon className="h-4 w-4 text-gray-600 dark:text-gray-300" />
+                )}
               </Button>
-            </Link>
+            )}
 
             {/* Menu mobile */}
             <Button
@@ -188,7 +185,7 @@ export function AdminHeader() {
 
         {/* Menu mobile */}
         {isMobileMenuOpen && (
-          <div className="md:hidden border-t bg-white">
+          <div className="md:hidden border-t bg-background/95 backdrop-blur-sm">
             <div className="py-4 space-y-1">
               {adminNavItems.map((item) => {
                 const Icon = item.icon;
@@ -203,8 +200,8 @@ export function AdminHeader() {
                     <div
                       className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
                         active
-                          ? "bg-blue-50 text-blue-700 border-l-4 border-blue-600"
-                          : "text-gray-700 hover:bg-gray-50"
+                          ? "bg-primary/10 text-primary border-l-4 border-primary"
+                          : "text-muted-foreground hover:bg-muted/50"
                       }`}
                     >
                       <Icon className="h-5 w-5" />

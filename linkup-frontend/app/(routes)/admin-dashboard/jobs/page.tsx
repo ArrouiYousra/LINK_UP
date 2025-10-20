@@ -118,7 +118,10 @@ export default function AdminJobsPage() {
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('fr-FR', {
+    if (!dateString) return "Date inconnue";
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return "Date invalide";
+    return date.toLocaleDateString('fr-FR', {
       year: 'numeric',
       month: 'short',
       day: 'numeric'
@@ -140,9 +143,9 @@ export default function AdminJobsPage() {
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
-              <Briefcase className="h-8 w-8 text-purple-600" />
+              <Briefcase className="h-8 w-8 text-primary" />
               <div>
-                <Typography variant="h1" className="font-bold text-gray-900">
+                <Typography variant="h1" className="font-bold">
                   Gestion des Offres d'Emploi
                 </Typography>
                 <Typography variant="muted">
@@ -233,7 +236,7 @@ export default function AdminJobsPage() {
             ) : error ? (
               <div className="text-center py-8">
                 <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
-                <Typography variant="h3" className="font-semibold text-gray-900 mb-2">
+                <Typography variant="h3" className="font-semibold mb-2">
                   Erreur de chargement
                 </Typography>
                 <Typography variant="muted" className="mb-4">
@@ -244,10 +247,10 @@ export default function AdminJobsPage() {
                   Réessayer
                 </Button>
               </div>
-            ) : jobs.length === 0 ? (
+            ) : !jobs || !Array.isArray(jobs) || jobs.length === 0 ? (
               <div className="text-center py-8">
                 <Briefcase className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                <Typography variant="h3" className="font-semibold text-gray-900 mb-2">
+                <Typography variant="h3" className="font-semibold mb-2">
                   Aucune offre trouvée
                 </Typography>
                 <Typography variant="muted" className="mb-4">
@@ -262,9 +265,9 @@ export default function AdminJobsPage() {
               </div>
             ) : (
               <div className="space-y-4">
-                {jobs.map((job) => (
+                {jobs && Array.isArray(jobs) && jobs.map((job, index) => (
                   <motion.div
-                    key={job.id}
+                    key={job.id_job_offer || job.id || index}
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     className="flex items-center gap-4 p-4 border rounded-lg hover:bg-muted/50 transition-colors"
@@ -295,7 +298,7 @@ export default function AdminJobsPage() {
                         </div>
                         <div className="flex items-center gap-1">
                           <Calendar className="h-3 w-3" />
-                          <span>Publiée le {formatDate(job.created_at)}</span>
+                          <span>Publiée le {formatDate(job.published_at)}</span>
                         </div>
                       </div>
                       <div className="flex items-center gap-4 text-xs text-muted-foreground">
@@ -521,7 +524,7 @@ function EditJobDialog({
         salary_min: formData.salary_min ? parseInt(formData.salary_min) : undefined,
         salary_max: formData.salary_max ? parseInt(formData.salary_max) : undefined
       };
-      onSubmit(job.id, jobData);
+      onSubmit(job.id_job_offer || job.id, jobData);
     }
   };
 
@@ -642,7 +645,7 @@ function DeleteJobDialog({
 }) {
   const handleConfirm = () => {
     if (job) {
-      onConfirm(job.id);
+      onConfirm(job.id_job_offer || job.id);
     }
   };
 

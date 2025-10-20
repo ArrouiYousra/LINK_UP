@@ -38,36 +38,7 @@ router.get("/dashboard", async (req, res) => {
 	}
 });
 
-/**
- * GET /admin/users
- * Liste tous les utilisateurs (avec pagination et recherche)
- */
-router.get("/users", async (req, res) => {
-	try {
-		const { page = 1, limit = 20, search = null } = req.query;
-		const result = await getAllUsers();
 
-		res.json({ data: result });
-	} catch (error) {
-		console.error("GET /admin/users error:", error);
-		res.status(500).json({ error: "Erreur serveur" });
-	}
-});
-
-/**
- * GET /admin/companies
- * Liste toutes les entreprises
- */
-router.get("/companies", async (req, res) => {
-	try {
-		const { page = 1, limit = 20, search = null } = req.query;
-		const result = await getAllCompanies({ page, limit, search });
-		res.json({ data: result });
-	} catch (error) {
-		console.error("GET /admin/companies error:", error);
-		res.status(500).json({ error: "Erreur serveur" });
-	}
-});
 
 /**
  * GET /admin/jobs
@@ -369,10 +340,19 @@ router.get("/jobs", async (req, res) => {
  */
 router.get("/applications", async (req, res) => {
 	try {
-		const applications = await getAllApplications();
+		console.log('🔍 GET /admin/applications - Début de la requête');
+		const { page = 1, limit = 20, search = null } = req.query;
+		console.log('🔍 GET /admin/applications - Paramètres reçus:', { page, limit, search });
+		
+		const applications = await getAllApplications({ page: parseInt(page), limit: parseInt(limit), search });
+		console.log('✅ GET /admin/applications - Applications récupérées:', {
+			dataLength: applications.data?.length,
+			pagination: applications.pagination
+		});
+		
 		res.json({ success: true, data: applications });
 	} catch (error) {
-		console.error("GET /admin/applications error:", error);
+		console.error("❌ GET /admin/applications error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });

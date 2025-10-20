@@ -157,9 +157,9 @@ export default function AdminUsersPage() {
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
-              <Users className="h-8 w-8 text-blue-600" />
+              <Users className="h-8 w-8 text-primary" />
               <div>
-                <Typography variant="h1" className="font-bold text-gray-900">
+                <Typography variant="h1" className="font-bold">
                   Gestion des Utilisateurs
                 </Typography>
                 <Typography variant="muted">
@@ -207,7 +207,7 @@ export default function AdminUsersPage() {
               <div className="flex items-center gap-4">
                 <div className="flex-1">
                   <div className="relative">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
                       placeholder="Rechercher par nom, email..."
                       value={searchTerm}
@@ -249,7 +249,7 @@ export default function AdminUsersPage() {
               ) : error ? (
                 <div className="text-center py-8">
                   <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
-                  <Typography variant="h3" className="font-semibold text-gray-900 mb-2">
+                  <Typography variant="h3" className="font-semibold mb-2">
                     Erreur de chargement
                   </Typography>
                   <Typography variant="muted" className="mb-4">
@@ -260,10 +260,10 @@ export default function AdminUsersPage() {
                     Réessayer
                   </Button>
                 </div>
-              ) : users.length === 0 ? (
+              ) : !users || !Array.isArray(users) || users.length === 0 ? (
                 <div className="text-center py-8">
                   <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                  <Typography variant="h3" className="font-semibold text-gray-900 mb-2">
+                  <Typography variant="h3" className="font-semibold mb-2">
                     Aucun utilisateur trouvé
                   </Typography>
                   <Typography variant="muted" className="mb-4">
@@ -278,9 +278,9 @@ export default function AdminUsersPage() {
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {users.map((user) => (
+                  {users && Array.isArray(users) && users.map((user, index) => (
                     <motion.div
-                      key={user.id}
+                      key={user.id_user || user.id || index}
                       initial={{ opacity: 0, y: 20 }}
                       animate={{ opacity: 1, y: 0 }}
                       className="flex items-center gap-4 p-4 border rounded-lg hover:bg-muted/50 transition-colors"
@@ -510,7 +510,7 @@ function EditUserDialog({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (user) {
-      onSubmit(user.id, formData);
+      onSubmit(user.id_user || user.id, formData);
     }
   };
 
@@ -604,7 +604,7 @@ function DeleteUserDialog({
 }) {
   const handleConfirm = () => {
     if (user) {
-      onConfirm(user.id);
+      onConfirm(user.id_user || user.id);
     }
   };
 
@@ -647,7 +647,7 @@ function ChangePasswordDialog({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (user) {
-      onSubmit(user.id, password);
+      onSubmit(user.id_user || user.id, password);
     }
   };
 

@@ -11,11 +11,13 @@ interface ConditionalLayoutProps {
 export function ConditionalLayout({ children }: ConditionalLayoutProps) {
   const pathname = usePathname();
   
-  // Vérifier si on est sur une page admin
+  // Vérifier si on est sur une page admin ou entreprise
   const isAdminPage = pathname?.startsWith('/admin-dashboard');
+  const isCompanyPage = pathname?.startsWith('/company-dashboard');
   
-  // Si c'est une page admin, ne pas afficher le header/footer principal
-  if (isAdminPage) {
+  // Si c'est une page admin ou entreprise, ne pas afficher le header/footer principal
+  // Ces pages gèrent leur propre header
+  if (isAdminPage || isCompanyPage) {
     return <>{children}</>;
   }
   

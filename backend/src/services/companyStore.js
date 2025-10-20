@@ -284,12 +284,14 @@ async function getAllCompanies({ page = 1, limit = 20, search = null, industry =
 		const endIndex = startIndex + limit;
 		const paginatedData = enrichedData.slice(startIndex, endIndex);
 
-		// Retour des résultats avec métadonnées de pagination
 		return { 
-			items: paginatedData, 
-			page, 
-			limit, 
-			total: count || 0 
+			data: paginatedData, 
+			pagination: {
+				page, 
+				limit, 
+				total: count || 0,
+				totalPages: Math.ceil((count || 0) / limit)
+			}
 		};
 	} catch (err) {
 		console.error("getAllCompanies error:", err);

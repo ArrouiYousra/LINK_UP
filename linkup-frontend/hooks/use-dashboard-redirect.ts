@@ -59,15 +59,10 @@ export function useDashboardRedirect() {
             redirectPath = '/dashboard'; // Fallback par défaut
           }
         }
-      } else {
-        console.log('❌ Aucune donnée utilisateur disponible');
       }
-      
-      console.log('🎯 Redirection finale vers:', redirectPath);
       router.push(redirectPath);
     } else if (!isLoading && !isAuthenticated) {
       // Utilisateur non connecté, rediriger vers le dashboard par défaut
-      console.log('🚫 Utilisateur non connecté, redirection vers /dashboard');
       router.push('/dashboard');
     }
   }, [isAuthenticated, isLoading, user, router, isRedirecting]);

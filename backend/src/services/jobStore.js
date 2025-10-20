@@ -403,7 +403,15 @@ async function getAllJobs({ page = 1, limit = 20, search = null } = {}) {
 			timeAgo: getTimeAgo(job.published_at),
 		}));
 
-		return { items, page, limit, total: count || 0 };
+		return { 
+			data: items, 
+			pagination: {
+				page, 
+				limit, 
+				total: count || 0,
+				totalPages: Math.ceil((count || 0) / limit)
+			}
+		};
 	} catch (err) {
 		console.error("getAllJobs error:", err);
 		throw err;

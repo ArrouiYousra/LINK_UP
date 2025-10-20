@@ -1,8 +1,12 @@
 import express from "express";
+import multer from "multer";
 import auth from "../middlewares/auth.js";
 import { findById, findByName, createCompany, updateCompany, removeCompany, getAllCompanies } from "../services/companyStore.js";
+import { uploadCompanyLogoToSupabase } from "../services/userFilesStore.js";
+import supabase from "../database/db.js";
 
 const router = express.Router();
+const upload = multer(); // in-memory
 
 /**
  * GET /companies
@@ -184,6 +188,73 @@ router.delete("/:id", auth(["admin"]), async (req, res) => {
 		res.status(204).send(); // No Content
 	} catch (error) {
 		console.error("DELETE /companies/:id error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * POST /companies/:id/logo
+ * Upload du logo d'une entreprise
+ * Header: Authorization (entreprise)
+ * Form-Data: file (image)
+ */
+router.post("/:id/logo", auth(["company"]), upload.single("file"), async (req, res) => {
+	try {
+		console.log("🔍 POST /companies/:id/logo - Début");
+		console.log("🔍 Headers:", req.headers);
+		console.log("🔍 User:", req.user);
+		console.log("🔍 File:", req.file ? { name: req.file.originalname, size: req.file.size, mimetype: req.file.mimetype } : "Aucun fichier");
+		
+		const companyId = parseInt(req.params.id);
+		const id_company = req.user.sub; // ID de l'entreprise connectée
+
+		console.log("🔍 Company ID from params:", companyId);
+		console.log("🔍 Company ID from token:", id_company);
+
+		// Vérifier que l'entreprise peut modifier son propre logo
+		if (companyId !== id_company) {
+			console.log("❌ Accès refusé - IDs ne correspondent pas");
+			return res.status(403).json({ error: "Accès refusé" });
+		}
+
+		if (!req.file) {
+			console.log("❌ Aucun fichier fourni");
+			return res.status(400).json({ error: "Fichier requis" });
+		}
+
+		// Vérifier que c'est une image
+		if (!req.file.mimetype.startsWith('image/')) {
+			console.log("❌ Fichier n'est pas une image:", req.file.mimetype);
+			return res.status(400).json({ error: "Le fichier doit être une image" });
+		}
+
+		console.log("🔍 Upload vers Supabase...");
+		// Upload du fichier vers Supabase Storage
+		const result = await uploadCompanyLogoToSupabase(id_company, req.file);
+		console.log("✅ Upload réussi:", result);
+		
+		console.log("🔍 Mise à jour base de données...");
+		// Mettre à jour la base de données avec l'URL du logo
+		const { error: updateError } = await supabase
+			.from("company")
+			.update({ logo: result.url })
+			.eq("id_company", id_company);
+
+		if (updateError) {
+			console.error("❌ Erreur mise à jour logo:", updateError);
+			return res.status(500).json({ error: "Erreur lors de la mise à jour du logo" });
+		}
+
+		console.log("✅ Logo mis à jour avec succès");
+		res.json({ 
+			success: true, 
+			data: { 
+				logo_url: result.url,
+				message: "Logo mis à jour avec succès"
+			} 
+		});
+	} catch (error) {
+		console.error("❌ POST /companies/:id/logo error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });

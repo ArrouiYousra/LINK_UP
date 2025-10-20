@@ -149,11 +149,6 @@ export function useCompaniesInteractions() {
     const companyName = encodeURIComponent(company.name);
     // CORRECTION: Utiliser id_company qui correspond à la base de données
     const companyId = company.id_company || company.id;
-    console.log('🔍 Debug viewOffers:', { 
-      companyName: company.name, 
-      companyId, 
-      companyIdType: typeof companyId 
-    });
     window.location.href = `/jobs?company=${companyId}&search=${companyName}`;
   }, []);
 

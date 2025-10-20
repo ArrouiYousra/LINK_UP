@@ -14,20 +14,11 @@ import { createFilter, updateFilter, removeFilter } from "./filterStore.js";
  */
 async function getAdminDashboardStats() {
 	try {
-		console.log("getAdminDashboardStats - Début");
-
-		// Récupérer les statistiques de base avec debug
+		// Récupérer les statistiques de base
 		const usersResult = await supabase.from("user_").select("*", { count: "exact" });
-		console.log("Users query result:", { count: usersResult.count, error: usersResult.error });
-
 		const companiesResult = await supabase.from("company").select("*", { count: "exact" });
-		console.log("Companies query result:", { count: companiesResult.count, error: companiesResult.error });
-
 		const jobsResult = await supabase.from("job_offer").select("*", { count: "exact" });
-		console.log("Jobs query result:", { count: jobsResult.count, error: jobsResult.error });
-
 		const applicationsResult = await supabase.from("apply").select("*", { count: "exact" });
-		console.log("Applications query result:", { count: applicationsResult.count, error: applicationsResult.error });
 
 		// Statistiques des dernières 24h
 		const yesterday = new Date();
@@ -38,13 +29,6 @@ async function getAdminDashboardStats() {
 		const newCompaniesResult = await supabase.from("company").select("*", { count: "exact" }).gte("created_at", yesterdayISO);
 		const newJobsResult = await supabase.from("job_offer").select("*", { count: "exact" }).gte("created_at", yesterdayISO);
 		const newApplicationsResult = await supabase.from("apply").select("*", { count: "exact" }).gte("application_date", yesterdayISO);
-
-		console.log("24h stats:", {
-			newUsers: newUsersResult.count,
-			newCompanies: newCompaniesResult.count,
-			newJobs: newJobsResult.count,
-			newApplications: newApplicationsResult.count
-		});
 
 		const stats = {
 			// Statistiques totales
@@ -65,7 +49,6 @@ async function getAdminDashboardStats() {
 			generatedAt: new Date().toISOString()
 		};
 
-		console.log("getAdminDashboardStats - Succès:", stats);
 		return stats;
 	} catch (error) {
 		console.error("getAdminDashboardStats error:", error);

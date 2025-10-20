@@ -1,193 +1,86 @@
 import supabase from "../database/db.js";
 
 /**
- * Crée une nouvelle candidature
- * 
- * AMÉLIORATION FRONTEND: Cette fonction a été améliorée pour :
- * - Gérer les nouvelles colonnes (notes, interview_date, is_archived)
- * - Ajouter des logs détaillés pour le débogage
- * - Valider les données d'entrée
- * 
- * @param {Object} params - Paramètres de la candidature
- * @param {number} params.id_user - ID de l'utilisateur
- * @param {number} params.id_job_offer - ID de l'offre d'emploi
- * @param {string} params.status - Statut de la candidature (défaut: "pending")
- * @param {string} params.notes - Notes optionnelles sur la candidature
- * @param {string} params.interview_date - Date d'entretien optionnelle
- * @param {boolean} params.is_archived - Candidature archivée (défaut: false)
- * @returns {Object} Candidature créée ou erreur
+ * Créer une nouvelle candidature
+ * @param {Object} applicationData - Données de la candidature
+ * @returns {Object} - Candidature créée
  */
-export async function createApplication({ 
-	id_user, 
-	id_job_offer, 
-	status = "pending", 
-	notes = null, 
-	interview_date = null, 
-	is_archived = false 
-}) {
+export async function createApplication(applicationData) {
 	try {
-		console.log(`[createApplication] Création candidature - Utilisateur: ${id_user}, Offre: ${id_job_offer}, Statut: ${status}`);
-		
-		// VÉRIFICATION: S'assurer que l'utilisateur et l'offre existent
-		if (!id_user || !id_job_offer) {
-			return { error: "ID utilisateur et ID offre d'emploi requis" };
-		}
-
-		// VÉRIFICATION: Vérifier si la candidature existe déjà
-		const { data: existing } = await supabase
-			.from('apply')
-			.select('*')
-			.eq('id_user', id_user)
-			.eq('id_job_offer', id_job_offer)
-			.single();
-
-		if (existing) {
-			console.log(`[createApplication] Candidature déjà existante pour l'utilisateur ${id_user} et l'offre ${id_job_offer}`);
-			return { error: "Vous avez déjà postulé à cette offre" };
-		}
-
-		// CRÉATION: Insérer la nouvelle candidature avec toutes les colonnes
 		const { data, error } = await supabase
-			.from('apply')
-			.insert({
-				id_user,
-				id_job_offer,
-				status: status.trim(),
-				notes: notes || null,                    // Notes optionnelles
-				interview_date: interview_date || null,  // Date d'entretien optionnelle
-				is_archived: is_archived || false        // Archivage (défaut: false)
-			})
+			.from("apply")
+			.insert([applicationData])
 			.select()
 			.single();
 
 		if (error) {
-			console.error("[createApplication] Erreur Supabase lors de l'insertion:", error);
+			console.error("createApplication error:", error);
 			throw error;
 		}
 
-		console.log(`[createApplication] Candidature créée avec succès - ID: ${data?.id_user}-${data?.id_job_offer}`);
 		return data;
 	} catch (err) {
-		console.error("[createApplication] Erreur générale:", err);
+		console.error("createApplication error:", err);
 		throw err;
 	}
 }
 
 /**
- * Récupère toutes les candidatures d'un utilisateur avec les détails complets
- * 
- * AMÉLIORATION FRONTEND: Cette fonction a été améliorée pour inclure :
- * - Les détails de l'offre d'emploi (titre, description, localisation, etc.)
- * - Les informations de l'entreprise (nom, site web, industrie, etc.)
- * - Les nouvelles colonnes ajoutées (notes, date d'entretien, archivage)
- * 
- * @param {number} id_user - ID de l'utilisateur
- * @returns {Array} Liste des candidatures avec détails complets
+ * Récupérer les candidatures d'un utilisateur
+ * @param {number} userId - ID de l'utilisateur
+ * @returns {Array} - Liste des candidatures
  */
-export async function getApplicationsByUser(id_user) {
+export async function getApplicationsByUser(userId) {
 	try {
-		
-		
-		// Test 2: Requête avec JOIN job_offer
 		const { data, error } = await supabase
-			.from('apply')
+			.from("apply")
 			.select(`
 				*,
-				job_offer (
+				job_offer!inner(
 					id_job_offer,
 					title,
-					description,
-					location,
-					contract_type,
-					salary_min,
-					salary_max,
-					published_at,
-					experience,
-					industry,
-					remote,
-					contract_duration,
-					working_time,
-					formation_required,
-					urgency,
-					benefits,
-					requirements,
-					id_company
+					company!inner(
+						id_company,
+						name,
+						logo
+					)
 				)
 			`)
-			.eq('id_user', id_user)
-			.order('application_date', { ascending: false });
+			.eq("id_user", userId)
+			.order("application_date", { ascending: false });
 
 		if (error) {
-			console.error("[getApplicationsByUser] Erreur Supabase:", error);
+			console.error("getApplicationsByUser error:", error);
 			throw error;
 		}
-		
-		// Enrichir avec les informations de l'entreprise et les documents
-		if (data && data.length > 0) {
-			// Récupérer tous les IDs d'entreprises uniques
-			const companyIds = [...new Set(data.map(app => app.job_offer?.id_company).filter(Boolean))];
-			
-			// Récupérer toutes les entreprises en une seule requête
-			let companiesMap = {};
-			if (companyIds.length > 0) {
-				const { data: companies, error: companiesError } = await supabase
-					.from('company')
-					.select('id_company, name, website, industry, city, country, logo, recruiter_name, recruiter_email')
-					.in('id_company', companyIds);
-				
-				if (!companiesError && companies) {
-					companiesMap = companies.reduce((acc, company) => {
-						acc[company.id_company] = company;
-						return acc;
-					}, {});
-				}
-			}
-			
-			// Enrichir chaque candidature
-			for (const application of data) {
-				try {
-					// Ajouter les données de l'entreprise
-					if (application.job_offer?.id_company) {
-						application.job_offer.company = companiesMap[application.job_offer.id_company] || null;
-					}
-					
-					// Récupérer les documents
-					const { data: documents, error: docsError } = await supabase
-						.from('application_documents')
-						.select('*')
-						.eq('id_user', id_user)
-						.eq('id_job_offer', application.id_job_offer);
-					
-					if (docsError) {
-						application.application_documents = [];
-					} else {
-						application.application_documents = documents || [];
-					}
-				} catch (enrichErr) {
-					console.warn(`[getApplicationsByUser] Erreur enrichissement candidature ${application.id_job_offer}:`, enrichErr);
-					application.application_documents = [];
-				}
-			}
-		}
-		
-		// Retourner les données ou un tableau vide si aucune candidature
+
 		return data || [];
 	} catch (err) {
-		console.error("[getApplicationsByUser] Erreur générale:", err);
+		console.error("getApplicationsByUser error:", err);
 		throw err;
 	}
 }
 
 /**
- * Récupère toutes les candidatures pour une offre donnée
+ * Récupérer les candidatures pour une offre d'emploi
+ * @param {number} jobId - ID de l'offre d'emploi
+ * @returns {Array} - Liste des candidatures
  */
-export async function getApplicationsByJob(id_job_offer) {
+export async function getApplicationsByJob(jobId) {
 	try {
 		const { data, error } = await supabase
-			.from('apply')
-			.select('*')
-			.eq('id_job_offer', id_job_offer)
-			.order('application_date', { ascending: false });
+			.from("apply")
+			.select(`
+				*,
+				user_!inner(
+					id_user,
+					firstname,
+					lastname,
+					email
+				)
+			`)
+			.eq("id_job_offer", jobId)
+			.order("application_date", { ascending: false });
 
 		if (error) {
 			console.error("getApplicationsByJob error:", error);
@@ -202,220 +95,101 @@ export async function getApplicationsByJob(id_job_offer) {
 }
 
 /**
- * Récupère toutes les candidatures pour une entreprise donnée
- * 
- * AMÉLIORATION FRONTEND: Cette fonction a été créée pour :
- * - Permettre aux entreprises de voir toutes leurs candidatures
- * - Inclure les détails complets des candidats et des offres
- * - Gérer les filtres par statut et par offre
- * 
- * @param {number} id_company - ID de l'entreprise
- * @param {Object} filters - Filtres optionnels
- * @param {string} filters.status - Statut de la candidature
- * @param {number} filters.jobId - ID de l'offre spécifique
- * @returns {Array} Liste des candidatures avec détails complets
+ * Récupérer les candidatures pour une entreprise
+ * @param {number} companyId - ID de l'entreprise
+ * @returns {Array} - Liste des candidatures
  */
-export async function getApplicationsByCompany(id_company, filters = {}) {
+export async function getApplicationsByCompany(companyId) {
 	try {
-		console.log(`[getApplicationsByCompany] Récupération candidatures pour entreprise: ${id_company}`);
-		
-		// Étape 1: Récupérer toutes les offres de l'entreprise
-		const { data: companyJobs, error: jobsError } = await supabase
-			.from('job_offer')
-			.select('id_job_offer')
-			.eq('id_company', id_company);
-
-		if (jobsError) {
-			console.error("[getApplicationsByCompany] Erreur récupération offres:", jobsError);
-			throw jobsError;
-		}
-
-		if (!companyJobs || companyJobs.length === 0) {
-			console.log(`[getApplicationsByCompany] Aucune offre trouvée pour l'entreprise ${id_company}`);
-			return [];
-		}
-
-		// Étape 2: Récupérer les candidatures pour ces offres
-		const jobIds = companyJobs.map(job => job.id_job_offer);
-		
-		let query = supabase
-			.from('apply')
+		const { data, error } = await supabase
+			.from("apply")
 			.select(`
 				*,
-				user_!inner (
+				user_!inner(
 					id_user,
 					firstname,
 					lastname,
-					email,
-					phone,
-					city,
-					country,
-					bio_pro,
-					job_title,
-					experience_level,
-					skills,
-					portfolio_link,
-					linkedin_link
+					email
 				),
-				job_offer!inner (
+				job_offer!inner(
 					id_job_offer,
 					title,
-					description,
-					location,
-					contract_type,
-					salary_min,
-					salary_max,
-					published_at,
-					experience,
-					industry,
-					remote,
-					contract_duration,
-					working_time,
-					formation_required,
-					urgency,
-					benefits,
-					requirements,
-					education,
-					id_company
+					company!inner(
+						id_company,
+						name
+					)
 				)
 			`)
-			.in('id_job_offer', jobIds)
-			.order('application_date', { ascending: false });
-
-		// Appliquer les filtres
-		if (filters.status) {
-			query = query.eq('status', filters.status);
-		}
-		
-		if (filters.jobId) {
-			query = query.eq('id_job_offer', filters.jobId);
-		}
-
-		const { data, error } = await query;
+			.eq("job_offer.company.id_company", companyId)
+			.order("application_date", { ascending: false });
 
 		if (error) {
-			console.error("[getApplicationsByCompany] Erreur Supabase:", error);
+			console.error("getApplicationsByCompany error:", error);
 			throw error;
 		}
 
-		if (!data || data.length === 0) {
-			console.log(`[getApplicationsByCompany] Aucune candidature trouvée`);
-			return [];
-		}
-
-		// Étape 3: Récupérer les documents pour ces candidatures
-		// Récupérer tous les IDs d'utilisateurs et d'offres d'emploi
-		const userIds = [...new Set(data.map(app => app.id_user))];
-		const jobOfferIds = [...new Set(data.map(app => app.id_job_offer))];
-		
-		const { data: documents, error: documentsError } = await supabase
-			.from('application_documents')
-			.select('*')
-			.in('id_user', userIds)
-			.in('id_job_offer', jobOfferIds);
-
-		if (documentsError) {
-			console.error("[getApplicationsByCompany] Erreur récupération documents:", documentsError);
-			// Ne pas faire échouer la requête si les documents ne peuvent pas être récupérés
-		}
-
-		// Associer les documents aux candidatures
-		const applicationsWithDocuments = data.map(app => {
-			const appDocuments = (documents || []).filter(doc => 
-				doc.id_user === app.id_user && doc.id_job_offer === app.id_job_offer
-			);
-			
-			return {
-				...app,
-				application_documents: appDocuments
-			};
-		});
-
-		console.log(`[getApplicationsByCompany] ${applicationsWithDocuments.length} candidatures trouvées avec documents`);
-		return applicationsWithDocuments;
+		return data || [];
 	} catch (err) {
-		console.error("[getApplicationsByCompany] Erreur générale:", err);
+		console.error("getApplicationsByCompany error:", err);
 		throw err;
 	}
 }
 
 /**
- * Met à jour le statut d'une candidature et les informations associées
- * 
- * AMÉLIORATION FRONTEND: Cette fonction a été améliorée pour :
- * - Gérer les nouvelles colonnes (notes, interview_date, is_archived)
- * - Valider le statut avant la mise à jour
- * - Ajouter des logs détaillés pour le débogage
- * 
- * @param {number} id_user - ID de l'utilisateur
- * @param {number} id_job_offer - ID de l'offre d'emploi
- * @param {string} newStatus - Nouveau statut de la candidature
- * @param {Object} additionalData - Données supplémentaires optionnelles
- * @param {string} additionalData.notes - Notes sur la candidature
- * @param {string} additionalData.interview_date - Date d'entretien
- * @param {boolean} additionalData.is_archived - Candidature archivée
- * @returns {Object} Candidature mise à jour
+ * Mettre à jour le statut d'une candidature
+ * @param {number} userId - ID de l'utilisateur
+ * @param {number} jobId - ID de l'offre d'emploi
+ * @param {string} status - Nouveau statut
+ * @param {string} notes - Notes optionnelles
+ * @returns {Object} - Candidature mise à jour
  */
-export async function updateApplicationStatus(id_user, id_job_offer, newStatus, additionalData = {}) {
+export async function updateApplicationStatus(userId, jobId, status, notes = null) {
 	try {
-		console.log(`[updateApplicationStatus] Mise à jour candidature - Utilisateur: ${id_user}, Offre: ${id_job_offer}, Statut: ${newStatus}`);
-		
-		// VALIDATION: Vérifier que les paramètres requis sont fournis
-		if (!id_user || !id_job_offer || !newStatus) {
-			throw new Error("ID utilisateur, ID offre d'emploi et statut requis");
+		const updateData = { status };
+		if (notes !== null) {
+			updateData.notes = notes;
 		}
 
-		// VALIDATION: Vérifier que le statut est valide
-		const validStatuses = ["pending", "reviewed", "interview", "accepted", "rejected", "withdrawn", "archived"];
-		if (!validStatuses.includes(newStatus.trim())) {
-			throw new Error(`Statut invalide. Statuts acceptés: ${validStatuses.join(", ")}`);
-		}
-
-		// PRÉPARATION: Construire l'objet de mise à jour
-		const updateData = {
-			status: newStatus.trim(),
-			...additionalData // Inclure les données supplémentaires (notes, interview_date, is_archived)
-		};
-
-		// MISE À JOUR: Effectuer la mise à jour dans la base de données
 		const { data, error } = await supabase
-			.from('apply')
+			.from("apply")
 			.update(updateData)
-			.eq('id_user', id_user)
-			.eq('id_job_offer', id_job_offer)
+			.eq("id_user", userId)
+			.eq("id_job_offer", jobId)
 			.select()
 			.single();
 
 		if (error) {
-			console.error("[updateApplicationStatus] Erreur Supabase lors de la mise à jour:", error);
+			console.error("updateApplicationStatus error:", error);
 			throw error;
 		}
 
-		console.log(`[updateApplicationStatus] Candidature mise à jour avec succès - Utilisateur: ${id_user}, Offre: ${id_job_offer}`);
 		return data;
 	} catch (err) {
-		console.error("[updateApplicationStatus] Erreur générale:", err);
+		console.error("updateApplicationStatus error:", err);
 		throw err;
 	}
 }
 
 /**
- * Supprime une candidature
+ * Supprimer une candidature
+ * @param {number} userId - ID de l'utilisateur
+ * @param {number} jobId - ID de l'offre d'emploi
+ * @returns {boolean} - Succès de la suppression
  */
-export async function removeApplication(id_user, id_job_offer) {
+export async function removeApplication(userId, jobId) {
 	try {
 		const { error } = await supabase
-			.from('apply')
+			.from("apply")
 			.delete()
-			.eq('id_user', id_user)
-			.eq('id_job_offer', id_job_offer);
+			.eq("id_user", userId)
+			.eq("id_job_offer", jobId);
 
 		if (error) {
 			console.error("removeApplication error:", error);
 			throw error;
 		}
 
-		return { deleted: true };
+		return true;
 	} catch (err) {
 		console.error("removeApplication error:", err);
 		throw err;
@@ -423,28 +197,53 @@ export async function removeApplication(id_user, id_job_offer) {
 }
 
 /**
- * Récupère les statistiques des candidatures
+ * Récupérer les statistiques des candidatures
+ * @param {number} companyId - ID de l'entreprise (optionnel)
+ * @returns {Object} - Statistiques des candidatures
  */
-export async function getApplicationStats() {
+export async function getApplicationStats(companyId = null) {
 	try {
-		const { data, error } = await supabase
-			.from('apply')
-			.select('status');
+		let query = supabase
+			.from("apply")
+			.select("status, application_date");
+
+		if (companyId) {
+			query = query.eq("job_offer.company.id_company", companyId);
+		}
+
+		const { data, error } = await query;
 
 		if (error) {
 			console.error("getApplicationStats error:", error);
 			throw error;
 		}
 
-		// Compter les statuts
 		const stats = {
 			total: data.length,
-			pending: data.filter(app => app.status === 'pending').length,
-			reviewed: data.filter(app => app.status === 'reviewed').length,
-			interview: data.filter(app => app.status === 'interview').length,
-			accepted: data.filter(app => app.status === 'accepted').length,
-			rejected: data.filter(app => app.status === 'rejected').length,
+			pending: 0,
+			accepted: 0,
+			rejected: 0,
+			interview: 0,
+			withdrawn: 0,
+			archived: 0,
+			recent: 0 // Candidatures des 7 derniers jours
 		};
+
+		const sevenDaysAgo = new Date();
+		sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+		data.forEach(application => {
+			// Compter par statut
+			if (stats.hasOwnProperty(application.status)) {
+				stats[application.status]++;
+			}
+
+			// Compter les candidatures récentes
+			const applicationDate = new Date(application.application_date);
+			if (applicationDate >= sevenDaysAgo) {
+				stats.recent++;
+			}
+		});
 
 		return stats;
 	} catch (err) {
@@ -454,23 +253,102 @@ export async function getApplicationStats() {
 }
 
 /**
- * Récupère toutes les candidatures (pour l'admin)
+ * Récupérer toutes les candidatures (pour l'admin)
+ * @param {Object} options - Options de pagination et filtrage
+ * @returns {Object} - Liste paginée des candidatures
  */
-export async function getAllApplications() {
+export async function getAllApplications(options = {}) {
 	try {
-		const { data, error } = await supabase
-			.from('apply')
-			.select('*')
-			.order('application_date', { ascending: false });
+		console.log('🔍 getAllApplications - Début avec options:', options);
+		const { page = 1, limit = 20, search = null } = options;
+		const offset = (page - 1) * limit;
+		console.log('🔍 getAllApplications - Paramètres calculés:', { page, limit, offset, search });
+
+		let query = supabase
+			.from("apply")
+			.select(`
+				*,
+				user_!inner(
+					id_user,
+					firstname,
+					lastname,
+					email
+				),
+				job_offer!inner(
+					id_job_offer,
+					title,
+					company!inner(
+						id_company,
+						name
+					)
+				)
+			`, { count: "exact" });
+
+		// Filtre de recherche
+		if (search) {
+			console.log('🔍 getAllApplications - Ajout du filtre de recherche:', search);
+			query = query.or(`user_.firstname.ilike.%${search}%,user_.lastname.ilike.%${search}%,job_offer.title.ilike.%${search}%,job_offer.company.name.ilike.%${search}%`);
+		}
+
+		query = query
+			.order("application_date", { ascending: false })
+			.range(offset, offset + limit - 1);
+
+		console.log('🔍 getAllApplications - Exécution de la requête Supabase...');
+		const { data, error, count } = await query;
+		console.log('🔍 getAllApplications - Résultat Supabase:', { 
+			dataLength: data?.length, 
+			error: error?.message || error, 
+			count,
+			firstItem: data?.[0] ? {
+				id_user: data[0].id_user,
+				id_job_offer: data[0].id_job_offer,
+				user_: data[0].user_,
+				job_offer: data[0].job_offer
+			} : null
+		});
 
 		if (error) {
-			console.error("getAllApplications error:", error);
+			console.error("❌ getAllApplications error:", error);
 			throw error;
 		}
 
-		return data || [];
+		// Enrichir les données avec les informations jointes
+		console.log('🔍 getAllApplications - Enrichissement des données...');
+		const enrichedData = (data || []).map(application => ({
+			...application,
+			user_name: `${application.user_?.firstname || ''} ${application.user_?.lastname || ''}`.trim(),
+			job_title: application.job_offer?.title || '',
+			company_name: application.job_offer?.company?.name || '',
+			user_email: application.user_?.email || '',
+			profile_picture: null // Pas de colonne profile_picture dans la table user_
+		}));
+
+		const result = {
+			data: enrichedData,
+			pagination: {
+				page,
+				limit,
+				total: count || 0,
+				totalPages: Math.ceil((count || 0) / limit)
+			}
+		};
+
+		console.log('✅ getAllApplications - Résultat final:', {
+			dataLength: result.data.length,
+			pagination: result.pagination,
+			firstItem: result.data[0] ? {
+				id_user: result.data[0].id_user,
+				id_job_offer: result.data[0].id_job_offer,
+				user_name: result.data[0].user_name,
+				job_title: result.data[0].job_title,
+				company_name: result.data[0].company_name
+			} : null
+		});
+
+		return result;
 	} catch (err) {
-		console.error("getAllApplications error:", err);
+		console.error("❌ getAllApplications error:", err);
 		throw err;
 	}
 }

@@ -112,9 +112,9 @@ export default function AdminCompaniesPage() {
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
-              <Building2 className="h-8 w-8 text-green-600" />
+              <Building2 className="h-8 w-8 text-primary" />
               <div>
-                <Typography variant="h1" className="font-bold text-gray-900">
+                <Typography variant="h1" className="font-bold">
                   Gestion des Entreprises
                 </Typography>
                 <Typography variant="muted">
@@ -205,7 +205,7 @@ export default function AdminCompaniesPage() {
             ) : error ? (
               <div className="text-center py-8">
                 <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
-                <Typography variant="h3" className="font-semibold text-gray-900 mb-2">
+                <Typography variant="h3" className="font-semibold mb-2">
                   Erreur de chargement
                 </Typography>
                 <Typography variant="muted" className="mb-4">
@@ -216,10 +216,10 @@ export default function AdminCompaniesPage() {
                   Réessayer
                 </Button>
               </div>
-            ) : companies.length === 0 ? (
+            ) : !companies || !Array.isArray(companies) || companies.length === 0 ? (
               <div className="text-center py-8">
                 <Building2 className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                <Typography variant="h3" className="font-semibold text-gray-900 mb-2">
+                <Typography variant="h3" className="font-semibold mb-2">
                   Aucune entreprise trouvée
                 </Typography>
                 <Typography variant="muted" className="mb-4">
@@ -234,9 +234,9 @@ export default function AdminCompaniesPage() {
               </div>
             ) : (
               <div className="space-y-4">
-                {companies.map((company) => (
+                {companies && Array.isArray(companies) && companies.map((company, index) => (
                   <motion.div
-                    key={company.id}
+                    key={company.id_company || company.id || index}
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     className="flex items-center gap-4 p-4 border rounded-lg hover:bg-muted/50 transition-colors"
@@ -438,7 +438,7 @@ function EditCompanyDialog({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (company) {
-      onSubmit(company.id, formData);
+      onSubmit(company.id_company || company.id, formData);
     }
   };
 
@@ -526,7 +526,7 @@ function DeleteCompanyDialog({
 }) {
   const handleConfirm = () => {
     if (company) {
-      onConfirm(company.id);
+      onConfirm(company.id_company || company.id);
     }
   };
 

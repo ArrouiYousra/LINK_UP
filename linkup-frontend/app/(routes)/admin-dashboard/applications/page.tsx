@@ -65,6 +65,7 @@ export default function AdminApplicationsPage() {
     search: searchTerm || undefined
   });
 
+
   // Reset page when search changes
   useEffect(() => {
     setCurrentPage(1);
@@ -136,9 +137,9 @@ export default function AdminApplicationsPage() {
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
-              <FileText className="h-8 w-8 text-orange-600" />
+              <FileText className="h-8 w-8 text-primary" />
               <div>
-                <Typography variant="h1" className="font-bold text-gray-900">
+                <Typography variant="h1" className="font-bold">
                   Gestion des Candidatures
                 </Typography>
                 <Typography variant="muted">
@@ -210,8 +211,8 @@ export default function AdminApplicationsPage() {
               </div>
             ) : error ? (
               <div className="text-center py-8">
-                <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
-                <Typography variant="h3" className="font-semibold text-gray-900 mb-2">
+                <AlertCircle className="h-12 w-12 text-destructive mx-auto mb-4" />
+                <Typography variant="h3" className="font-semibold mb-2">
                   Erreur de chargement
                 </Typography>
                 <Typography variant="muted" className="mb-4">
@@ -222,10 +223,10 @@ export default function AdminApplicationsPage() {
                   Réessayer
                 </Button>
               </div>
-            ) : applications.length === 0 ? (
+            ) : !applications || !Array.isArray(applications) || applications.length === 0 ? (
               <div className="text-center py-8">
-                <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                <Typography variant="h3" className="font-semibold text-gray-900 mb-2">
+                <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                <Typography variant="h3" className="font-semibold mb-2">
                   Aucune candidature trouvée
                 </Typography>
                 <Typography variant="muted" className="mb-4">
@@ -234,9 +235,9 @@ export default function AdminApplicationsPage() {
               </div>
             ) : (
               <div className="space-y-4">
-                {applications.map((application) => (
+                {applications && Array.isArray(applications) && applications.map((application, index) => (
                   <motion.div
-                    key={application.id}
+                    key={application.id_user && application.id_job_offer ? `${application.id_user}-${application.id_job_offer}` : index}
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     className="flex items-center gap-4 p-4 border rounded-lg hover:bg-muted/50 transition-colors"
@@ -273,7 +274,7 @@ export default function AdminApplicationsPage() {
                         </div>
                       </div>
                       <div className="text-xs text-muted-foreground">
-                        ID: {application.id}
+                        ID: {application.id_user && application.id_job_offer ? `${application.id_user}-${application.id_job_offer}` : 'N/A'}
                       </div>
                     </div>
                     
@@ -364,7 +365,7 @@ function EditApplicationDialog({
         ...formData,
         match_percentage: formData.match_percentage ? parseInt(formData.match_percentage) : undefined
       };
-      onSubmit(application.id, applicationData);
+      onSubmit(application.id_user && application.id_job_offer ? `${application.id_user}-${application.id_job_offer}` : '', applicationData);
     }
   };
 
@@ -432,7 +433,7 @@ function DeleteApplicationDialog({
 }) {
   const handleConfirm = () => {
     if (application) {
-      onConfirm(application.id);
+      onConfirm(application.id_user && application.id_job_offer ? `${application.id_user}-${application.id_job_offer}` : '');
     }
   };
 

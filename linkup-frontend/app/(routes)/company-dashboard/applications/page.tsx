@@ -109,25 +109,6 @@ export default function ApplicationsPage() {
   // Rafraîchir les candidatures uniquement lors des actions utilisateur
   // (suppression du rechargement automatique pour améliorer l'UX)
 
-  // Debug: Afficher les données reçues (à supprimer en production)
-  if (process.env.NODE_ENV === 'development') {
-    console.log('🔍 Debug candidatures:', {
-      companyId,
-      apiApplications,
-      user,
-      applicationsCount: (apiApplications as any)?.data?.length || 0
-    });
-    
-    // Debug spécifique pour les documents
-    if ((apiApplications as any)?.data?.length > 0) {
-      console.log('📄 Debug documents:', (apiApplications as any).data.map((app: any) => ({
-        candidateName: `${app.user_?.firstname} ${app.user_?.lastname}`,
-        notes: app.notes,
-        documents: app.application_documents,
-        hasCoverLetterDoc: app.application_documents?.some((doc: any) => doc.document_type === 'cover_letter')
-      })));
-    }
-  }
 
   // Transformer les données de l'API pour l'affichage
   const applications = ((apiApplications as any)?.data || []).map((app: any) => {

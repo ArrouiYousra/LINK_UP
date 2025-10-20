@@ -177,4 +177,90 @@ async function getProfilePicture(id_user) {
 	}
 }
 
-export { uploadFileToSupabase, listFilesForUser, findFileById, deleteFile, getProfilePicture };
+/**
+ * Upload du logo d'une entreprise vers Supabase Storage
+ * @param {number} id_company - ID de l'entreprise
+ * @param {Object} file - Fichier multer { originalname, buffer, mimetype }
+ * @returns {Promise<Object>} - { url, filename }
+ */
+async function uploadCompanyLogoToSupabase(id_company, file) {
+	// Vérifications préliminaires
+	if (!id_company) {
+		throw new Error("ID entreprise manquant");
+	}
+	if (!file || !file.buffer) {
+		throw new Error("Fichier manquant ou invalide");
+	}
+	
+	console.log(`[uploadCompanyLogoToSupabase] Début upload - Company: ${id_company}, Bucket: ${BUCKET}`);
+	
+	// Nom du fichier pour le logo d'entreprise
+	const fileExtension = file.originalname.split('.').pop();
+	const filename = `companies/${id_company}/logo.${fileExtension}`;
+	
+	// Vérifier que le bucket existe
+	try {
+		const { data: buckets, error: listError } = await supabase.storage.listBuckets();
+		if (listError) {
+			console.error("Erreur lors de la vérification des buckets:", listError);
+			throw new Error("Impossible de vérifier les buckets de stockage");
+		}
+		
+		const bucketExists = buckets.some(b => b.name === BUCKET);
+		if (!bucketExists) {
+			console.error(`Bucket '${BUCKET}' n'existe pas. Buckets disponibles:`, buckets.map(b => b.name));
+			throw new Error(`Bucket de stockage '${BUCKET}' non configuré`);
+		}
+		
+		console.log(`[uploadCompanyLogoToSupabase] Bucket '${BUCKET}' trouvé`);
+	} catch (error) {
+		console.error("[uploadCompanyLogoToSupabase] Erreur vérification bucket:", error);
+		throw error;
+	}
+	
+	// Supprimer l'ancien logo s'il existe
+	try {
+		await supabase.storage.from(BUCKET).remove([filename]);
+		console.log(`[uploadCompanyLogoToSupabase] Ancien logo supprimé: ${filename}`);
+	} catch (deleteError) {
+		// Ignorer l'erreur si le fichier n'existe pas
+		console.log(`[uploadCompanyLogoToSupabase] Aucun ancien logo à supprimer: ${filename}`);
+	}
+	
+	// Upload du nouveau fichier
+	try {
+		const { data, error } = await supabase.storage
+			.from(BUCKET)
+			.upload(filename, file.buffer, {
+				contentType: file.mimetype,
+				upsert: true // Remplacer si existe déjà
+			});
+		
+		if (error) {
+			console.error("[uploadCompanyLogoToSupabase] Erreur upload:", error);
+			throw new Error(`Erreur lors de l'upload: ${error.message}`);
+		}
+		
+		console.log(`[uploadCompanyLogoToSupabase] Upload réussi:`, data);
+		
+		// Construire l'URL publique
+		const { data: publicUrlData } = supabase.storage
+			.from(BUCKET)
+			.getPublicUrl(filename);
+		
+		const publicUrl = publicUrlData.publicUrl;
+		console.log(`[uploadCompanyLogoToSupabase] URL publique: ${publicUrl}`);
+		
+		return {
+			url: publicUrl,
+			filename: filename,
+			path: data.path
+		};
+		
+	} catch (error) {
+		console.error("[uploadCompanyLogoToSupabase] Erreur finale:", error);
+		throw error;
+	}
+}
+
+export { uploadFileToSupabase, listFilesForUser, findFileById, deleteFile, getProfilePicture, uploadCompanyLogoToSupabase };
