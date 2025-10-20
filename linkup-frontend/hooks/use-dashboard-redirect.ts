@@ -61,9 +61,6 @@ export function useDashboardRedirect() {
         }
       }
       router.push(redirectPath);
-    } else if (!isLoading && !isAuthenticated) {
-      // Utilisateur non connecté, rediriger vers le dashboard par défaut
-      router.push('/dashboard');
     }
   }, [isAuthenticated, isLoading, user, router, isRedirecting]);
 
