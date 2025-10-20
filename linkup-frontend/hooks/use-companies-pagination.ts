@@ -52,28 +52,29 @@ export function useCompaniesPagination(
     city: filters?.city
   });
 
+
   // Transformer les données avec optimisation et debugging
   const companies = useMemo(() => {
-    if (!apiCompanies?.data?.items || !Array.isArray(apiCompanies.data.items)) {
+    if (!apiCompanies?.data?.data || !Array.isArray(apiCompanies.data.data)) {
       return [];
     }
     
-    const transformed = transformCompanies(apiCompanies.data.items);
+    const transformed = transformCompanies(apiCompanies.data.data);
     
     // Debug des statistiques de transformation en développement
     if (process.env.NODE_ENV === 'development') {
-      const stats = getTransformationStats(apiCompanies.data.items, transformed);
+      const stats = getTransformationStats(apiCompanies.data.data, transformed); // ✅ CORRECTION
       if (stats.failed > 0 || stats.invalid > 0) {
         console.warn('📊 Statistiques de transformation des entreprises:', stats);
       }
     }
     
     return transformed;
-  }, [apiCompanies?.data?.items, transformCompanies]);
+  }, [apiCompanies?.data?.data, transformCompanies]); // ✅ CORRECTION
 
   // Calculer la pagination
   const pagination = useMemo((): CompaniesPaginationState => {
-    const totalItems = apiCompanies?.data?.total || 0;
+    const totalItems = apiCompanies?.data?.pagination?.total || 0; // ✅ CORRECTION
     const totalPages = Math.ceil(totalItems / itemsPerPage);
     
     return {

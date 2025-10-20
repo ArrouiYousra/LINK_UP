@@ -14,6 +14,7 @@ import { ThemeProvider } from "@/components/layout/theme-provider";
 import { Toaster } from "@/components/ui/toaster";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ProfilePictureProvider } from "@/contexts/ProfilePictureContext";
+import { CompanyLogoProvider } from "@/contexts/CompanyLogoContext";
 import { JobsInteractionsProvider } from "@/contexts/JobsInteractionsContext";
 import { ConditionalLayout } from "@/components/layout/conditional-layout";
 import "./globals.css";
@@ -87,12 +88,14 @@ export default function RootLayout({
         >
           <AuthProvider>
             <ProfilePictureProvider>
-              <JobsInteractionsProvider>
-                <ConditionalLayout>
-                  {children}
-                </ConditionalLayout>
-                <Toaster />
-              </JobsInteractionsProvider>
+              <CompanyLogoProvider>
+                <JobsInteractionsProvider>
+                  <ConditionalLayout>
+                    {children}
+                  </ConditionalLayout>
+                  <Toaster />
+                </JobsInteractionsProvider>
+              </CompanyLogoProvider>
             </ProfilePictureProvider>
           </AuthProvider>
         </ThemeProvider>

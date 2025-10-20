@@ -87,15 +87,11 @@ export function useAdminStats() {
       setIsLoading(true);
       setError(null);
       
-      console.log('🔍 useAdminStats - Chargement des statistiques...');
       const response = await apiClient.getAdminStats();
-      console.log('📊 useAdminStats - Réponse reçue:', response);
       
       if (response.success) {
-        console.log('✅ useAdminStats - Données reçues:', response.data);
-        setStats(response.data);
+        setStats(response.data.data);
       } else {
-        console.error('❌ useAdminStats - Erreur dans la réponse:', response.error);
         throw new Error(response.error || 'Erreur lors du chargement des statistiques');
       }
     } catch (error) {
@@ -188,9 +184,10 @@ export function useAdminUsers(params?: { page?: number; limit?: number; search?:
       setError(null);
       
       const response = await apiClient.getAdminUsers(params);
+      
       if (response.success) {
-        setUsers(response.data.data || []);
-        setTotal(response.data.pagination?.total || 0);
+        setUsers(response.data.data?.data || []);
+        setTotal(response.data.data?.pagination?.total || 0);
       } else {
         throw new Error(response.error || 'Erreur lors du chargement des utilisateurs');
       }
@@ -341,9 +338,10 @@ export function useAdminCompanies(params?: { page?: number; limit?: number; sear
       setError(null);
       
       const response = await apiClient.getAdminCompanies(params);
+      
       if (response.success) {
-        setCompanies(response.data.data || []);
-        setTotal(response.data.pagination?.total || 0);
+        setCompanies(response.data.data?.data || []);
+        setTotal(response.data.data?.pagination?.total || 0);
       } else {
         throw new Error(response.error || 'Erreur lors du chargement des entreprises');
       }
@@ -469,9 +467,10 @@ export function useAdminJobs(params?: { page?: number; limit?: number; search?: 
       setError(null);
       
       const response = await apiClient.getAdminJobs(params);
+      
       if (response.success) {
-        setJobs(response.data.data || []);
-        setTotal(response.data.pagination?.total || 0);
+        setJobs(response.data.data?.items || []);
+        setTotal(response.data.data?.total || 0);
       } else {
         throw new Error(response.error || 'Erreur lors du chargement des offres');
       }
@@ -597,14 +596,16 @@ export function useAdminApplications(params?: { page?: number; limit?: number; s
       setError(null);
       
       const response = await apiClient.getAdminApplications(params);
+      
       if (response.success) {
-        setApplications(response.data.data || []);
-        setTotal(response.data.length || 0);
+        setApplications(response.data.data?.data || []);
+        setTotal(response.data.data.pagination?.total || 0);
       } else {
+        console.error('❌ useAdminApplications - Erreur dans la réponse:', response.error);
         throw new Error(response.error || 'Erreur lors du chargement des candidatures');
       }
     } catch (error) {
-      console.error('Erreur chargement candidatures admin:', error);
+      console.error('❌ useAdminApplications - Erreur chargement candidatures admin:', error);
       const errorMessage = error instanceof Error ? error.message : 'Erreur inconnue';
       setError(errorMessage);
       toast({

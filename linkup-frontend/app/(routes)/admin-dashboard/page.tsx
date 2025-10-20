@@ -84,7 +84,7 @@ export default function AdminDashboardPage() {
       <Container>
         <div className="flex items-center justify-between mb-8">
           <div>
-            <Typography variant="h1" className="font-bold text-gray-900 mb-2">
+            <Typography variant="h1" className="font-bold mb-2">
               Dashboard Administrateur
             </Typography>
             <Typography variant="muted">
@@ -338,10 +338,10 @@ export default function AdminDashboardPage() {
                             <Activity className="h-4 w-4 text-blue-600" />
                           </div>
                           <div className="flex-1">
-                            <Typography variant="sm" className="font-medium">
+                            <Typography variant="small" className="font-medium">
                               {activity.description || 'Activité récente'}
                             </Typography>
-                            <Typography variant="xs" className="text-muted-foreground">
+                            <Typography variant="muted" className="text-xs">
                               {activity.timestamp || 'Récemment'}
                             </Typography>
                           </div>

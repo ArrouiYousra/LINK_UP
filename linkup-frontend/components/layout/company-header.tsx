@@ -30,6 +30,7 @@ import { Input } from "@/components/ui/input";
 import { Container } from "@/components/layout/container";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
+import { useCompanyLogoContext } from "@/contexts/CompanyLogoContext";
 import type { Company } from "@/types/api";
 
 interface CompanyHeaderProps {
@@ -45,6 +46,7 @@ const CompanyHeader: React.FC<CompanyHeaderProps> = ({
     { label: "Tableau de bord", href: "/company-dashboard" },
     { label: "Mes offres", href: "/company-dashboard/jobs" },
     { label: "Candidatures", href: "/company-dashboard/applications" },
+    { label: "Profil", href: "/company-dashboard/profile" },
   ]
 }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
@@ -53,6 +55,7 @@ const CompanyHeader: React.FC<CompanyHeaderProps> = ({
   const pathname = usePathname();
   const { theme, setTheme } = useTheme();
   const { user, isAuthenticated, logout } = useAuth();
+  const { logo } = useCompanyLogoContext();
 
   // Éviter l'erreur d'hydratation
   React.useEffect(() => {
@@ -96,12 +99,18 @@ const CompanyHeader: React.FC<CompanyHeaderProps> = ({
           {/* Left Section: Logo et nom entreprise */}
           <div className="flex items-center -ml-4">
             <Link href="/company-dashboard" className="flex items-center group">
-              <div className="h-48 w-48 flex items-center justify-center">
-                <img 
-                  src="/assets/reallogo.png" 
-                  alt="LinkUp Logo" 
-                  className="h-42 w-42 object-contain group-hover:scale-105 transition-transform duration-300"
-                />
+              <div className="h-12 w-12 flex items-center justify-center">
+                {logo ? (
+                  <img 
+                    src={logo} 
+                    alt={`${user?.name} Logo`} 
+                    className="h-10 w-10 rounded-lg object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                ) : (
+                  <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center group-hover:scale-105 transition-transform duration-300">
+                    <Building2 className="h-6 w-6 text-primary" />
+                  </div>
+                )}
               </div>
             </Link>
           </div>

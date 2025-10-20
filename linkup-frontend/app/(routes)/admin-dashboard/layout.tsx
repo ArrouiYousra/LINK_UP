@@ -11,6 +11,7 @@
 
 import React from "react";
 import { AdminHeader } from "@/components/layout/admin-header";
+import { Footer } from "@/components/layout/footer";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserType } from "@/hooks/use-user-type";
 import { Shield, Loader2 } from "lucide-react";
@@ -29,9 +30,9 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   // Loading state
   if (authLoading || userTypeLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50 flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-muted/30 via-background to-primary/5 flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
           <Typography variant="muted">Chargement du dashboard admin...</Typography>
         </div>
       </div>
@@ -41,10 +42,10 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   // Not authenticated
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50 flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-muted/30 via-background to-primary/5 flex items-center justify-center">
         <div className="text-center">
-          <Shield className="h-16 w-16 text-red-500 mx-auto mb-4" />
-          <Typography variant="h2" className="font-bold text-gray-900 mb-2">
+          <Shield className="h-16 w-16 text-destructive mx-auto mb-4" />
+          <Typography variant="h2" className="font-bold mb-2">
             Accès Refusé
           </Typography>
           <Typography variant="muted" className="mb-4">
@@ -61,10 +62,10 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   // Not admin
   if (!isAdmin) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50 flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-muted/30 via-background to-primary/5 flex items-center justify-center">
         <div className="text-center">
-          <Shield className="h-16 w-16 text-red-500 mx-auto mb-4" />
-          <Typography variant="h2" className="font-bold text-gray-900 mb-2">
+          <Shield className="h-16 w-16 text-destructive mx-auto mb-4" />
+          <Typography variant="h2" className="font-bold mb-2">
             Accès Refusé
           </Typography>
           <Typography variant="muted" className="mb-4">
@@ -85,11 +86,12 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
 
   // Admin authenticated - show layout
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50">
+    <div className="min-h-screen bg-gradient-to-br from-muted/30 via-background to-primary/5 flex flex-col">
       <AdminHeader />
-      <main className="relative">
+      <main className="relative flex-1">
         {children}
       </main>
+      <Footer />
     </div>
   );
 }

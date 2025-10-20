@@ -41,10 +41,13 @@ class ApiClient {
     // Récupérer le token depuis cookies
     const token = Cookies.get(TOKEN_COOKIE_KEY);
     
+    // Déterminer si c'est un upload de fichier (FormData)
+    const isFormData = options.body instanceof FormData;
     
     const config: RequestInit = {
       headers: {
-        'Content-Type': 'application/json',
+        // Ne pas définir Content-Type pour FormData, laisser le navigateur le faire
+        ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
         ...(token && { Authorization: `Bearer ${token}` }),
         ...options.headers,
       },
@@ -264,6 +267,7 @@ class ApiClient {
 
     // 🌐 CONSTRUCTION DE L'ENDPOINT
     const endpoint = queryParams.toString() ? `/companies?${queryParams}` : '/companies';
+    
     return this.request(endpoint);
   }
 
@@ -300,6 +304,16 @@ class ApiClient {
     return this.request(`/companies/${id}`, {
       method: 'PUT',
       body: JSON.stringify(companyData),
+    });
+  }
+
+  async uploadCompanyLogo(id: number, file: File) {
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    return this.request(`/companies/${id}/logo`, {
+      method: 'POST',
+      body: formData,
     });
   }
 

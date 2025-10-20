@@ -60,11 +60,21 @@ export const CompanyCard = React.memo<CompanyCardProps>(({
           {/* Header de la carte */}
           <div className="flex items-start justify-between mb-4">
             <div className="flex items-center space-x-3">
-              <img
-                src={company.logo}
-                alt={company.name}
-                className="h-12 w-12 rounded-lg object-cover"
-              />
+              <div className="h-12 w-12 rounded-lg bg-muted/20 flex items-center justify-center overflow-hidden">
+                {company.logo ? (
+                  <img
+                    src={company.logo}
+                    alt={company.name}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
+                    <Typography variant="sm" className="font-bold text-primary">
+                      {company.name.charAt(0).toUpperCase()}
+                    </Typography>
+                  </div>
+                )}
+              </div>
               <div>
                 <Typography variant="h4" className="font-semibold">
                   {company.name}
