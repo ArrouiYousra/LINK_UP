@@ -1,6 +1,7 @@
 import express from "express";
 import auth from "../middlewares/auth.js";
 import { saveJob, getSavedJobs, removeSavedJob } from "../services/jobSaveStore.js";
+import logger from "../utils/logger.js";
 
 const router = express.Router();
 
@@ -19,7 +20,7 @@ router.get("/", auth(["user", "admin", "company"]), async (req, res) => {
 		const savedJobs = await getSavedJobs(req.user.sub);
 		res.json({ data: savedJobs });
 	} catch (error) {
-		console.error("GET /saved-jobs error:", error);
+		logger.error("GET /saved-jobs error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -46,7 +47,7 @@ router.post("/", auth(["user", "admin"]), async (req, res) => {
 
 		res.status(201).json({ data: result });
 	} catch (error) {
-		console.error("POST /saved-jobs error:", error);
+		logger.error("POST /saved-jobs error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -68,7 +69,7 @@ router.delete("/:id_job_offer", auth(["user", "admin"]), async (req, res) => {
 
 		res.status(204).send(); // No Content
 	} catch (error) {
-		console.error("DELETE /saved-jobs/:id_job_offer error:", error);
+		logger.error("DELETE /saved-jobs/:id_job_offer error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });

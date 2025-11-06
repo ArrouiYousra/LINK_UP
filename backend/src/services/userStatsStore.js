@@ -1,11 +1,12 @@
 import supabase from "../database/db.js";
+import logger from "../utils/logger.js";
 
 /**
  * Calcule les statistiques actuelles d'un utilisateur
  */
 async function getCurrentUserStats(id_user) {
 	try {
-		console.log(`[getCurrentUserStats] Début du calcul pour l'utilisateur ${id_user}`);
+		logger.debug(`[getCurrentUserStats] Début du calcul pour l'utilisateur ${id_user}`);
 
 		// Récupérer le nombre d'applications actuelles
 		const { data: applications, error: applicationsError } = await supabase
@@ -14,7 +15,7 @@ async function getCurrentUserStats(id_user) {
 			.eq('id_user', id_user);
 
 		if (applicationsError) {
-			console.error("getCurrentUserStats - applications error:", applicationsError);
+			logger.error("getCurrentUserStats - applications error:", applicationsError);
 			// Ne pas lancer d'erreur, utiliser 0
 		}
 
@@ -25,7 +26,7 @@ async function getCurrentUserStats(id_user) {
 			.or(`id_sender.eq.${id_user},id_receiver.eq.${id_user}`);
 
 		if (messagesError) {
-			console.error("getCurrentUserStats - messages error:", messagesError);
+			logger.error("getCurrentUserStats - messages error:", messagesError);
 			// Ne pas lancer d'erreur, utiliser 0
 		}
 
@@ -36,7 +37,7 @@ async function getCurrentUserStats(id_user) {
 			.eq('id_user', id_user);
 
 		if (savedJobsError) {
-			console.error("getCurrentUserStats - savedJobs error:", savedJobsError);
+			logger.error("getCurrentUserStats - savedJobs error:", savedJobsError);
 			// Ne pas lancer d'erreur, utiliser 0
 		}
 
@@ -49,10 +50,10 @@ async function getCurrentUserStats(id_user) {
 			savedJobsData: savedJobs || []
 		};
 
-		console.log(`[getCurrentUserStats] Statistiques calculées:`, stats);
+		logger.debug(`[getCurrentUserStats] Statistiques calculées:`, stats);
 		return stats;
 	} catch (err) {
-		console.error("getCurrentUserStats error:", err);
+		logger.error("getCurrentUserStats error:", err);
 		// Retourner des statistiques par défaut
 		return {
 			applications: 0,
@@ -70,13 +71,13 @@ async function getCurrentUserStats(id_user) {
  */
 async function getPreviousWeekUserStats(id_user) {
 	try {
-		console.log(`[getPreviousWeekUserStats] Début du calcul pour l'utilisateur ${id_user}`);
+		logger.debug(`[getPreviousWeekUserStats] Début du calcul pour l'utilisateur ${id_user}`);
 		
 		const oneWeekAgo = new Date();
 		oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
 		const oneWeekAgoISO = oneWeekAgo.toISOString();
 		
-		console.log(`[getPreviousWeekUserStats] Date de référence: ${oneWeekAgoISO}`);
+		logger.debug(`[getPreviousWeekUserStats] Date de référence: ${oneWeekAgoISO}`);
 
 		// Applications de la semaine précédente
 		const { data: applications, error: applicationsError } = await supabase
@@ -86,7 +87,7 @@ async function getPreviousWeekUserStats(id_user) {
 			.lt('application_date', oneWeekAgoISO);
 
 		if (applicationsError) {
-			console.error("getPreviousWeekUserStats - applications error:", applicationsError);
+			logger.error("getPreviousWeekUserStats - applications error:", applicationsError);
 			// Ne pas lancer d'erreur, utiliser 0
 		}
 
@@ -98,7 +99,7 @@ async function getPreviousWeekUserStats(id_user) {
 			.lt('send_at', oneWeekAgoISO);
 
 		if (messagesError) {
-			console.error("getPreviousWeekUserStats - messages error:", messagesError);
+			logger.error("getPreviousWeekUserStats - messages error:", messagesError);
 			// Ne pas lancer d'erreur, utiliser 0
 		}
 
@@ -110,7 +111,7 @@ async function getPreviousWeekUserStats(id_user) {
 			.lt('saved_at', oneWeekAgoISO);
 
 		if (savedJobsError) {
-			console.error("getPreviousWeekUserStats - savedJobs error:", savedJobsError);
+			logger.error("getPreviousWeekUserStats - savedJobs error:", savedJobsError);
 			// Ne pas lancer d'erreur, utiliser 0
 		}
 
@@ -120,10 +121,10 @@ async function getPreviousWeekUserStats(id_user) {
 			savedJobs: savedJobs?.length || 0
 		};
 
-		console.log(`[getPreviousWeekUserStats] Statistiques semaine précédente:`, stats);
+		logger.debug(`[getPreviousWeekUserStats] Statistiques semaine précédente:`, stats);
 		return stats;
 	} catch (err) {
-		console.error("getPreviousWeekUserStats error:", err);
+		logger.error("getPreviousWeekUserStats error:", err);
 		// Retourner des statistiques par défaut
 		return {
 			applications: 0,
@@ -148,15 +149,15 @@ function calculatePercentageChange(current, previous) {
  */
 async function getUserTrends(id_user) {
 	try {
-		console.log(`[getUserTrends] Calcul des tendances pour l'utilisateur ${id_user}`);
+		logger.debug(`[getUserTrends] Calcul des tendances pour l'utilisateur ${id_user}`);
 
 		// Récupérer les statistiques actuelles avec gestion d'erreur
 		let currentStats;
 		try {
 			currentStats = await getCurrentUserStats(id_user);
-			console.log(`[getUserTrends] Statistiques actuelles:`, currentStats);
+			logger.debug(`[getUserTrends] Statistiques actuelles:`, currentStats);
 		} catch (currentError) {
-			console.error(`[getUserTrends] Erreur statistiques actuelles:`, currentError);
+			logger.error(`[getUserTrends] Erreur statistiques actuelles:`, currentError);
 			// Utiliser des valeurs par défaut
 			currentStats = {
 				applications: 0,
@@ -169,9 +170,9 @@ async function getUserTrends(id_user) {
 		let previousStats;
 		try {
 			previousStats = await getPreviousWeekUserStats(id_user);
-			console.log(`[getUserTrends] Statistiques semaine précédente:`, previousStats);
+			logger.debug(`[getUserTrends] Statistiques semaine précédente:`, previousStats);
 		} catch (previousError) {
-			console.error(`[getUserTrends] Erreur statistiques semaine précédente:`, previousError);
+			logger.error(`[getUserTrends] Erreur statistiques semaine précédente:`, previousError);
 			// Utiliser des valeurs par défaut
 			previousStats = {
 				applications: 0,
@@ -227,10 +228,10 @@ async function getUserTrends(id_user) {
 			generatedAt: new Date().toISOString()
 		};
 
-		console.log(`[getUserTrends] Tendances calculées:`, trends);
+		logger.debug(`[getUserTrends] Tendances calculées:`, trends);
 		return trends;
 	} catch (err) {
-		console.error("getUserTrends error:", err);
+		logger.error("getUserTrends error:", err);
 		
 		// Retourner des tendances par défaut en cas d'erreur
 		const fallbackTrends = {
@@ -265,7 +266,7 @@ async function getUserTrends(id_user) {
 			generatedAt: new Date().toISOString()
 		};
 		
-		console.log(`[getUserTrends] Retour des tendances par défaut:`, fallbackTrends);
+		logger.debug(`[getUserTrends] Retour des tendances par défaut:`, fallbackTrends);
 		return fallbackTrends;
 	}
 }
@@ -284,7 +285,7 @@ async function getUserDetailedStats(id_user) {
 			generatedAt: new Date().toISOString()
 		};
 	} catch (err) {
-		console.error("getUserDetailedStats error:", err);
+		logger.error("getUserDetailedStats error:", err);
 		throw err;
 	}
 }

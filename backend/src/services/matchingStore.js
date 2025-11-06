@@ -1,4 +1,5 @@
 import supabase from "../database/db.js";
+import logger from "../utils/logger.js";
 
 /**
  * Service de matching intelligent pour les offres d'emploi
@@ -13,7 +14,29 @@ import supabase from "../database/db.js";
  */
 export async function calculateMatchingScore(user, jobOffer) {
   try {
-    console.log(`[calculateMatchingScore] Calcul pour utilisateur ${user.id_user} et offre ${jobOffer.id_job_offer}`);
+    logger.debug(`[calculateMatchingScore] Calcul pour utilisateur ${user.id_user} et offre ${jobOffer.id_job_offer}`);
+    
+    // VÉRIFICATION CRITIQUE : Détection d'incompatibilité de domaine
+    const domainIncompatibility = checkDomainIncompatibility(user, jobOffer);
+    if (domainIncompatibility.isIncompatible) {
+      logger.debug(`[calculateMatchingScore] Domaines incompatibles détectés: ${domainIncompatibility.reason}`);
+      // Score très faible pour les domaines incompatibles (max 15%)
+      return {
+        score: Math.min(15, domainIncompatibility.penaltyScore || 10),
+        details: {
+          skills: 0,
+          location: 0,
+          experience: 0,
+          title: 0,
+          industry: 0,
+          contract: 0,
+          salary: 0,
+          incompatibility: domainIncompatibility.reason
+        },
+        weights: {},
+        recommendation: `Domaines incompatibles: ${domainIncompatibility.reason} ❌`
+      };
+    }
     
     const scores = {
       skills: 0,
@@ -27,43 +50,43 @@ export async function calculateMatchingScore(user, jobOffer) {
     };
     
     const weights = {
-      skills: 0.25,      // 25% - Le plus important
-      location: 0.20,    // 20% - Très important
-      experience: 0.20,  // 20% - Très important
-      title: 0.15,       // 15% - Important
-      industry: 0.10,    // 10% - Moyennement important
-      contract: 0.05,    // 5% - Peu important
-      salary: 0.05       // 5% - Peu important
+      skills: 0.30,      // 30% - Le plus important (augmenté)
+      title: 0.25,       // 25% - Très important (augmenté)
+      industry: 0.20,    // 20% - Très important (augmenté)
+      location: 0.10,    // 10% - Moyennement important (réduit)
+      experience: 0.10,  // 10% - Moyennement important (réduit)
+      contract: 0.03,   // 3% - Peu important
+      salary: 0.02      // 2% - Peu important
     };
     
-    // 1. MATCHING DES COMPÉTENCES (25%)
+    // 1. MATCHING DES COMPÉTENCES (30%)
     scores.skills = calculateSkillsMatch(user.skills, jobOffer.description, jobOffer.title);
     
-    // 2. MATCHING DE LA LOCALISATION (20%)
-    scores.location = calculateLocationMatch(user.city, user.country, jobOffer.location, jobOffer.remote);
-    
-    // 3. MATCHING DE L'EXPÉRIENCE (20%)
-    scores.experience = calculateExperienceMatch(user.experience_level, jobOffer.experience);
-    
-    // 4. MATCHING DU TITRE (15%)
+    // 2. MATCHING DU TITRE (25%)
     scores.title = calculateTitleMatch(user.job_title, user.bio_pro, jobOffer.title);
     
-    // 5. MATCHING DU SECTEUR (10%)
-    scores.industry = calculateIndustryMatch(user.skills, jobOffer.industry);
+    // 3. MATCHING DU SECTEUR (20%)
+    scores.industry = calculateIndustryMatch(user.skills, jobOffer.industry, user.job_title, user.bio_pro);
     
-    // 6. MATCHING DU TYPE DE CONTRAT (5%)
+    // 4. MATCHING DE LA LOCALISATION (10%)
+    scores.location = calculateLocationMatch(user.city, user.country, jobOffer.location, jobOffer.remote);
+    
+    // 5. MATCHING DE L'EXPÉRIENCE (10%)
+    scores.experience = calculateExperienceMatch(user.experience_level, jobOffer.experience);
+    
+    // 6. MATCHING DU TYPE DE CONTRAT (3%)
     scores.contract = calculateContractMatch(user.availability, jobOffer.contract_type);
     
-    // 7. MATCHING SALARIAL (5%)
+    // 7. MATCHING SALARIAL (2%)
     scores.salary = calculateSalaryMatch(user.experience_level, jobOffer.salary_min, jobOffer.salary_max);
     
     // Calcul du score total pondéré
     scores.total = Math.round(
       scores.skills * weights.skills +
-      scores.location * weights.location +
-      scores.experience * weights.experience +
       scores.title * weights.title +
       scores.industry * weights.industry +
+      scores.location * weights.location +
+      scores.experience * weights.experience +
       scores.contract * weights.contract +
       scores.salary * weights.salary
     );
@@ -71,7 +94,7 @@ export async function calculateMatchingScore(user, jobOffer) {
     // S'assurer que le score est entre 0 et 100
     scores.total = Math.max(0, Math.min(100, scores.total));
     
-    console.log(`[calculateMatchingScore] Scores calculés:`, scores);
+    logger.debug(`[calculateMatchingScore] Scores calculés:`, scores);
     
     return {
       score: scores.total,
@@ -81,7 +104,7 @@ export async function calculateMatchingScore(user, jobOffer) {
     };
     
   } catch (error) {
-    console.error("[calculateMatchingScore] Erreur:", error);
+    logger.error("[calculateMatchingScore] Erreur:", error);
     return {
       score: 0,
       details: {},
@@ -89,6 +112,65 @@ export async function calculateMatchingScore(user, jobOffer) {
       recommendation: "Impossible de calculer le matching"
     };
   }
+}
+
+/**
+ * Détecte les incompatibilités de domaine entre utilisateur et offre
+ * @param {Object} user - Données utilisateur
+ * @param {Object} jobOffer - Offre d'emploi
+ * @returns {Object} - {isIncompatible: boolean, reason: string, penaltyScore: number}
+ */
+function checkDomainIncompatibility(user, jobOffer) {
+  const userText = `${user.job_title || ''} ${user.bio_pro || ''} ${(user.skills || []).join(' ')}`.toLowerCase();
+  const jobText = `${jobOffer.title || ''} ${jobOffer.description || ''} ${jobOffer.industry || ''}`.toLowerCase();
+  
+  // Domaines incompatibles bien définis
+  const incompatibleDomains = {
+    'medical': {
+      keywords: ['médecin', 'docteur', 'médecine', 'medical', 'healthcare', 'hospital', 'clinique', 'patient', 'diagnostic', 'traitement', 'pharmacie', 'pharmaceutique', 'chirurgie', 'infirmier', 'infirmière'],
+      incompatibleWith: ['tech', 'informatique', 'développement', 'programming', 'developer', 'coding', 'software', 'web', 'application', 'it', 'technologie', 'ingénieur logiciel']
+    },
+    'tech': {
+      keywords: ['développeur', 'developer', 'programming', 'coding', 'software', 'web', 'application', 'it', 'technologie', 'ingénieur logiciel', 'javascript', 'python', 'java', 'react', 'node'],
+      incompatibleWith: ['médecin', 'docteur', 'médecine', 'medical', 'healthcare', 'hospital', 'pharmacie', 'pharmaceutique', 'chirurgie', 'infirmier', 'infirmière']
+    },
+    'legal': {
+      keywords: ['avocat', 'juriste', 'droit', 'legal', 'lawyer', 'attorney', 'justice', 'tribunal', 'juridique'],
+      incompatibleWith: ['médecin', 'docteur', 'médecine', 'medical', 'healthcare', 'développeur', 'developer', 'programming', 'coding']
+    },
+    'education': {
+      keywords: ['professeur', 'enseignant', 'teacher', 'education', 'enseignement', 'école', 'université', 'académique'],
+      incompatibleWith: ['développeur', 'developer', 'programming', 'coding', 'médecin', 'docteur', 'médecine']
+    }
+  };
+  
+  // Vérifier chaque domaine
+  for (const [domain, config] of Object.entries(incompatibleDomains)) {
+    const userHasDomain = config.keywords.some(keyword => userText.includes(keyword));
+    const jobHasIncompatible = config.incompatibleWith.some(incompatible => jobText.includes(incompatible));
+    
+    if (userHasDomain && jobHasIncompatible) {
+      return {
+        isIncompatible: true,
+        reason: `Domaine ${domain} incompatible avec le secteur du poste`,
+        penaltyScore: 5 // Score très faible
+      };
+    }
+    
+    // Vérifier l'inverse (job dans un domaine, user dans un domaine incompatible)
+    const jobHasDomain = config.keywords.some(keyword => jobText.includes(keyword));
+    const userHasIncompatible = config.incompatibleWith.some(incompatible => userText.includes(incompatible));
+    
+    if (jobHasDomain && userHasIncompatible) {
+      return {
+        isIncompatible: true,
+        reason: `Domaine du poste incompatible avec le profil ${domain}`,
+        penaltyScore: 5
+      };
+    }
+  }
+  
+  return { isIncompatible: false, reason: '', penaltyScore: 0 };
 }
 
 /**
@@ -100,7 +182,7 @@ export async function calculateMatchingScore(user, jobOffer) {
  */
 function calculateSkillsMatch(userSkills, jobDescription, jobTitle) {
   if (!userSkills || userSkills.length === 0) {
-    return 0;
+    return 0; // Pas de compétences = 0, pas de score par défaut
   }
   
   // Extraire les compétences mentionnées dans l'offre
@@ -115,7 +197,10 @@ function calculateSkillsMatch(userSkills, jobDescription, jobTitle) {
     'project management', 'agile', 'scrum', 'kanban', 'jira', 'trello',
     'excel', 'powerpoint', 'word', 'office', 'google suite',
     'communication', 'leadership', 'teamwork', 'problem solving',
-    'data analysis', 'statistics', 'machine learning', 'ai', 'blockchain'
+    'data analysis', 'statistics', 'machine learning', 'ai', 'blockchain',
+    'medical', 'healthcare', 'clinical', 'pharmaceutical', 'diagnostic',
+    'legal', 'law', 'juridique', 'droit', 'contract',
+    'finance', 'accounting', 'banking', 'investment', 'trading'
   ];
   
   let matchedSkills = 0;
@@ -123,23 +208,28 @@ function calculateSkillsMatch(userSkills, jobDescription, jobTitle) {
   
   // Compter les compétences de l'utilisateur qui correspondent
   userSkills.forEach(skill => {
-    const skillLower = skill.toLowerCase();
-    
-    // Vérifier si la compétence est mentionnée dans l'offre
-    if (jobText.includes(skillLower)) {
-      matchedSkills++;
-    }
+    const skillLower = skill.toLowerCase().trim();
+    if (!skillLower) return;
     
     // Vérifier si c'est une compétence technique commune
-    if (commonSkills.some(commonSkill => 
-      skillLower.includes(commonSkill) || commonSkill.includes(skillLower)
-    )) {
+    const isRelevantSkill = commonSkills.some(commonSkill => 
+      skillLower.includes(commonSkill) || commonSkill.includes(skillLower) ||
+      skillLower === commonSkill
+    );
+    
+    if (isRelevantSkill) {
       totalRelevantSkills++;
+      
+      // Vérifier si la compétence est mentionnée dans l'offre
+      if (jobText.includes(skillLower) || 
+          commonSkills.some(cs => cs.includes(skillLower) && jobText.includes(cs))) {
+        matchedSkills++;
+      }
     }
   });
   
   // Calculer le score basé sur le ratio de correspondance
-  if (totalRelevantSkills === 0) return 0;
+  if (totalRelevantSkills === 0) return 0; // Pas de compétences pertinentes = 0
   
   const matchRatio = matchedSkills / totalRelevantSkills;
   return Math.round(matchRatio * 100);
@@ -155,18 +245,18 @@ function calculateSkillsMatch(userSkills, jobDescription, jobTitle) {
  */
 function calculateLocationMatch(userCity, userCountry, jobLocation, jobRemote) {
   // Si télétravail possible, score élevé
-  if (jobRemote && (jobRemote.toLowerCase().includes('remote') || jobRemote.toLowerCase().includes('télétravail'))) {
+  if (jobRemote && (jobRemote.toLowerCase().includes('remote') || jobRemote.toLowerCase().includes('télétravail') || jobRemote.toLowerCase().includes('hybride'))) {
     return 90;
   }
   
-  // Si pas de localisation utilisateur, score moyen
+  // Si pas de localisation utilisateur ET pas de télétravail, score faible
   if (!userCity && !userCountry) {
-    return 50;
+    return 0;
   }
   
-  // Si pas de localisation job, score moyen
+  // Si pas de localisation job, score faible
   if (!jobLocation) {
-    return 50;
+    return 0;
   }
   
   const userLocation = `${userCity || ''} ${userCountry || ''}`.toLowerCase().trim();
@@ -181,33 +271,32 @@ function calculateLocationMatch(userCity, userCountry, jobLocation, jobRemote) {
   const userCityLower = (userCity || '').toLowerCase();
   const userCountryLower = (userCountry || '').toLowerCase();
   
-  if (jobLocationLower.includes(userCityLower) || userCityLower.includes(jobLocationLower)) {
+  if (userCityLower && jobLocationLower.includes(userCityLower)) {
     return 85;
   }
   
-  if (jobLocationLower.includes(userCountryLower) || userCountryLower.includes(jobLocationLower)) {
+  if (userCountryLower && jobLocationLower.includes(userCountryLower)) {
     return 70;
   }
   
   // Correspondance géographique (France, Europe, etc.)
   const regions = {
     'france': ['paris', 'lyon', 'marseille', 'toulouse', 'nantes', 'lille', 'strasbourg'],
-    'europe': ['france', 'allemagne', 'espagne', 'italie', 'belgique', 'suisse'],
-    'remote': ['remote', 'télétravail', 'home office', 'distributed']
+    'europe': ['france', 'allemagne', 'espagne', 'italie', 'belgique', 'suisse']
   };
   
   for (const [region, cities] of Object.entries(regions)) {
     if (cities.some(city => jobLocationLower.includes(city))) {
-      if (region === 'france' && userCountryLower.includes('france')) {
+      if (region === 'france' && userCountryLower && userCountryLower.includes('france')) {
         return 60;
       }
-      if (region === 'europe' && userCountryLower.includes('europe')) {
+      if (region === 'europe' && userCountryLower && userCountryLower.includes('europe')) {
         return 40;
       }
     }
   }
   
-  return 20; // Score minimal pour localisation différente
+  return 0; // Pas de correspondance = 0, pas de score minimal artificiel
 }
 
 /**
@@ -218,7 +307,7 @@ function calculateLocationMatch(userCity, userCountry, jobLocation, jobRemote) {
  */
 function calculateExperienceMatch(userExperience, jobExperience) {
   if (!userExperience || !jobExperience) {
-    return 50; // Score neutre si pas d'info
+    return 0; // Pas d'info = 0, pas de score neutre artificiel
   }
   
   const experienceLevels = {
@@ -241,7 +330,7 @@ function calculateExperienceMatch(userExperience, jobExperience) {
   if (difference === 1) return 80;       // Niveau proche
   if (difference === 2) return 60;       // Niveau acceptable
   if (difference === 3) return 40;       // Niveau éloigné
-  return 20;                             // Niveau très éloigné
+  return 10;                             // Niveau très éloigné (réduit de 20 à 10)
 }
 
 /**
@@ -252,36 +341,47 @@ function calculateExperienceMatch(userExperience, jobExperience) {
  * @returns {Number} - Score de 0 à 100
  */
 function calculateTitleMatch(userJobTitle, userBio, jobTitle) {
-  if (!jobTitle) return 50;
+  if (!jobTitle) return 0; // Pas de titre de job = 0, pas de score par défaut
   
-  const userText = `${userJobTitle || ''} ${userBio || ''}`.toLowerCase();
-  const jobTitleLower = jobTitle.toLowerCase();
+  const userText = `${userJobTitle || ''} ${userBio || ''}`.toLowerCase().trim();
+  if (!userText) return 0; // Pas de profil utilisateur = 0
+  
+  const jobTitleLower = jobTitle.toLowerCase().trim();
   
   // Correspondance exacte
   if (userText.includes(jobTitleLower) || jobTitleLower.includes(userText)) {
     return 100;
   }
   
-  // Correspondance partielle (mots-clés communs)
-  const userWords = userText.split(/\s+/);
-  const jobWords = jobTitleLower.split(/\s+/);
+  // Correspondance partielle (mots-clés communs significatifs)
+  const userWords = userText.split(/\s+/).filter(w => w.length > 2);
+  const jobWords = jobTitleLower.split(/\s+/).filter(w => w.length > 2);
   
+  // Mots communs significatifs (exclure les mots vides comme "de", "le", "la", etc.)
+  const stopWords = ['de', 'le', 'la', 'les', 'un', 'une', 'du', 'des', 'et', 'ou', 'pour', 'avec', 'sur', 'dans'];
   const commonWords = userWords.filter(word => 
-    jobWords.includes(word) && word.length > 3
+    jobWords.includes(word) && 
+    word.length > 3 && 
+    !stopWords.includes(word)
   );
   
   if (commonWords.length > 0) {
     const matchRatio = commonWords.length / Math.max(userWords.length, jobWords.length);
+    // Score proportionnel au ratio, mais plafonné à 80%
     return Math.round(matchRatio * 80);
   }
   
-  // Correspondance sémantique (développeur, dev, programmer, etc.)
+  // Correspondance sémantique (groupes de domaines)
   const semanticGroups = {
-    'développement': ['développeur', 'dev', 'programmer', 'developer', 'ingénieur', 'engineer'],
-    'design': ['designer', 'design', 'ux', 'ui', 'graphiste'],
-    'marketing': ['marketing', 'marketeur', 'communication', 'brand'],
-    'vente': ['commercial', 'sales', 'business', 'account'],
-    'management': ['manager', 'lead', 'chef', 'directeur', 'head']
+    'développement': ['développeur', 'dev', 'programmer', 'developer', 'ingénieur logiciel', 'engineer', 'software', 'coding', 'programmation'],
+    'design': ['designer', 'design', 'ux', 'ui', 'graphiste', 'graphic', 'creative'],
+    'marketing': ['marketing', 'marketeur', 'communication', 'brand', 'publicité', 'advertising'],
+    'vente': ['commercial', 'sales', 'business', 'account', 'business development'],
+    'management': ['manager', 'lead', 'chef', 'directeur', 'head', 'director'],
+    'medical': ['médecin', 'docteur', 'medical', 'healthcare', 'clinique', 'hospital', 'médecine'],
+    'legal': ['avocat', 'juriste', 'legal', 'lawyer', 'droit', 'juridique'],
+    'finance': ['finance', 'comptable', 'accounting', 'banking', 'investment', 'trading'],
+    'education': ['professeur', 'enseignant', 'teacher', 'education', 'enseignement']
   };
   
   for (const [group, keywords] of Object.entries(semanticGroups)) {
@@ -289,44 +389,56 @@ function calculateTitleMatch(userJobTitle, userBio, jobTitle) {
     const jobHasGroup = keywords.some(keyword => jobTitleLower.includes(keyword));
     
     if (userHasGroup && jobHasGroup) {
-      return 70;
+      return 70; // Même domaine sémantique
     }
   }
   
-  return 30; // Score minimal
+  return 0; // Pas de correspondance = 0, pas de score minimal artificiel
 }
 
 /**
  * Calcule le matching du secteur
  * @param {Array} userSkills - Compétences utilisateur
  * @param {String} jobIndustry - Secteur du poste
+ * @param {String} userJobTitle - Titre de l'utilisateur
+ * @param {String} userBio - Bio de l'utilisateur
  * @returns {Number} - Score de 0 à 100
  */
-function calculateIndustryMatch(userSkills, jobIndustry) {
-  if (!jobIndustry) return 50;
+function calculateIndustryMatch(userSkills, jobIndustry, userJobTitle, userBio) {
+  if (!jobIndustry) return 0; // Pas de secteur = 0
+  
+  const userText = `${userJobTitle || ''} ${userBio || ''} ${(userSkills || []).join(' ')}`.toLowerCase();
+  const jobIndustryLower = jobIndustry.toLowerCase();
   
   const industrySkills = {
-    'tech': ['javascript', 'python', 'java', 'react', 'node.js', 'programming', 'development'],
-    'design': ['figma', 'photoshop', 'illustrator', 'design', 'ux', 'ui', 'graphic'],
-    'marketing': ['marketing', 'seo', 'analytics', 'social media', 'advertising', 'brand'],
-    'finance': ['finance', 'accounting', 'banking', 'investment', 'trading'],
-    'healthcare': ['medical', 'health', 'pharmaceutical', 'clinical', 'research'],
-    'education': ['teaching', 'education', 'training', 'learning', 'academic']
+    'tech': ['javascript', 'python', 'java', 'react', 'node.js', 'programming', 'development', 'développeur', 'developer', 'software', 'web', 'application', 'coding'],
+    'informatique': ['javascript', 'python', 'java', 'react', 'node.js', 'programming', 'development', 'développeur', 'developer', 'software', 'web', 'application', 'coding', 'it', 'technologie'],
+    'design': ['figma', 'photoshop', 'illustrator', 'design', 'ux', 'ui', 'graphic', 'graphiste', 'creative'],
+    'marketing': ['marketing', 'seo', 'analytics', 'social media', 'advertising', 'brand', 'communication', 'publicité'],
+    'finance': ['finance', 'accounting', 'banking', 'investment', 'trading', 'comptable', 'financier'],
+    'healthcare': ['medical', 'health', 'pharmaceutical', 'clinical', 'research', 'médecin', 'docteur', 'médecine', 'healthcare', 'hospital', 'clinique'],
+    'medical': ['medical', 'health', 'pharmaceutical', 'clinical', 'research', 'médecin', 'docteur', 'médecine', 'healthcare', 'hospital', 'clinique'],
+    'éducation': ['teaching', 'education', 'training', 'learning', 'academic', 'professeur', 'enseignant', 'enseignement'],
+    'education': ['teaching', 'education', 'training', 'learning', 'academic', 'professeur', 'enseignant', 'enseignement'],
+    'legal': ['legal', 'law', 'juridique', 'droit', 'avocat', 'juriste', 'lawyer', 'contract'],
+    'juridique': ['legal', 'law', 'juridique', 'droit', 'avocat', 'juriste', 'lawyer', 'contract']
   };
   
-  const jobIndustryLower = jobIndustry.toLowerCase();
-  const userSkillsText = (userSkills || []).join(' ').toLowerCase();
-  
+  // Chercher une correspondance dans les industries définies
   for (const [industry, skills] of Object.entries(industrySkills)) {
-    if (jobIndustryLower.includes(industry)) {
-      const matchingSkills = skills.filter(skill => userSkillsText.includes(skill));
+    if (jobIndustryLower.includes(industry) || industry.includes(jobIndustryLower)) {
+      const matchingSkills = skills.filter(skill => userText.includes(skill));
       if (matchingSkills.length > 0) {
+        // Score basé sur le ratio de compétences correspondantes
         return Math.round((matchingSkills.length / skills.length) * 100);
+      } else {
+        // Industrie correspond mais aucune compétence correspondante = score très faible
+        return 10;
       }
     }
   }
   
-  return 40; // Score neutre
+  return 0; // Pas de correspondance = 0, pas de score neutre artificiel
 }
 
 /**
@@ -336,7 +448,7 @@ function calculateIndustryMatch(userSkills, jobIndustry) {
  * @returns {Number} - Score de 0 à 100
  */
 function calculateContractMatch(userAvailability, jobContractType) {
-  if (!jobContractType) return 50;
+  if (!jobContractType) return 0; // Pas de type de contrat = 0
   
   const contractTypeLower = jobContractType.toLowerCase();
   
@@ -345,13 +457,13 @@ function calculateContractMatch(userAvailability, jobContractType) {
     return 90;
   }
   
-  // Score basé sur le type de contrat
+  // Score basé sur le type de contrat (mais moins important car c'est seulement 3%)
   if (contractTypeLower.includes('cdi')) return 80;
   if (contractTypeLower.includes('cdd')) return 70;
   if (contractTypeLower.includes('stage')) return 60;
   if (contractTypeLower.includes('freelance')) return 50;
   
-  return 50; // Score neutre
+  return 0; // Pas de correspondance = 0
 }
 
 /**
@@ -362,7 +474,7 @@ function calculateContractMatch(userAvailability, jobContractType) {
  * @returns {Number} - Score de 0 à 100
  */
 function calculateSalaryMatch(userExperience, jobSalaryMin, jobSalaryMax) {
-  if (!jobSalaryMin && !jobSalaryMax) return 50;
+  if (!jobSalaryMin && !jobSalaryMax) return 0; // Pas d'info salariale = 0
   
   // Salaires moyens par niveau d'expérience (en France)
   const averageSalaries = {
@@ -386,7 +498,7 @@ function calculateSalaryMatch(userExperience, jobSalaryMin, jobSalaryMax) {
   if (percentageDifference <= 20) return 80;   // Proche
   if (percentageDifference <= 30) return 60;   // Acceptable
   if (percentageDifference <= 50) return 40;   // Éloigné
-  return 20;                                   // Très éloigné
+  return 10;                                   // Très éloigné (réduit de 20 à 10)
 }
 
 /**
@@ -412,7 +524,7 @@ function getRecommendation(score) {
  */
 export async function getMatchingJobs(userId, options = {}) {
   try {
-    console.log(`[getMatchingJobs] Recherche pour utilisateur ${userId}`);
+    logger.debug(`[getMatchingJobs] Recherche pour utilisateur ${userId}`);
     
     // Récupérer les données utilisateur
     const { data: user, error: userError } = await supabase
@@ -422,7 +534,7 @@ export async function getMatchingJobs(userId, options = {}) {
       .single();
     
     if (userError || !user) {
-      console.error("[getMatchingJobs] Utilisateur non trouvé:", userError);
+      logger.error("[getMatchingJobs] Utilisateur non trouvé:", userError);
       return [];
     }
     
@@ -434,6 +546,7 @@ export async function getMatchingJobs(userId, options = {}) {
         company (
           id_company,
           name,
+          logo,
           industry,
           city,
           country,
@@ -444,7 +557,7 @@ export async function getMatchingJobs(userId, options = {}) {
       .limit(options.limit || 50);
     
     if (jobsError) {
-      console.error("[getMatchingJobs] Erreur récupération offres:", jobsError);
+      logger.error("[getMatchingJobs] Erreur récupération offres:", jobsError);
       return [];
     }
     
@@ -462,12 +575,12 @@ export async function getMatchingJobs(userId, options = {}) {
     // Trier par score de matching (décroissant)
     jobsWithScores.sort((a, b) => b.matching.score - a.matching.score);
     
-    console.log(`[getMatchingJobs] ${jobsWithScores.length} offres avec scores calculés`);
+    logger.debug(`[getMatchingJobs] ${jobsWithScores.length} offres avec scores calculés`);
     
     return jobsWithScores;
     
   } catch (error) {
-    console.error("[getMatchingJobs] Erreur:", error);
+    logger.error("[getMatchingJobs] Erreur:", error);
     return [];
   }
 }
@@ -480,7 +593,7 @@ export async function getMatchingJobs(userId, options = {}) {
  */
 export async function getMatchingUsers(jobId, options = {}) {
   try {
-    console.log(`[getMatchingUsers] Recherche pour offre ${jobId}`);
+    logger.debug(`[getMatchingUsers] Recherche pour offre ${jobId}`);
     
     // Récupérer l'offre d'emploi
     const { data: job, error: jobError } = await supabase
@@ -500,7 +613,7 @@ export async function getMatchingUsers(jobId, options = {}) {
       .single();
     
     if (jobError || !job) {
-      console.error("[getMatchingUsers] Offre non trouvée:", jobError);
+      logger.error("[getMatchingUsers] Offre non trouvée:", jobError);
       return [];
     }
     
@@ -512,7 +625,7 @@ export async function getMatchingUsers(jobId, options = {}) {
       .limit(options.limit || 100);
     
     if (usersError) {
-      console.error("[getMatchingUsers] Erreur récupération utilisateurs:", usersError);
+      logger.error("[getMatchingUsers] Erreur récupération utilisateurs:", usersError);
       return [];
     }
     
@@ -530,12 +643,12 @@ export async function getMatchingUsers(jobId, options = {}) {
     // Trier par score de matching (décroissant)
     usersWithScores.sort((a, b) => b.matching.score - a.matching.score);
     
-    console.log(`[getMatchingUsers] ${usersWithScores.length} utilisateurs avec scores calculés`);
+    logger.debug(`[getMatchingUsers] ${usersWithScores.length} utilisateurs avec scores calculés`);
     
     return usersWithScores;
     
   } catch (error) {
-    console.error("[getMatchingUsers] Erreur:", error);
+    logger.error("[getMatchingUsers] Erreur:", error);
     return [];
   }
 }

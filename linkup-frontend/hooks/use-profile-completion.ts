@@ -291,11 +291,8 @@ export function useProfileCompletion() {
       country: updatedData.location?.split(',')[1]?.trim() || ''
     }, {
       onSuccess: () => {
-        console.log('✅ Profil sauvegardé en backend');
         // MODIFICATION FRONTEND: Rafraîchir les données utilisateur après sauvegarde
-        refreshUser().then(() => {
-          console.log('✅ Données utilisateur rafraîchies');
-        }).catch((error) => {
+        refreshUser().catch((error) => {
           console.error('❌ Erreur lors du rafraîchissement:', error);
         });
       },
@@ -343,9 +340,6 @@ export function useProfileCompletion() {
       // Vérifier si l'utilisateur est connecté avant de rafraîchir
       if (authUser && isAuthenticated) {
         await refreshUser();
-        console.log('✅ Pourcentage de complétion rafraîchi');
-      } else {
-        console.log('⚠️ Utilisateur non connecté, pas de rafraîchissement');
       }
     } catch (error) {
       console.error('❌ Erreur lors du rafraîchissement:', error);

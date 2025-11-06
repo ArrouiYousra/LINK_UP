@@ -101,15 +101,10 @@ export default function CompanyDashboardPage() {
     }
 
     try {
-      const response = await fetch(`http://localhost:3000/jobs/${jobId}`, {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${document.cookie.match(/linkup_token=([^;]+)/)?.[1]}`,
-          'Content-Type': 'application/json'
-        }
-      });
+      // Utiliser apiClient pour la suppression (les cookies httpOnly seront envoyés automatiquement)
+      const response = await apiClient.deleteJob(Number(jobId));
 
-      if (response.ok) {
+      if (response.success) {
         toast({
           title: "Offre supprimée",
           description: `L'offre "${jobTitle}" a été supprimée avec succès.`,
@@ -118,7 +113,7 @@ export default function CompanyDashboardPage() {
         // Rafraîchir la page pour mettre à jour la liste
         window.location.reload();
       } else {
-        throw new Error('Erreur lors de la suppression');
+        throw new Error(response.error || 'Erreur lors de la suppression');
       }
     } catch (error) {
       toast({
@@ -236,6 +231,92 @@ export default function CompanyDashboardPage() {
     });
   };
 
+  // Fonction pour exporter les données du dashboard en CSV
+  const handleExportData = () => {
+    try {
+      // Préparer les données à exporter
+      const exportData = {
+        company: company?.name || "Entreprise",
+        exportDate: new Date().toLocaleString('fr-FR'),
+        stats: {
+          totalJobs: companyStats.totalJobs,
+          activeJobs: companyStats.activeJobs,
+          totalApplications: companyStats.totalApplications,
+          newApplications: companyStats.newApplications,
+          interviewsScheduled: companyStats.interviewsScheduled,
+          hiredCandidates: companyStats.hiredCandidates,
+        },
+        recentApplications: recentApplications.map((app: any) => ({
+          candidate: `${app.user_?.firstname || ''} ${app.user_?.lastname || ''}`.trim() || 'Non renseigné',
+          email: app.user_?.email || 'Non renseigné',
+          jobTitle: app.job_offer?.title || 'Non renseigné',
+          status: getStatusLabel(app.status || 'pending'),
+          matchScore: app.matchScore || 0,
+          appliedDate: app.applied_at ? new Date(app.applied_at).toLocaleDateString('fr-FR') : 'Non renseigné',
+        })),
+        activeJobs: activeJobs.map((job: any) => ({
+          title: job.title || 'Non renseigné',
+          location: job.location || 'Non renseigné',
+          contractType: job.contract_type || 'Non renseigné',
+          publishedDate: job.published_at ? new Date(job.published_at).toLocaleDateString('fr-FR') : 'Non renseigné',
+        })),
+      };
+
+      // Créer le contenu CSV
+      let csvContent = `Dashboard Export - ${exportData.company}\n`;
+      csvContent += `Date d'export: ${exportData.exportDate}\n\n`;
+
+      // Section Statistiques
+      csvContent += `=== STATISTIQUES ===\n`;
+      csvContent += `Total des offres,${exportData.stats.totalJobs}\n`;
+      csvContent += `Offres actives,${exportData.stats.activeJobs}\n`;
+      csvContent += `Total des candidatures,${exportData.stats.totalApplications}\n`;
+      csvContent += `Nouvelles candidatures (cette semaine),${exportData.stats.newApplications}\n`;
+      csvContent += `Entretiens programmés,${exportData.stats.interviewsScheduled}\n`;
+      csvContent += `Candidats embauchés,${exportData.stats.hiredCandidates}\n\n`;
+
+      // Section Candidatures récentes
+      csvContent += `=== CANDIDATURES RÉCENTES ===\n`;
+      csvContent += `Candidat,Email,Poste,Statut,Score de match,Date de candidature\n`;
+      exportData.recentApplications.forEach((app: any) => {
+        csvContent += `"${app.candidate}","${app.email}","${app.jobTitle}","${app.status}",${app.matchScore}%,"${app.appliedDate}"\n`;
+      });
+      csvContent += `\n`;
+
+      // Section Offres actives
+      csvContent += `=== OFFRES ACTIVES ===\n`;
+      csvContent += `Titre,Localisation,Type de contrat,Date de publication\n`;
+      exportData.activeJobs.forEach((job: any) => {
+        csvContent += `"${job.title}","${job.location}","${job.contractType}","${job.publishedDate}"\n`;
+      });
+
+      // Créer le blob et télécharger
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      link.setAttribute('href', url);
+      link.setAttribute('download', `dashboard-${exportData.company}-${new Date().toISOString().split('T')[0]}.csv`);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      toast({
+        title: "Export réussi",
+        description: "Les données ont été exportées avec succès",
+        duration: 3000,
+      });
+    } catch (error) {
+      console.error("Erreur lors de l'export:", error);
+      toast({
+        title: "Erreur d'export",
+        description: "Impossible d'exporter les données. Veuillez réessayer.",
+        variant: "destructive",
+        duration: 3000,
+      });
+    }
+  };
+
   return (
     <ProtectedRoute>
       <div className="min-h-screen bg-gradient-to-br from-muted/30 via-background to-primary/5">
@@ -280,7 +361,8 @@ export default function CompanyDashboardPage() {
                 <Button 
                   variant="outline" 
                   className="flex items-center gap-2"
-                  onClick={() => handleQuickAction("Exporter les données")}
+                  onClick={handleExportData}
+                  disabled={statsLoading || applicationsLoading}
                 >
                   <Download className="h-4 w-4" />
                   Exporter

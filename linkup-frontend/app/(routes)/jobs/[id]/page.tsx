@@ -17,6 +17,7 @@ import { Typography } from "@/components/ui/typography";
 import { useToast } from "@/hooks/use-toast";
 import { useJobsInteractions } from "@/hooks/use-jobs-interactions";
 import { useJob, useApplyToJob } from "@/hooks/use-api";
+import { useAuth } from "@/contexts/AuthContext";
 import { Job } from "@/types/jobs";
 import { 
   ArrowLeft,
@@ -41,6 +42,7 @@ export default function JobDetailPage() {
   const params = useParams();
   const router = useRouter();
   const { toast } = useToast();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
   const [showApplicationModal, setShowApplicationModal] = useState(false);
   
   // Utiliser le hook centralisé pour les interactions
@@ -106,6 +108,7 @@ export default function JobDetailPage() {
   // Note: toggleFavorite supprimé car le système de favoris a été retiré
 
   const handleToggleBookmark = () => {
+    // La vérification d'auth est déjà dans toggleBookmark du hook
     const jobId = parseInt(params.id as string);
     interactionsActions.toggleBookmark(jobId);
   };
@@ -116,6 +119,17 @@ export default function JobDetailPage() {
   };
 
   const applyToJob = () => {
+    // Vérifier l'authentification avant d'ouvrir le modal
+    if (!authLoading && !isAuthenticated) {
+      toast({
+        title: "Connexion requise",
+        description: "Veuillez vous connecter pour postuler à cette offre",
+        variant: "default"
+      });
+      const currentPath = typeof window !== 'undefined' ? window.location.pathname : `/jobs/${jobId}`;
+      router.push(`/login?redirect=${encodeURIComponent(currentPath)}`);
+      return;
+    }
     setShowApplicationModal(true);
   };
 

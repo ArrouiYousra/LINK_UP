@@ -33,6 +33,7 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [validationErrors, setValidationErrors] = useState<string[]>([]); // Erreurs de validation du backend
   const { toast } = useToast();
   const router = useRouter();
   const { login } = useAuth();
@@ -144,6 +145,9 @@ export default function RegisterPage() {
       });
 
       if (response.success) {
+        // Réinitialiser les erreurs de validation en cas de succès
+        setValidationErrors([]);
+        
         toast({
           title: "Inscription réussie !",
           description: `Bienvenue ${formData.firstname} ! Redirection vers la page de connexion...`,
@@ -157,23 +161,35 @@ export default function RegisterPage() {
           router.push('/login?email=' + encodeURIComponent(formData.email));
         }, 2000);
       } else {
-        // Gestion spécifique des erreurs
+        // Gestion spécifique des erreurs avec détails de validation
         let errorTitle = "Erreur d'inscription";
         let errorDescription = response.error || "Une erreur est survenue lors de l'inscription";
+        
+        // Stocker les erreurs de validation détaillées
+        if (response.details && Array.isArray(response.details) && response.details.length > 0) {
+          setValidationErrors(response.details);
+        } else {
+          setValidationErrors([]);
+        }
         
         if (response.error?.includes("Email déjà utilisé")) {
           errorTitle = "Email déjà utilisé";
           errorDescription = "Cet email est déjà associé à un compte. Essayez de vous connecter ou utilisez un autre email.";
+          setValidationErrors([]);
         } else if (response.error?.includes("duplicate")) {
           errorTitle = "Compte existant";
           errorDescription = "Un compte avec ces informations existe déjà. Essayez de vous connecter.";
+          setValidationErrors([]);
+        } else if (response.error?.includes("Données invalides") && response.details && response.details.length > 0) {
+          errorTitle = "Erreurs de validation";
+          errorDescription = "Veuillez corriger les erreurs ci-dessous";
         }
         
-        console.log('🚨 Toast d\'erreur affiché:', { errorTitle, errorDescription });
         toast({
           title: errorTitle,
           description: errorDescription,
           variant: "destructive",
+          duration: 5000, // Afficher plus longtemps pour les erreurs
         });
       }
     } catch (error) {
@@ -188,8 +204,35 @@ export default function RegisterPage() {
     }
   };
 
-  const isPasswordValid = formData.password.length >= 8;
+  // Validation du mot de passe en temps réel
+  const passwordRequirements = {
+    length: formData.password.length >= 8,
+    uppercase: /[A-Z]/.test(formData.password),
+    lowercase: /[a-z]/.test(formData.password),
+    special: /[!@#$%^&*(),.?":{}|<>]/.test(formData.password),
+    number: /[0-9]/.test(formData.password),
+  };
+  
+  const isPasswordValid = Object.values(passwordRequirements).every(v => v);
   const isPasswordMatch = formData.password === formData.confirmPassword && formData.confirmPassword.length > 0;
+  
+  // Réinitialiser les erreurs de validation quand l'utilisateur modifie le mot de passe
+  useEffect(() => {
+    if (formData.password && validationErrors.length > 0) {
+      // Vérifier si les erreurs concernent le mot de passe
+      const passwordErrors = validationErrors.filter(err => 
+        err.toLowerCase().includes('mot de passe') || 
+        err.toLowerCase().includes('password')
+      );
+      if (passwordErrors.length > 0 && isPasswordValid) {
+        // Si le mot de passe est maintenant valide, retirer les erreurs de mot de passe
+        setValidationErrors(prev => prev.filter(err => 
+          !err.toLowerCase().includes('mot de passe') && 
+          !err.toLowerCase().includes('password')
+        ));
+      }
+    }
+  }, [formData.password, isPasswordValid, validationErrors.length]);
 
   return (
     <div className="min-h-screen bg-background flex items-start justify-center pt-20 pb-12 px-4 sm:px-6 lg:px-8">
@@ -220,6 +263,27 @@ export default function RegisterPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
+              {/* Affichage des erreurs de validation générales */}
+              {validationErrors.length > 0 && validationErrors.filter(err => 
+                !err.toLowerCase().includes('mot de passe') && !err.toLowerCase().includes('password')
+              ).length > 0 && (
+                <div className="mb-4 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
+                  <h3 className="text-sm font-semibold text-red-800 dark:text-red-200 mb-2">
+                    Erreurs à corriger :
+                  </h3>
+                  <ul className="space-y-1">
+                    {validationErrors
+                      .filter(err => !err.toLowerCase().includes('mot de passe') && !err.toLowerCase().includes('password'))
+                      .map((error, index) => (
+                        <li key={index} className="text-sm text-red-700 dark:text-red-300 flex items-start gap-2">
+                          <span className="text-red-500 mt-0.5">•</span>
+                          <span>{error}</span>
+                        </li>
+                      ))}
+                  </ul>
+                </div>
+              )}
+              
               <form onSubmit={handleSubmit} className="space-y-6" autoComplete="off">
                 {/* Nom et Prénom */}
                 <div className="grid grid-cols-2 gap-4">
@@ -407,8 +471,17 @@ export default function RegisterPage() {
                         type={showPassword ? "text" : "password"}
                         placeholder="Minimum 8 caractères"
                         value={formData.password}
-                        onChange={(e) => handleInputChange("password", e.target.value)}
-                        className="pl-10 pr-10"
+                        onChange={(e) => {
+                          handleInputChange("password", e.target.value);
+                          // Réinitialiser les erreurs de validation quand l'utilisateur tape
+                          if (validationErrors.length > 0) {
+                            setValidationErrors([]);
+                          }
+                        }}
+                        className={classNames(
+                          "pl-10 pr-10",
+                          formData.password && !isPasswordValid && "border-red-500 focus:border-red-500"
+                        )}
                         autoComplete="new-password"
                         required
                       />
@@ -420,8 +493,47 @@ export default function RegisterPage() {
                         {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
                     </div>
-                    {formData.password && !isPasswordValid && (
-                      <p className="text-sm text-red-500">Le mot de passe doit contenir au moins 8 caractères</p>
+                    
+                    {/* Exigences du mot de passe en temps réel */}
+                    {formData.password && (
+                      <div className="mt-2 space-y-1 text-xs">
+                        <div className={classNames("flex items-center gap-2", passwordRequirements.length ? "text-green-600" : "text-muted-foreground")}>
+                          <Check className={classNames("h-3 w-3", passwordRequirements.length ? "text-green-600" : "text-muted-foreground")} />
+                          <span>Au moins 8 caractères</span>
+                        </div>
+                        <div className={classNames("flex items-center gap-2", passwordRequirements.uppercase ? "text-green-600" : "text-muted-foreground")}>
+                          <Check className={classNames("h-3 w-3", passwordRequirements.uppercase ? "text-green-600" : "text-muted-foreground")} />
+                          <span>Une majuscule</span>
+                        </div>
+                        <div className={classNames("flex items-center gap-2", passwordRequirements.lowercase ? "text-green-600" : "text-muted-foreground")}>
+                          <Check className={classNames("h-3 w-3", passwordRequirements.lowercase ? "text-green-600" : "text-muted-foreground")} />
+                          <span>Une minuscule</span>
+                        </div>
+                        <div className={classNames("flex items-center gap-2", passwordRequirements.number ? "text-green-600" : "text-muted-foreground")}>
+                          <Check className={classNames("h-3 w-3", passwordRequirements.number ? "text-green-600" : "text-muted-foreground")} />
+                          <span>Un chiffre</span>
+                        </div>
+                        <div className={classNames("flex items-center gap-2", passwordRequirements.special ? "text-green-600" : "text-muted-foreground")}>
+                          <Check className={classNames("h-3 w-3", passwordRequirements.special ? "text-green-600" : "text-muted-foreground")} />
+                          <span>Un caractère spécial (!@#$%^&*)</span>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {/* Afficher les erreurs de validation du backend */}
+                    {validationErrors.length > 0 && validationErrors.some(err => 
+                      err.toLowerCase().includes('mot de passe') || err.toLowerCase().includes('password')
+                    ) && (
+                      <div className="mt-2 space-y-1">
+                        {validationErrors
+                          .filter(err => err.toLowerCase().includes('mot de passe') || err.toLowerCase().includes('password'))
+                          .map((error, index) => (
+                            <p key={index} className="text-sm text-red-500 flex items-center gap-1">
+                              <span className="text-red-500">•</span>
+                              {error}
+                            </p>
+                          ))}
+                      </div>
                     )}
                   </div>
                   <div className="space-y-2">

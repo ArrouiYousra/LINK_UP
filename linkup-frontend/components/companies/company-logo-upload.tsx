@@ -30,17 +30,26 @@ export function CompanyLogoUpload({
   className 
 }: CompanyLogoUploadProps) {
   const [isUploading, setIsUploading] = useState(false);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const { updateUser } = useAuth();
   const { logo, setLogo } = useCompanyLogoContext();
 
-  // Utiliser le logo du contexte comme preview
-  const preview = logo || currentLogo || null;
+  // Utiliser le logo du contexte comme preview initial
+  useEffect(() => {
+    if (logo || currentLogo) {
+      setPreview(logo || currentLogo || null);
+    }
+  }, [logo, currentLogo]);
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file) return;
+    if (!file) {
+      setSelectedFile(null);
+      return;
+    }
 
     // Vérifier le type de fichier
     if (!file.type.startsWith('image/')) {
@@ -49,6 +58,10 @@ export function CompanyLogoUpload({
         description: "Veuillez sélectionner un fichier image",
         variant: "destructive",
       });
+      setSelectedFile(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
       return;
     }
 
@@ -59,33 +72,88 @@ export function CompanyLogoUpload({
         description: "Le fichier ne doit pas dépasser 5MB",
         variant: "destructive",
       });
+      setSelectedFile(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
       return;
     }
+
+    // Stocker le fichier sélectionné
+    setSelectedFile(file);
 
     // Créer un aperçu
     const reader = new FileReader();
     reader.onload = (e) => {
-      setPreview(e.target?.result as string);
+      const result = e.target?.result as string;
+      if (result) {
+        setPreview(result);
+      }
+    };
+    reader.onerror = () => {
+      toast({
+        title: "Erreur",
+        description: "Impossible de lire le fichier",
+        variant: "destructive",
+      });
+      setSelectedFile(null);
+      setPreview(logo || currentLogo || null);
     };
     reader.readAsDataURL(file);
   };
 
   const handleUpload = async () => {
-    const file = fileInputRef.current?.files?.[0];
-    if (!file) return;
+    const file = selectedFile || fileInputRef.current?.files?.[0];
+    if (!file) {
+      toast({
+        title: "Erreur",
+        description: "Aucun fichier sélectionné",
+        variant: "destructive",
+      });
+      return;
+    }
 
     setIsUploading(true);
     try {
       const response = await apiClient.uploadCompanyLogo(companyId, file);
       
+      console.log("📤 Réponse upload logo:", response);
+      
       if (response.success) {
-        const newLogoUrl = response.data.logo_url;
+        // Le backend retourne: { success: true, data: { logo_url: result.url, message: "..." } }
+        // Le client API wrappe: { success: true, data: <réponse_serveur> }
+        // Donc la structure finale est: response.data.data.logo_url
+        const serverResponse = response.data;
+        const newLogoUrl = serverResponse?.data?.logo_url 
+          || serverResponse?.logo_url 
+          || serverResponse?.logo 
+          || serverResponse?.url
+          || response.data?.logo_url
+          || response.logo_url;
+        
+        console.log("🔍 URL extraite:", newLogoUrl);
+        console.log("🔍 Structure response.data:", response.data);
+        console.log("🔍 Structure serverResponse.data:", serverResponse?.data);
+        
+        if (!newLogoUrl) {
+          console.error("❌ Structure de réponse inattendue:", JSON.stringify(response, null, 2));
+          throw new Error(`URL du logo non reçue du serveur. Réponse: ${JSON.stringify(response)}`);
+        }
         
         // Mettre à jour le contexte d'authentification
         updateUser({ logo: newLogoUrl });
         
         // Mettre à jour le contexte du logo
         setLogo(newLogoUrl);
+        
+        // Mettre à jour le preview avec la nouvelle URL
+        setPreview(newLogoUrl);
+        
+        // Réinitialiser le fichier sélectionné
+        setSelectedFile(null);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
         
         // Callback optionnel
         onLogoUpdate?.(newLogoUrl);
@@ -99,9 +167,10 @@ export function CompanyLogoUpload({
       }
     } catch (error) {
       console.error("Erreur upload logo:", error);
+      const errorMessage = error instanceof Error ? error.message : "Impossible de mettre à jour le logo";
       toast({
         title: "Erreur",
-        description: "Impossible de mettre à jour le logo",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
@@ -110,6 +179,8 @@ export function CompanyLogoUpload({
   };
 
   const handleRemove = () => {
+    setPreview(null);
+    setSelectedFile(null);
     setLogo(null);
     updateUser({ logo: null });
     if (fileInputRef.current) {

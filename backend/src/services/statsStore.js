@@ -1,4 +1,5 @@
 import supabase from "../database/db.js";
+import logger from "../utils/logger.js";
 
 /**
  * Statistiques globales de la plateforme
@@ -11,7 +12,7 @@ async function getGlobalStats() {
 			.select('*', { count: 'exact', head: true });
 
 		if (companiesError) {
-			console.error("getGlobalStats companies error:", companiesError);
+			logger.error("getGlobalStats companies error:", companiesError);
 			throw companiesError;
 		}
 
@@ -21,7 +22,7 @@ async function getGlobalStats() {
 			.select('*', { count: 'exact', head: true });
 
 		if (jobsError) {
-			console.error("getGlobalStats jobs error:", jobsError);
+			logger.error("getGlobalStats jobs error:", jobsError);
 			throw jobsError;
 		}
 
@@ -31,7 +32,7 @@ async function getGlobalStats() {
 			.select('*', { count: 'exact', head: true });
 
 		if (applicationsError) {
-			console.error("getGlobalStats applications error:", applicationsError);
+			logger.error("getGlobalStats applications error:", applicationsError);
 			throw applicationsError;
 		}
 
@@ -41,7 +42,7 @@ async function getGlobalStats() {
 			.select('*', { count: 'exact', head: true });
 
 		if (usersError) {
-			console.error("getGlobalStats users error:", usersError);
+			logger.error("getGlobalStats users error:", usersError);
 			throw usersError;
 		}
 
@@ -52,7 +53,7 @@ async function getGlobalStats() {
 			totalUsers: totalUsers || 0
 		};
 	} catch (err) {
-		console.error("getGlobalStats error:", err);
+		logger.error("getGlobalStats error:", err);
 		throw err;
 	}
 }
@@ -78,7 +79,7 @@ async function getCompanyStats() {
 			`);
 
 		if (companiesError) {
-			console.error("getCompanyStats companies error:", companiesError);
+			logger.error("getCompanyStats companies error:", companiesError);
 			throw companiesError;
 		}
 
@@ -93,7 +94,7 @@ async function getCompanyStats() {
 			`);
 
 		if (applicationsError) {
-			console.error("getCompanyStats applications error:", applicationsError);
+			logger.error("getCompanyStats applications error:", applicationsError);
 			throw applicationsError;
 		}
 
@@ -117,7 +118,7 @@ async function getCompanyStats() {
 
 		return companyStats;
 	} catch (err) {
-		console.error("getCompanyStats error:", err);
+		logger.error("getCompanyStats error:", err);
 		throw err;
 	}
 }
@@ -139,7 +140,7 @@ async function getTopCompanies(limit = 3) {
 			.order('created_at', { ascending: false }); // Tri par défaut
 
 		if (error) {
-			console.error("getTopCompanies error:", error);
+			logger.error("getTopCompanies error:", error);
 			throw error;
 		}
 
@@ -158,7 +159,7 @@ async function getTopCompanies(limit = 3) {
 			.slice(0, limit);
 
 	} catch (err) {
-		console.error("getTopCompanies error:", err);
+		logger.error("getTopCompanies error:", err);
 		throw err;
 	}
 }
@@ -173,7 +174,7 @@ async function getIndustryStats() {
 			.select('industry');
 
 		if (error) {
-			console.error("getIndustryStats error:", error);
+			logger.error("getIndustryStats error:", error);
 			throw error;
 		}
 
@@ -186,7 +187,7 @@ async function getIndustryStats() {
 
 		return industryStats;
 	} catch (err) {
-		console.error("getIndustryStats error:", err);
+		logger.error("getIndustryStats error:", err);
 		throw err;
 	}
 }
@@ -201,7 +202,7 @@ async function getApplicationStatusStats() {
 			.select('status');
 
 		if (error) {
-			console.error("getApplicationStatusStats error:", error);
+			logger.error("getApplicationStatusStats error:", error);
 			throw error;
 		}
 
@@ -214,7 +215,7 @@ async function getApplicationStatusStats() {
 
 		return statusStats;
 	} catch (err) {
-		console.error("getApplicationStatusStats error:", err);
+		logger.error("getApplicationStatusStats error:", err);
 		throw err;
 	}
 }

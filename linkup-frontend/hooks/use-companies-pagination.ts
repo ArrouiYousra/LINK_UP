@@ -65,7 +65,10 @@ export function useCompaniesPagination(
     if (process.env.NODE_ENV === 'development') {
       const stats = getTransformationStats(apiCompanies.data.data, transformed); // ✅ CORRECTION
       if (stats.failed > 0 || stats.invalid > 0) {
-        console.warn('📊 Statistiques de transformation des entreprises:', stats);
+        // Log conditionnel - Next.js supprimera automatiquement en production
+        if (typeof window !== 'undefined') {
+          console.warn('📊 Statistiques de transformation des entreprises:', stats);
+        }
       }
     }
     

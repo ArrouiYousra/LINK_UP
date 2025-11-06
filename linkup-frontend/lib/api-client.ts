@@ -1,18 +1,23 @@
 /**
  * Client API centralisé pour LinkUp
  * Gère toutes les requêtes vers le backend
+ * 
+ * GESTION DES TOKENS :
+ * - Les tokens sont stockés dans des cookies httpOnly par le backend
+ * - Le frontend ne stocke JAMAIS le token (pas de js-cookie, pas de localStorage)
+ * - Les cookies sont automatiquement envoyés avec credentials: 'include'
  */
 
-import Cookies from 'js-cookie';
+import logger from './logger';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
-const TOKEN_COOKIE_KEY = 'linkup_token';
 
 export interface ApiResponse<T = any> {
   success: boolean;
   data?: T;
   message?: string;
   error?: string;
+  details?: string[]; // Détails de validation (ex: erreurs de mot de passe)
 }
 
 export interface PaginatedResponse<T> {
@@ -25,11 +30,23 @@ export interface PaginatedResponse<T> {
 
 class ApiClient {
   private baseURL: string;
-  private token: string | null = null;
 
   constructor(baseURL: string) {
     this.baseURL = baseURL;
-    this.token = null; // Token géré par js-cookie
+  }
+
+  /**
+   * Fonction utilitaire pour récupérer le token depuis les cookies httpOnly
+   * Note: Les cookies httpOnly ne sont pas accessibles par JavaScript
+   * Cette fonction est utilisée uniquement pour vérifier la présence du token
+   * Le token est automatiquement envoyé par le navigateur avec credentials: 'include'
+   */
+  private getTokenFromCookie(): string | null {
+    // Les cookies httpOnly ne sont pas accessibles par JavaScript
+    // On vérifie simplement si le cookie existe dans document.cookie
+    // (mais on ne peut pas lire sa valeur si httpOnly)
+    if (typeof document === 'undefined') return null;
+    return document.cookie.includes('linkup_token=') ? 'present' : null;
   }
 
   private async request<T>(
@@ -38,17 +55,14 @@ class ApiClient {
   ): Promise<ApiResponse<T>> {
     const url = `${this.baseURL}${endpoint}`;
     
-    // Récupérer le token depuis cookies
-    const token = Cookies.get(TOKEN_COOKIE_KEY);
-    
     // Déterminer si c'est un upload de fichier (FormData)
     const isFormData = options.body instanceof FormData;
     
     const config: RequestInit = {
+      credentials: 'include', // CRITIQUE: Inclure les cookies httpOnly automatiquement
       headers: {
         // Ne pas définir Content-Type pour FormData, laisser le navigateur le faire
         ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
-        ...(token && { Authorization: `Bearer ${token}` }),
         ...options.headers,
       },
       ...options,
@@ -61,7 +75,7 @@ class ApiClient {
       const contentType = response.headers.get('content-type');
       if (!contentType || !contentType.includes('application/json')) {
         const text = await response.text();
-        console.error(`[API Error] Non-JSON response from ${url}:`, text);
+        logger.error(`[API Error] Non-JSON response from ${url}:`, text);
         
         // Vérifier si c'est une erreur de connexion
         if (response.status === 0 || text.includes('ERR_CONNECTION_REFUSED') || text.includes('ECONNREFUSED')) {
@@ -74,8 +88,18 @@ class ApiClient {
       const data = await response.json();
 
       if (!response.ok) {
-        console.error(`[API Error] ${response.status} from ${url}:`, data);
-        throw new Error(data.error || data.message || `HTTP error! status: ${response.status}`);
+        // Ne pas logger les erreurs 404 pour les endpoints de vérification d'authentification
+        // car c'est un comportement attendu (on essaie /users/me et /companies/me pour déterminer le type)
+        const isAuthCheckEndpoint = url.includes('/users/me') || url.includes('/companies/me');
+        if (!isAuthCheckEndpoint || response.status !== 404) {
+        logger.error(`[API Error] ${response.status} from ${url}:`, data);
+        }
+        // Retourner directement les détails d'erreur au lieu de throw
+        return {
+          success: false,
+          error: data.error || data.message || `HTTP error! status: ${response.status}`,
+          details: data.details || [], // Inclure les détails de validation
+        };
       }
 
       return {
@@ -83,33 +107,33 @@ class ApiClient {
         data: data,
       };
     } catch (error) {
-      console.error(`[API Error] Request failed for ${url}:`, error);
+      logger.error(`[API Error] Request failed for ${url}:`, error);
       return {
         success: false,
         error: error instanceof Error ? error.message : 'Une erreur est survenue',
+        details: [],
       };
     }
   }
 
-  // Méthodes utilitaires avec cookies
-  setToken(token: string | null) {
-    if (token) {
-      // Stocker le token dans les cookies avec expiration
-      Cookies.set(TOKEN_COOKIE_KEY, token, { expires: 7 }); // 7 jours
-    } else {
-      // Supprimer le token des cookies
-      Cookies.remove(TOKEN_COOKIE_KEY);
-    }
-    this.token = token;
+  /**
+   * Vérifie si un token est présent (via les cookies httpOnly)
+   * Note: On ne peut pas lire la valeur du token car il est httpOnly
+   * On vérifie simplement sa présence
+   */
+  isAuthenticated(): boolean {
+    return this.getTokenFromCookie() !== null;
   }
 
-  clearToken() {
-    this.setToken(null);
-  }
-
-  getToken() {
-    // Récupérer le token depuis les cookies
-    return Cookies.get(TOKEN_COOKIE_KEY) || null;
+  /**
+   * Déconnexion: Le backend gère la suppression du cookie httpOnly
+   * Cette fonction appelle simplement l'endpoint logout
+   */
+  async logout(): Promise<void> {
+    await this.request('/auth/users/logout', {
+      method: 'POST',
+    });
+    // Le cookie httpOnly sera supprimé par le backend via clearCookie()
   }
 
   /**
@@ -125,7 +149,7 @@ class ApiClient {
       });
       return response.ok;
     } catch (error) {
-      console.error('Backend non accessible:', error);
+      logger.error('Backend non accessible:', error);
       return false;
     }
   }
@@ -148,19 +172,16 @@ class ApiClient {
   }
 
   async loginUser(credentials: { email: string; password: string }) {
-    // Tentative de connexion
+    // Le backend définit automatiquement le cookie httpOnly 'linkup_token'
+    // Le token est aussi retourné dans la réponse mais n'est pas stocké côté frontend
+    // Le navigateur gère automatiquement le cookie httpOnly
     const response = await this.request('/auth/users/login', {
       method: 'POST',
       body: JSON.stringify(credentials),
     });
 
-    // Login response reçue
-
-    // Gérer le token avec js-cookie
-    if (response.success && response.data?.token) {
-      this.setToken(response.data.token);
-    }
-
+    // Le cookie httpOnly est automatiquement défini par le backend
+    // Pas besoin de le stocker manuellement côté frontend
     return response;
   }
 
@@ -168,9 +189,15 @@ class ApiClient {
   async signupCompany(companyData: {
     name: string;
     description: string;
-    industry: string;
+    industry?: string | null;
     password: string;
     recruiter_mail: string;
+    recruiter_firstname?: string | null;
+    recruiter_lastname?: string | null;
+    recruiter_phone?: string | null;
+    website?: string | null;
+    employees_number?: string | null;
+    founded_year?: number | null;
   }) {
     return this.request('/auth/companies/signup', {
       method: 'POST',
@@ -179,16 +206,13 @@ class ApiClient {
   }
 
   async loginCompany(credentials: { recruiter_mail: string; password: string }) {
+    // Le backend définit automatiquement le cookie httpOnly 'linkup_token'
     const response = await this.request('/auth/companies/login', {
       method: 'POST',
       body: JSON.stringify(credentials),
     });
 
-    // Gérer le token avec js-cookie
-    if (response.success && response.data?.token) {
-      this.setToken(response.data.token);
-    }
-
+    // Le cookie httpOnly est automatiquement défini par le backend
     return response;
   }
 
@@ -352,13 +376,6 @@ class ApiClient {
     return this.request(`/jobs/${jobId}`);
   }
 
-  async updateJob(jobId: number, jobData: any) {
-    return this.request(`/jobs/${jobId}`, {
-      method: 'PUT',
-      body: JSON.stringify(jobData),
-    });
-  }
-
   // Jobs CRUD
   async createJob(jobData: {
     title: string;
@@ -495,33 +512,6 @@ class ApiClient {
     });
   }
 
-  // Méthode pour uploader un fichier
-  async uploadFile(file: File, fileType: string) {
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('file_type', fileType);
-
-    const token = this.getToken();
-    if (!token) {
-      throw new Error('Token manquant');
-    }
-
-    const response = await fetch(`${this.baseUrl}/user-files/upload`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-      },
-      body: formData,
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error || 'Erreur lors de l\'upload');
-    }
-
-    return response.json();
-  }
-
   async deleteApplication(jobId: number) {
     return this.request(`/applications/${jobId}`, {
       method: 'DELETE',
@@ -587,15 +577,9 @@ class ApiClient {
     formData.append('file', file);
     formData.append('file_type', fileType);
 
-    // Récupérer le token depuis cookies
-    const token = Cookies.get(TOKEN_COOKIE_KEY);
-
+    // Le cookie httpOnly est automatiquement envoyé avec credentials: 'include'
     return this.request('/user-files/upload', {
       method: 'POST',
-      headers: {
-        // Ne pas définir Content-Type pour FormData
-        ...(token && { Authorization: `Bearer ${token}` }),
-      },
       body: formData,
     });
   }
@@ -720,25 +704,19 @@ class ApiClient {
     return this.request('/company-stats/all-jobs-management');
   }
 
-  // Logout
-  async logout() {
-    // Appeler la route de logout du backend
+  // Logout (déjà défini plus haut, on garde celui-ci pour la cohérence)
+  async logoutUser() {
+    // Le backend supprime automatiquement le cookie httpOnly via clearCookie()
     await this.request('/auth/users/logout', {
       method: 'POST',
     });
-    
-    // Nettoyer le token côté client
-    this.setToken(null);
   }
 
   async logoutCompany() {
-    // Appeler la route de logout du backend pour les entreprises
+    // Le backend supprime automatiquement le cookie httpOnly via clearCookie()
     await this.request('/auth/companies/logout', {
       method: 'POST',
     });
-    
-    // Nettoyer le token côté client
-    this.setToken(null);
   }
 
   // Mot de passe oublié

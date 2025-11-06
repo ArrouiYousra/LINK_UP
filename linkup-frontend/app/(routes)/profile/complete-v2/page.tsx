@@ -20,7 +20,7 @@ import { Typography } from "@/components/ui/typography";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Toaster } from "@/components/ui/toaster";
-import { useProfileCompletionV2 } from "@/hooks/use-profile-completion-v2";
+import { useProfileCompletion } from "@/hooks/use-profile-completion";
 import { useUploadFile } from "@/hooks/use-api";
 import { useProfilePictureContext } from "@/contexts/ProfilePictureContext";
 import { 
@@ -58,7 +58,7 @@ export default function CompleteProfileV2Page() {
   });
   
   const { toast } = useToast();
-  const { completion, updateProfile, isLoading, user } = useProfileCompletionV2();
+  const { completion, updateProfile, isLoading, user } = useProfileCompletion();
   const { profilePicture, setProfilePicture } = useProfilePictureContext();
   const uploadFile = useUploadFile();
   

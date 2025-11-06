@@ -28,16 +28,13 @@ interface Resource {
   category: string;
   description: string;
   author: string;
-  rating: number;
-  views: number;
   publishedDate: string;
   format: string;
   icon: React.ComponentType<any>;
   color: string;
   bgColor: string;
   tags: string[];
-  fileSize: string;
-  url: string;
+  slug: string;
 }
 
 interface ResourceCardProps {
@@ -100,10 +97,6 @@ export const ResourceCard = memo<ResourceCardProps>(({
                 </Typography>
               </div>
             </div>
-            <div className="flex items-center space-x-1">
-              <Star className="h-4 w-4 text-primary fill-current" />
-              <span className="text-sm font-medium">{resource.rating}</span>
-            </div>
           </div>
           
           {/* Description */}
@@ -125,14 +118,9 @@ export const ResourceCard = memo<ResourceCardProps>(({
                 </span>
                 <span className="flex items-center">
                   <Clock className="h-3 w-3 mr-1" />
-                  {resource.fileSize}
+                  {new Date(resource.publishedDate).toLocaleDateString('fr-FR')}
                 </span>
               </div>
-              <span>{new Date(resource.publishedDate).toLocaleDateString('fr-FR')}</span>
-            </div>
-            <div className="flex items-center text-xs text-muted-foreground">
-              <Eye className="h-3 w-3 mr-1" />
-              {resource.views.toLocaleString()} vues
             </div>
           </div>
           

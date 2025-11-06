@@ -1,5 +1,7 @@
 import supabase from "../database/db.js";
 import { getProfilePicture } from "./userFilesStore.js";
+import { calculateMatchingScore } from "./matchingStore.js";
+import logger from "../utils/logger.js";
 
 /**
  * Service pour les statistiques spécifiques d'une entreprise
@@ -50,7 +52,7 @@ async function getCompanyDashboardStats(id_company) {
 
 		return stats;
 	} catch (error) {
-		console.error(`[getCompanyDashboardStats] Erreur pour l'entreprise ${id_company}:`, error);
+		logger.error(`[getCompanyDashboardStats] Erreur pour l'entreprise ${id_company}:`, error);
 		throw error;
 	}
 }
@@ -105,7 +107,7 @@ async function getJobsStats(id_company) {
 			active: Math.max(0, active) // S'assurer que c'est pas négatif
 		};
 	} catch (error) {
-		console.error(`[getJobsStats] Erreur pour l'entreprise ${id_company}:`, error);
+		logger.error(`[getJobsStats] Erreur pour l'entreprise ${id_company}:`, error);
 		return { total: 0, active: 0 };
 	}
 }
@@ -155,7 +157,7 @@ async function getApplicationsStats(id_company) {
 			thisWeek: thisWeek || 0
 		};
 	} catch (error) {
-		console.error(`[getApplicationsStats] Erreur pour l'entreprise ${id_company}:`, error);
+		logger.error(`[getApplicationsStats] Erreur pour l'entreprise ${id_company}:`, error);
 		return { total: 0, thisWeek: 0 };
 	}
 }
@@ -192,7 +194,7 @@ async function getInterviewsStats(id_company) {
 			total: total || 0
 		};
 	} catch (error) {
-		console.error(`[getInterviewsStats] Erreur pour l'entreprise ${id_company}:`, error);
+		logger.error(`[getInterviewsStats] Erreur pour l'entreprise ${id_company}:`, error);
 		return { total: 0 };
 	}
 }
@@ -229,7 +231,7 @@ async function getHiredStats(id_company) {
 			total: total || 0
 		};
 	} catch (error) {
-		console.error(`[getHiredStats] Erreur pour l'entreprise ${id_company}:`, error);
+		logger.error(`[getHiredStats] Erreur pour l'entreprise ${id_company}:`, error);
 		return { total: 0 };
 	}
 }
@@ -278,13 +280,28 @@ async function getRecentApplications(id_company) {
 			const userIds = applications.map(app => app.id_user);
 			const { data: users, error: usersError } = await supabase
 				.from('user_')
-				.select('id_user, firstname, lastname, email, job_title, city, country')
+				.select('*')
 				.in('id_user', userIds);
 
 			if (usersError) {
-				console.error(`[getRecentApplications] Erreur utilisateurs:`, usersError);
+				logger.error(`[getRecentApplications] Erreur utilisateurs:`, usersError);
 				return [];
 			}
+
+			// Récupérer les offres complètes pour le calcul de matching
+			const { data: jobOffers, error: jobsError } = await supabase
+				.from('job_offer')
+				.select('*')
+				.in('id_job_offer', jobIds);
+
+			if (jobsError) {
+				logger.error(`[getRecentApplications] Erreur offres:`, jobsError);
+			}
+
+			const jobOfferMap = (jobOffers || []).reduce((acc, job) => {
+				acc[job.id_job_offer] = job;
+				return acc;
+			}, {});
 
 			// Créer un map des utilisateurs
 			const userMap = users.reduce((acc, user) => {
@@ -295,6 +312,7 @@ async function getRecentApplications(id_company) {
 			// Transformer les données pour correspondre au format frontend
 			const transformedApplications = await Promise.all(applications.map(async app => {
 				const user = userMap[app.id_user];
+				const jobOffer = jobOfferMap[app.id_job_offer];
 				const firstname = user?.firstname || '';
 				const lastname = user?.lastname || '';
 				
@@ -304,7 +322,18 @@ async function getRecentApplications(id_company) {
 					try {
 						profilePicture = await getProfilePicture(app.id_user);
 					} catch (error) {
-						console.error(`[getRecentApplications] Erreur récupération photo pour ${app.id_user}:`, error);
+						logger.error(`[getRecentApplications] Erreur récupération photo pour ${app.id_user}:`, error);
+					}
+				}
+				
+				// Calculer le vrai score de matching
+				let matchScore = 50; // Score par défaut
+				if (user && jobOffer) {
+					try {
+						const matchingResult = await calculateMatchingScore(user, jobOffer);
+						matchScore = matchingResult.score || 50;
+					} catch (error) {
+						logger.error(`[getRecentApplications] Erreur calcul matching pour ${app.id_user}/${app.id_job_offer}:`, error);
 					}
 				}
 				
@@ -318,9 +347,9 @@ async function getRecentApplications(id_company) {
 					jobTitle: jobTitles[app.id_job_offer] || "Offre d'emploi",
 					appliedDate: new Date(app.application_date).toLocaleDateString('fr-FR'),
 					status: app.status,
-					experience: "Non spécifié", // TODO: Ajouter cette colonne à la table user_
+					experience: user?.experience_level || "Non spécifié",
 					location: user ? `${user.city || ''} ${user.country || ''}`.trim() || "Non spécifié" : "Non spécifié",
-					matchScore: Math.floor(Math.random() * 20) + 80, // TODO: Calculer le vrai score de matching
+					matchScore: matchScore, // Score calculé avec l'algorithme de matching
 					avatar: avatar,
 					profilePicture: profilePicture, // Ajouter la photo de profil
 					email: user?.email || "",
@@ -334,7 +363,7 @@ async function getRecentApplications(id_company) {
 
 		return [];
 	} catch (error) {
-		console.error(`[getRecentApplications] Erreur pour l'entreprise ${id_company}:`, error);
+		logger.error(`[getRecentApplications] Erreur pour l'entreprise ${id_company}:`, error);
 		return [];
 	}
 }
@@ -418,7 +447,7 @@ async function getActiveJobs(id_company) {
 
 		return jobsWithStats;
 	} catch (error) {
-		console.error(`[getActiveJobs] Erreur pour l'entreprise ${id_company}:`, error);
+		logger.error(`[getActiveJobs] Erreur pour l'entreprise ${id_company}:`, error);
 		return [];
 	}
 }
@@ -480,7 +509,7 @@ async function getUpcomingInterviews(id_company) {
 			.in('id_user', userIds);
 
 		if (usersError) {
-			console.error(`[getUpcomingInterviews] Erreur utilisateurs:`, usersError);
+			logger.error(`[getUpcomingInterviews] Erreur utilisateurs:`, usersError);
 			return [];
 		}
 
@@ -512,7 +541,7 @@ async function getUpcomingInterviews(id_company) {
 				try {
 					profilePicture = await getProfilePicture(interview.id_user);
 				} catch (error) {
-					console.error(`[getUpcomingInterviews] Erreur récupération photo pour ${interview.id_user}:`, error);
+					logger.error(`[getUpcomingInterviews] Erreur récupération photo pour ${interview.id_user}:`, error);
 				}
 			}
 			
@@ -547,7 +576,7 @@ async function getUpcomingInterviews(id_company) {
 
 		return validInterviews;
 	} catch (error) {
-		console.error(`[getUpcomingInterviews] Erreur pour l'entreprise ${id_company}:`, error);
+		logger.error(`[getUpcomingInterviews] Erreur pour l'entreprise ${id_company}:`, error);
 		return [];
 	}
 }
@@ -640,7 +669,7 @@ async function getAllJobsForManagement(id_company) {
 
 		return jobsWithStats;
 	} catch (error) {
-		console.error(`[getAllJobsForManagement] Erreur pour l'entreprise ${id_company}:`, error);
+		logger.error(`[getAllJobsForManagement] Erreur pour l'entreprise ${id_company}:`, error);
 		return [];
 	}
 }
@@ -727,7 +756,7 @@ async function getAllJobs(id_company) {
 
 		return jobsWithStats;
 	} catch (error) {
-		console.error(`[getAllJobs] Erreur pour l'entreprise ${id_company}:`, error);
+		logger.error(`[getAllJobs] Erreur pour l'entreprise ${id_company}:`, error);
 		return [];
 	}
 }

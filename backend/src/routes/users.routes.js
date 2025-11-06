@@ -3,6 +3,7 @@ import auth from "../middlewares/auth.js";
 import { findById, getAllUsers, updateUser, deleteUser } from "../services/userStore.js";
 import { getUserTrends, getUserDetailedStats } from "../services/userStatsStore.js";
 import { getProfilePicture } from "../services/userFilesStore.js";
+import logger from "../utils/logger.js";
 
 const router = express.Router();
 
@@ -40,7 +41,7 @@ router.get("/me", auth(), async (req, res) => {
 			created_at: me.created_at,
 		});
 	} catch (error) {
-		console.error("GET /users/me error:", error);
+		logger.error("GET /users/me error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -112,7 +113,7 @@ router.put("/me", auth(), async (req, res) => {
 			updated_at: updated.updated_at
 		});
 	} catch (error) {
-		console.error("PUT /users/me error:", error);
+		logger.error("PUT /users/me error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -132,7 +133,7 @@ router.delete("/me", auth(), async (req, res) => {
 		
 		res.status(204).send(); // No Content
 	} catch (error) {
-		console.error("DELETE /users/me error:", error);
+		logger.error("DELETE /users/me error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -142,7 +143,7 @@ router.get("/", async (_, res) => {
 		const users = await getAllUsers();
 		res.json({ data: users });
 	} catch (err) {
-		console.error("GET /users error:", err);
+		logger.error("GET /users error:", err);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -155,23 +156,20 @@ router.get("/", async (_, res) => {
  */
 router.get("/me/stats/trends", auth(), async (req, res) => {
 	try {
-		console.log(`[GET /users/me/stats/trends] Utilisateur: ${req.user.sub}`);
-		console.log(`[GET /users/me/stats/trends] Token payload:`, req.user);
+		logger.debug(`[GET /users/me/stats/trends] Utilisateur: ${req.user.sub}`);
+		logger.debug(`[GET /users/me/stats/trends] Token payload:`, req.user);
 		
 		const trends = await getUserTrends(req.user.sub);
-		console.log(`[GET /users/me/stats/trends] Tendances retournées:`, trends);
+		logger.debug(`[GET /users/me/stats/trends] Tendances retournées:`, trends);
 		
 		res.json({ data: trends });
 	} catch (error) {
-		console.error("GET /users/me/stats/trends error:", error);
-		console.error("Error stack:", error.stack);
+		logger.error("GET /users/me/stats/trends error:", error);
 		
-		// Retourner une réponse d'erreur structurée
+		// Ne pas exposer les détails d'erreur en production
 		res.status(500).json({ 
-			error: "Erreur serveur", 
-			details: error.message,
-			userId: req.user?.sub,
-			timestamp: new Date().toISOString()
+			error: "Erreur serveur",
+			...(process.env.NODE_ENV !== 'production' && { details: error.message })
 		});
 	}
 });
@@ -183,11 +181,11 @@ router.get("/me/stats/trends", auth(), async (req, res) => {
  */
 router.get("/me/stats/detailed", auth(), async (req, res) => {
 	try {
-		console.log(`[GET /users/me/stats/detailed] Utilisateur: ${req.user.sub}`);
+		logger.debug(`[GET /users/me/stats/detailed] Utilisateur: ${req.user.sub}`);
 		const detailedStats = await getUserDetailedStats(req.user.sub);
 		res.json({ data: detailedStats });
 	} catch (error) {
-		console.error("GET /users/me/stats/detailed error:", error);
+		logger.error("GET /users/me/stats/detailed error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -204,11 +202,11 @@ router.get("/:id/stats/trends", auth(), async (req, res) => {
 			return res.status(403).json({ error: "Accès non autorisé" });
 		}
 
-		console.log(`[GET /users/${req.params.id}/stats/trends] Utilisateur: ${req.params.id}`);
+		logger.debug(`[GET /users/${req.params.id}/stats/trends] Utilisateur: ${req.params.id}`);
 		const trends = await getUserTrends(req.params.id);
 		res.json({ data: trends });
 	} catch (error) {
-		console.error("GET /users/:id/stats/trends error:", error);
+		logger.error("GET /users/:id/stats/trends error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });

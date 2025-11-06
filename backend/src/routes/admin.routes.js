@@ -2,6 +2,7 @@ import express from "express";
 import bcrypt from "bcryptjs";
 import auth from "../middlewares/auth.js";
 import supabase from "../database/db.js";
+import logger from "../utils/logger.js";
 import { findByEmail, findById, getAllUsers, createUser, updateUser, deleteUser } from "../services/userStore.js";
 import { getAllCompanies, createCompany, updateCompany, removeCompany } from "../services/companyStore.js";
 import { searchJobs, getAllJobs, createJob, updateJob, removeJob } from "../services/jobStore.js";
@@ -33,7 +34,7 @@ router.get("/dashboard", async (req, res) => {
 		const dashboardStats = await getAdminDashboardStats();
 		res.json({ data: dashboardStats });
 	} catch (error) {
-		console.error("GET /admin/dashboard error:", error);
+		logger.error("GET /admin/dashboard error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -50,7 +51,7 @@ router.get("/jobs", async (req, res) => {
 		const result = await searchJobs({ q, location, contractType, page, limit });
 		res.json({ data: result });
 	} catch (error) {
-		console.error("GET /admin/jobs error:", error);
+		logger.error("GET /admin/jobs error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -64,7 +65,7 @@ router.get("/filters", async (req, res) => {
 		const filters = await getAllFilters();
 		res.json({ data: filters });
 	} catch (error) {
-		console.error("GET /admin/filters error:", error);
+		logger.error("GET /admin/filters error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -91,7 +92,7 @@ router.get("/stats/users", async (req, res) => {
 		};
 		res.json({ data: stats });
 	} catch (error) {
-		console.error("GET /admin/stats/users error:", error);
+		logger.error("GET /admin/stats/users error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -108,7 +109,7 @@ router.get("/stats/companies", async (req, res) => {
 			.select('industry, created_at');
 
 		if (error) {
-			console.error("GET /admin/stats/companies error:", error);
+			logger.error("GET /admin/stats/companies error:", error);
 			throw error;
 		}
 
@@ -128,7 +129,7 @@ router.get("/stats/companies", async (req, res) => {
 		};
 		res.json({ data: stats });
 	} catch (error) {
-		console.error("GET /admin/stats/companies error:", error);
+		logger.error("GET /admin/stats/companies error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -145,7 +146,7 @@ router.get("/stats/jobs", async (req, res) => {
 			.select('contract_type, location, published_at');
 
 		if (error) {
-			console.error("GET /admin/stats/jobs error:", error);
+			logger.error("GET /admin/stats/jobs error:", error);
 			throw error;
 		}
 
@@ -170,7 +171,7 @@ router.get("/stats/jobs", async (req, res) => {
 		};
 		res.json({ data: stats });
 	} catch (error) {
-		console.error("GET /admin/stats/jobs error:", error);
+		logger.error("GET /admin/stats/jobs error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -198,7 +199,7 @@ router.get("/stats/applications", async (req, res) => {
 		};
 		res.json({ data: stats });
 	} catch (error) {
-		console.error("GET /admin/stats/applications error:", error);
+		logger.error("GET /admin/stats/applications error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -212,7 +213,7 @@ router.get("/stats/dashboard", async (req, res) => {
 		const dashboardStats = await getAdminDashboardStats();
 		res.json({ success: true, data: dashboardStats });
 	} catch (error) {
-		console.error("GET /admin/stats/dashboard error:", error);
+		logger.error("GET /admin/stats/dashboard error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -227,7 +228,7 @@ router.get("/users", async (req, res) => {
 		const users = await getAllUsers({ page: parseInt(page), limit: parseInt(limit), search });
 		res.json({ success: true, data: users });
 	} catch (error) {
-		console.error("GET /admin/users error:", error);
+		logger.error("GET /admin/users error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -258,7 +259,7 @@ router.post("/users", async (req, res) => {
 
 		res.json({ success: true, data: user });
 	} catch (error) {
-		console.error("POST /admin/users error:", error);
+		logger.error("POST /admin/users error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -278,7 +279,7 @@ router.put("/users/:userId", async (req, res) => {
 		const user = await updateUser(userId, updateData);
 		res.json({ success: true, data: user });
 	} catch (error) {
-		console.error("PUT /admin/users/:userId error:", error);
+		logger.error("PUT /admin/users/:userId error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -293,7 +294,7 @@ router.delete("/users/:userId", async (req, res) => {
 		const result = await deleteUser(userId);
 		res.json({ success: true, data: result });
 	} catch (error) {
-		console.error("DELETE /admin/users/:userId error:", error);
+		logger.error("DELETE /admin/users/:userId error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -314,7 +315,7 @@ router.get("/companies", async (req, res) => {
 		});
 		res.json({ success: true, data: companies });
 	} catch (error) {
-		console.error("GET /admin/companies error:", error);
+		logger.error("GET /admin/companies error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -329,7 +330,7 @@ router.get("/jobs", async (req, res) => {
 		const jobs = await getAllJobs({ page: parseInt(page), limit: parseInt(limit), search });
 		res.json({ success: true, data: jobs });
 	} catch (error) {
-		console.error("GET /admin/jobs error:", error);
+		logger.error("GET /admin/jobs error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -340,19 +341,19 @@ router.get("/jobs", async (req, res) => {
  */
 router.get("/applications", async (req, res) => {
 	try {
-		console.log('🔍 GET /admin/applications - Début de la requête');
+		logger.debug('🔍 GET /admin/applications - Début de la requête');
 		const { page = 1, limit = 20, search = null } = req.query;
-		console.log('🔍 GET /admin/applications - Paramètres reçus:', { page, limit, search });
+		logger.debug('🔍 GET /admin/applications - Paramètres reçus:', { page, limit, search });
 		
 		const applications = await getAllApplications({ page: parseInt(page), limit: parseInt(limit), search });
-		console.log('✅ GET /admin/applications - Applications récupérées:', {
+		logger.debug('✅ GET /admin/applications - Applications récupérées:', {
 			dataLength: applications.data?.length,
 			pagination: applications.pagination
 		});
 		
 		res.json({ success: true, data: applications });
 	} catch (error) {
-		console.error("❌ GET /admin/applications error:", error);
+		logger.error("❌ GET /admin/applications error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -385,54 +386,16 @@ router.get("/stats/activity", async (req, res) => {
 
 		res.json({ data: stats });
 	} catch (error) {
-		console.error("GET /admin/stats/activity error:", error);
+		logger.error("GET /admin/stats/activity error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
 
 // ========================================
-// ROUTES CRUD UTILISATEURS
+// ROUTES CRUD UTILISATEURS - SUPPRESSION DES DOUBLONS
+// Les routes POST /admin/users, PUT /admin/users/:userId, DELETE /admin/users/:userId
+// sont déjà définies plus haut (lignes 239-299) et sont plus complètes
 // ========================================
-
-/**
- * POST /admin/users
- * Créer un utilisateur (admin seulement)
- */
-router.post("/users", async (req, res) => {
-	try {
-		const { email, password, firstname, lastname, role = "user", phone } = req.body;
-
-		if (!email || !password) {
-			return res.status(400).json({ error: "Email et mot de passe requis" });
-		}
-
-		// Hasher le mot de passe avant de l'envoyer
-		const password_hash = await bcrypt.hash(password, 10);
-
-		const user = await createUser({ email, password_hash, firstname, lastname, role, phone });
-		res.status(201).json({ data: user });
-	} catch (error) {
-		console.error("POST /admin/users error:", error);
-		res.status(500).json({ error: "Erreur serveur" });
-	}
-});
-
-/**
- * PUT /admin/users/:userId
- * Modifier un utilisateur (admin seulement)
- */
-router.put("/users/:userId", async (req, res) => {
-	try {
-		const { userId } = req.params;
-		const updateData = req.body;
-
-		const user = await updateUser(userId, updateData);
-		res.json({ data: user });
-	} catch (error) {
-		console.error("PUT /admin/users/:userId error:", error);
-		res.status(500).json({ error: "Erreur serveur" });
-	}
-});
 
 /**
  * PUT /admin/users/:userId/password
@@ -450,23 +413,9 @@ router.put("/users/:userId/password", async (req, res) => {
 		const result = await changeUserPassword(userId, password);
 		res.json({ data: result });
 	} catch (error) {
-		console.error("PUT /admin/users/:userId/password error:", error);
-		res.status(500).json({ error: "Erreur serveur" });
-	}
-});
-
-/**
- * DELETE /admin/users/:userId
- * Supprimer un utilisateur (admin seulement)
- */
-router.delete("/users/:userId", async (req, res) => {
-	try {
-		const { userId } = req.params;
-
-		const result = await deleteUser(userId);
-		res.json({ data: result });
-	} catch (error) {
-		console.error("DELETE /admin/users/:userId error:", error);
+		if (process.env.NODE_ENV !== 'production') {
+			logger.error("PUT /admin/users/:userId/password error:", error);
+		}
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -529,7 +478,7 @@ router.post("/companies", async (req, res) => {
 		});
 		res.status(201).json({ data: company });
 	} catch (error) {
-		console.error("POST /admin/companies error:", error);
+		logger.error("POST /admin/companies error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -546,7 +495,7 @@ router.put("/companies/:companyId", async (req, res) => {
 		const company = await updateCompany(companyId, updateData);
 		res.json({ data: company });
 	} catch (error) {
-		console.error("PUT /admin/companies/:companyId error:", error);
+		logger.error("PUT /admin/companies/:companyId error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -562,7 +511,7 @@ router.delete("/companies/:companyId", async (req, res) => {
 		const result = await removeCompany(companyId);
 		res.json({ data: result });
 	} catch (error) {
-		console.error("DELETE /admin/companies/:companyId error:", error);
+		logger.error("DELETE /admin/companies/:companyId error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -586,7 +535,7 @@ router.post("/jobs", async (req, res) => {
 		const job = await createJob(jobData);
 		res.status(201).json({ data: job });
 	} catch (error) {
-		console.error("POST /admin/jobs error:", error);
+		logger.error("POST /admin/jobs error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -603,7 +552,7 @@ router.put("/jobs/:jobId", async (req, res) => {
 		const job = await updateJob(jobId, updateData);
 		res.json({ data: job });
 	} catch (error) {
-		console.error("PUT /admin/jobs/:jobId error:", error);
+		logger.error("PUT /admin/jobs/:jobId error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -619,7 +568,7 @@ router.delete("/jobs/:jobId", async (req, res) => {
 		const result = await removeJob(jobId);
 		res.json({ data: result });
 	} catch (error) {
-		console.error("DELETE /admin/jobs/:jobId error:", error);
+		logger.error("DELETE /admin/jobs/:jobId error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -643,7 +592,7 @@ router.post("/applications", async (req, res) => {
 		const application = await createApplication({ id_user, id_job_offer, status, cover_letter, cv_url });
 		res.status(201).json({ data: application });
 	} catch (error) {
-		console.error("POST /admin/applications error:", error);
+		logger.error("POST /admin/applications error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -660,7 +609,7 @@ router.put("/applications/:applicationId", async (req, res) => {
 		const application = await updateApplicationStatus(applicationId, updateData);
 		res.json({ data: application });
 	} catch (error) {
-		console.error("PUT /admin/applications/:applicationId error:", error);
+		logger.error("PUT /admin/applications/:applicationId error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -676,7 +625,7 @@ router.delete("/applications/:applicationId", async (req, res) => {
 		const result = await removeApplication(applicationId);
 		res.json({ data: result });
 	} catch (error) {
-		console.error("DELETE /admin/applications/:applicationId error:", error);
+		logger.error("DELETE /admin/applications/:applicationId error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -700,7 +649,7 @@ router.post("/messages", async (req, res) => {
 		const message = await createMessage({ id_sender, id_receiver, content, message_type });
 		res.status(201).json({ data: message });
 	} catch (error) {
-		console.error("POST /admin/messages error:", error);
+		logger.error("POST /admin/messages error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -718,7 +667,7 @@ router.delete("/messages/:messageId", async (req, res) => {
 		const result = await deleteMessage(messageId);
 		res.json({ data: result });
 	} catch (error) {
-		console.error("DELETE /admin/messages/:messageId error:", error);
+		logger.error("DELETE /admin/messages/:messageId error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -742,7 +691,7 @@ router.post("/filters", async (req, res) => {
 		const filter = await createFilter({ name, type, options, is_active });
 		res.status(201).json({ data: filter });
 	} catch (error) {
-		console.error("POST /admin/filters error:", error);
+		logger.error("POST /admin/filters error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -759,7 +708,7 @@ router.put("/filters/:filterId", async (req, res) => {
 		const filter = await updateFilter(filterId, updateData);
 		res.json({ data: filter });
 	} catch (error) {
-		console.error("PUT /admin/filters/:filterId error:", error);
+		logger.error("PUT /admin/filters/:filterId error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -775,7 +724,7 @@ router.delete("/filters/:filterId", async (req, res) => {
 		const result = await removeFilter(filterId);
 		res.json({ data: result });
 	} catch (error) {
-		console.error("DELETE /admin/filters/:filterId error:", error);
+		logger.error("DELETE /admin/filters/:filterId error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });

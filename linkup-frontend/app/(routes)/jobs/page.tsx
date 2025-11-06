@@ -35,10 +35,12 @@ import { Typography } from "@/components/ui/typography";
 import { Settings, RefreshCw } from "lucide-react";
 import { ApplicationModal } from "@/components/jobs/application-modal";
 import { useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function JobsPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
   
   // État pour le modal d'application (comme showAdvancedFilters)
   const [showApplicationModal, setShowApplicationModal] = useState(false);
@@ -47,7 +49,46 @@ export default function JobsPage() {
   // Hooks personnalisés pour la logique métier
   const { state: filtersState, actions: filtersActions, apiFilters } = useJobsFilters();
   const { state: interactionsState, actions: interactionsActions } = useJobsInteractionsContext();
-  
+
+  // Lire les paramètres de l'URL (company, search, location) AVANT d'initialiser la pagination
+  // pour s'assurer que les filtres sont correctement initialisés dès le premier rendu
+  useEffect(() => {
+    const companyParam = searchParams.get('company');
+    const searchParam = searchParams.get('search');
+    const locationParam = searchParams.get('location');
+    
+    if (companyParam) {
+      filtersActions.setCompanyFilter(companyParam);
+      // Si on a un paramètre search, c'est le nom de l'entreprise
+      if (searchParam) {
+        filtersActions.setCompanyName(decodeURIComponent(searchParam));
+      }
+    } else {
+      // Si pas de company, réinitialiser
+      if (filtersState.companyFilter) {
+        filtersActions.setCompanyFilter(null);
+      }
+      if (filtersState.companyName) {
+        filtersActions.setCompanyName(null);
+      }
+    }
+    
+    if (searchParam && !companyParam) {
+      // Si on a seulement search sans company, c'est une recherche normale
+      filtersActions.setSearchTerm(decodeURIComponent(searchParam));
+    } else if (!searchParam && !companyParam && filtersState.searchTerm) {
+      // Si pas de search et pas de company, réinitialiser seulement si on avait une valeur
+      filtersActions.setSearchTerm("");
+    }
+    
+    // Lire le paramètre location depuis l'URL
+    if (locationParam) {
+      filtersActions.setSelectedLocation(decodeURIComponent(locationParam));
+    } else if (filtersState.selectedLocation) {
+      // Si pas de location dans l'URL, réinitialiser seulement si on avait une valeur
+      filtersActions.setSelectedLocation("");
+    }
+  }, [searchParams, filtersActions, filtersState.companyFilter, filtersState.companyName, filtersState.searchTerm, filtersState.selectedLocation]);
   
   // Hook de pagination avec cache
   const {
@@ -64,25 +105,6 @@ export default function JobsPage() {
 
   // Hook pour récupérer les top companies depuis le backend
   const { data: topCompaniesData, loading: topCompaniesLoading } = useTopCompanies(3);
-
-  // Lire les paramètres de l'URL (company et search)
-  useEffect(() => {
-    const companyParam = searchParams.get('company');
-    const searchParam = searchParams.get('search');
-    
-    if (companyParam) {
-      filtersActions.setCompanyFilter(companyParam);
-      // Si on a un paramètre search, c'est le nom de l'entreprise
-      if (searchParam) {
-        filtersActions.setCompanyName(decodeURIComponent(searchParam));
-      }
-    }
-    
-    if (searchParam && !companyParam) {
-      // Si on a seulement search sans company, c'est une recherche normale
-      filtersActions.setSearchTerm(decodeURIComponent(searchParam));
-    }
-  }, [searchParams, filtersActions.setCompanyFilter, filtersActions.setCompanyName, filtersActions.setSearchTerm]);
 
 
   // Transformation des top companies depuis le backend
@@ -110,9 +132,15 @@ export default function JobsPage() {
 
   // Fonction pour ouvrir le modal d'application (comme setShowAdvancedFilters)
   const handleOpenApplicationModal = useCallback((job: any) => {
+    // Vérifier l'authentification avant d'ouvrir le modal
+    if (!authLoading && !isAuthenticated) {
+      const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/jobs';
+      router.push(`/login?redirect=${encodeURIComponent(currentPath)}`);
+      return;
+    }
     setSelectedJob(job);
     setShowApplicationModal(true);
-  }, []);
+  }, [isAuthenticated, authLoading, router]);
 
   const handleCloseApplicationModal = useCallback(() => {
     setShowApplicationModal(false);

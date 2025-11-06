@@ -26,6 +26,7 @@ import { useCompanyApplications, useUpdateApplicationStatusByCompany } from "@/h
 import CompanyHeader from "@/components/layout/company-header";
 import { InterviewScheduler } from "@/components/ui/interview-scheduler";
 import { Pagination } from "@/components/ui/pagination";
+import { calculateMatchScore } from "@/utils/match-score";
 import { 
   ArrowLeft, 
   Search, 
@@ -48,7 +49,9 @@ import {
   ChevronRight,
   FileText,
   FileImage,
-  X
+  X,
+  Maximize2,
+  File
 } from "lucide-react";
 
 export default function ApplicationsPage() {
@@ -63,7 +66,35 @@ export default function ApplicationsPage() {
   const [selectedApplication, setSelectedApplication] = useState<any>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [showDocuments, setShowDocuments] = useState<string | null>(null);
+  const [viewingDocument, setViewingDocument] = useState<{ type: 'cv' | 'cover_letter' | 'portfolio', url: string, fileName: string } | null>(null);
   const itemsPerPage = 5;
+
+  // Fonction simple pour formater un numéro de téléphone (ajoute des espaces pour la lisibilité)
+  const formatPhoneForDisplay = (phone: string | null | undefined): string => {
+    if (!phone) return 'Non renseigné';
+    
+    // Si le numéro contient déjà des espaces, tirets ou autres caractères, le laisser tel quel
+    if (/[\s\-\.\(\)]/.test(phone)) {
+      return phone;
+    }
+    
+    // Sinon, ajouter des espaces tous les 2 chiffres pour améliorer la lisibilité
+    // Format: XX XX XX XX XX ou XXX XX XX XX XX
+    const cleaned = phone.replace(/\D/g, '');
+    
+    if (cleaned.length === 10) {
+      // Format français: 06 12 34 56 78
+      return `${cleaned.substring(0, 2)} ${cleaned.substring(2, 4)} ${cleaned.substring(4, 6)} ${cleaned.substring(6, 8)} ${cleaned.substring(8)}`;
+    } else if (cleaned.length === 11) {
+      // Format avec indicatif: +33 6 12 34 56 78
+      if (cleaned.startsWith('33')) {
+        return `+33 ${cleaned.substring(2, 3)} ${cleaned.substring(3, 5)} ${cleaned.substring(5, 7)} ${cleaned.substring(7, 9)} ${cleaned.substring(9)}`;
+      }
+    }
+    
+    // Pour les autres formats, ajouter des espaces tous les 2 chiffres
+    return cleaned.match(/.{1,2}/g)?.join(' ') || phone;
+  };
 
   // Gérer les paramètres d'URL pour le filtre
   useEffect(() => {
@@ -129,20 +160,20 @@ export default function ApplicationsPage() {
       status: app.status,
       experience: app.user_?.experience_level || 'Non spécifié',
       location: app.user_?.city || 'Non spécifié',
-      matchScore: Math.floor(Math.random() * 30) + 70, // Score simulé pour l'instant
+      matchScore: app.matchScore || calculateMatchScore(app.user_, app.job_offer), // Utiliser le score du backend si disponible, sinon calculer côté frontend
       avatar: `${app.user_?.firstname?.[0] || ''}${app.user_?.lastname?.[0] || ''}`.toUpperCase(),
       skills: Array.isArray(app.user_?.skills) ? app.user_.skills : (app.user_?.skills ? app.user_.skills.split(',').map((s: string) => s.trim()) : []),
       coverLetter: app.notes || (coverLetterDocument ? "Lettre de motivation disponible en document" : "Aucune lettre de motivation fournie"),
-      coverLetterUrl: coverLetterDocument?.file_url || null,
+      coverLetterUrl: coverLetterDocument?.file_url && coverLetterDocument.file_url !== 'existing_cv' ? coverLetterDocument.file_url : null,
       coverLetterFileName: coverLetterDocument?.file_name || null,
-      cvUrl: cvDocument?.file_url || "#",
+      cvUrl: cvDocument?.file_url && cvDocument.file_url !== 'existing_cv' && cvDocument.file_url !== null ? cvDocument.file_url : null,
       cvFileName: cvDocument?.file_name || null,
-      portfolioUrl: portfolioDocument?.file_url || app.user_?.portfolio_link || app.user_?.linkedin_link || "#",
+      portfolioUrl: portfolioDocument?.file_url && portfolioDocument.file_url !== 'existing_cv' ? portfolioDocument.file_url : (app.user_?.portfolio_link || app.user_?.linkedin_link || null),
       portfolioFileName: portfolioDocument?.file_name || null,
       hasDocuments: {
-        cv: !!cvDocument,
-        coverLetter: !!coverLetterDocument,
-        portfolio: !!portfolioDocument
+        cv: !!(cvDocument && cvDocument.file_url && cvDocument.file_url !== 'existing_cv' && cvDocument.file_url !== null),
+        coverLetter: !!(coverLetterDocument && coverLetterDocument.file_url && coverLetterDocument.file_url !== 'existing_cv'),
+        portfolio: !!(portfolioDocument && portfolioDocument.file_url && portfolioDocument.file_url !== 'existing_cv')
       }
     };
   });
@@ -268,14 +299,35 @@ export default function ApplicationsPage() {
     );
   }
 
-  const handleStatusChange = (applicationId: string, newStatus: string) => {
+  const handleStatusChange = async (applicationId: string, newStatus: string) => {
     const [userId, jobId] = applicationId.split('-');
     
-    updateStatus({ 
-      jobId: parseInt(jobId), 
-      status: newStatus,
-      additionalData: { id_user: parseInt(userId) }
-    });
+    try {
+      await updateStatus({ 
+        jobId: parseInt(jobId), 
+        status: newStatus,
+        additionalData: { id_user: parseInt(userId) }
+      });
+      
+      // Rafraîchir immédiatement les données pour voir le changement
+      await refetchApplications();
+      
+      // Afficher un message de confirmation
+      const statusLabel = getStatusLabel(newStatus);
+      toast({
+        title: "Statut mis à jour",
+        description: `La candidature a été marquée comme "${statusLabel}"`,
+        duration: 3000,
+      });
+    } catch (error) {
+      console.error('Erreur lors de la mise à jour du statut:', error);
+      toast({
+        title: "Erreur",
+        description: "Impossible de mettre à jour le statut. Veuillez réessayer.",
+        variant: "destructive",
+        duration: 3000,
+      });
+    }
   };
 
   const handleScheduleInterview = (application: any) => {
@@ -289,7 +341,7 @@ export default function ApplicationsPage() {
     setSchedulerOpen(true);
   };
 
-  const handleInterviewScheduled = (interviewData: {
+  const handleInterviewScheduled = async (interviewData: {
     date: string;
     time: string;
     type: string;
@@ -303,26 +355,39 @@ export default function ApplicationsPage() {
     // Combiner date et heure pour créer un timestamp ISO
     const interviewDateTime = new Date(`${interviewData.date}T${interviewData.time}`).toISOString();
     
-    updateStatus({ 
-      jobId: parseInt(jobId), 
-      status: "interview",
-      additionalData: { 
-        id_user: parseInt(userId),
-        interview_date: interviewDateTime,
-        notes: interviewData.notes || `Entretien ${interviewData.type} programmé pour le ${interviewData.date} à ${interviewData.time}${interviewData.location ? ` - ${interviewData.location}` : ''}`
-      }
-    });
+    try {
+      await updateStatus({ 
+        jobId: parseInt(jobId), 
+        status: "interview",
+        additionalData: { 
+          id_user: parseInt(userId),
+          interview_date: interviewDateTime,
+          notes: interviewData.notes || `Entretien ${interviewData.type} programmé pour le ${interviewData.date} à ${interviewData.time}${interviewData.location ? ` - ${interviewData.location}` : ''}`
+        }
+      });
 
-    setSchedulerOpen(false);
-    setSelectedApplication(null);
-    
-    const isRescheduling = selectedApplication.status === "interview";
-    
-    toast({
-      title: isRescheduling ? "Entretien reprogrammé" : "Entretien programmé",
-      description: `${isRescheduling ? "Entretien reprogrammé" : "Entretien programmé"} avec ${selectedApplication.candidateName} pour le ${interviewData.date} à ${interviewData.time}`,
-      duration: 3000,
-    });
+      // Rafraîchir immédiatement les données pour voir le changement
+      await refetchApplications();
+
+      setSchedulerOpen(false);
+      setSelectedApplication(null);
+      
+      const isRescheduling = selectedApplication.status === "interview";
+      
+      toast({
+        title: isRescheduling ? "Entretien reprogrammé" : "Entretien programmé",
+        description: `${isRescheduling ? "Entretien reprogrammé" : "Entretien programmé"} avec ${selectedApplication.candidateName} pour le ${interviewData.date} à ${interviewData.time}`,
+        duration: 3000,
+      });
+    } catch (error) {
+      console.error('Erreur lors de la programmation de l\'entretien:', error);
+      toast({
+        title: "Erreur",
+        description: "Impossible de programmer l'entretien. Veuillez réessayer.",
+        variant: "destructive",
+        duration: 3000,
+      });
+    }
   };
 
   const handleContactCandidate = (candidateEmail: string) => {
@@ -425,21 +490,15 @@ export default function ApplicationsPage() {
 
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-foreground">Actions</label>
-                    <div className="space-y-2">
-                      <Button 
-                        variant="outline" 
-                        className="w-full"
-                        onClick={() => refetchApplications()}
-                        disabled={applicationsLoading}
-                      >
-                        <Clock className="h-4 w-4 mr-2" />
-                        {applicationsLoading ? 'Actualisation...' : 'Actualiser'}
-                      </Button>
-                    <Button variant="outline" className="w-full">
-                      <Download className="h-4 w-4 mr-2" />
-                      Exporter
+                    <Button 
+                      variant="outline" 
+                      className="w-full"
+                      onClick={() => refetchApplications()}
+                      disabled={applicationsLoading}
+                    >
+                      <Clock className="h-4 w-4 mr-2" />
+                      {applicationsLoading ? 'Actualisation...' : 'Actualiser'}
                     </Button>
-                    </div>
                   </div>
                 </div>
               </CardContent>
@@ -482,7 +541,7 @@ export default function ApplicationsPage() {
                             {application.candidatePhone && (
                               <div className="flex items-center gap-1 text-xs text-muted-foreground">
                                 <Phone className="h-3 w-3 flex-shrink-0" />
-                                <span className="truncate">{application.candidatePhone}</span>
+                                <span className="truncate">{formatPhoneForDisplay(application.candidatePhone)}</span>
                               </div>
                             )}
                           </div>
@@ -527,7 +586,13 @@ export default function ApplicationsPage() {
                           <Button 
                             variant="outline" 
                             size="sm"
-                            onClick={() => setExpandedApplication(application.id)}
+                            onClick={() => {
+                              if (application.hasDocuments.cv && application.cvUrl) {
+                                setViewingDocument({ type: 'cv', url: application.cvUrl, fileName: application.cvFileName || 'CV.pdf' });
+                              } else {
+                                setExpandedApplication(application.id);
+                              }
+                            }}
                             className="min-w-[100px]"
                             disabled={!application.hasDocuments.cv && !application.coverLetter}
                           >
@@ -555,226 +620,254 @@ export default function ApplicationsPage() {
                         exit={{ opacity: 0, height: 0 }}
                         className="mt-6 pt-6 border-t border-border"
                       >
-                        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-                          {/* Candidate Info */}
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                          {/* Candidate Info & Documents */}
                           <div className="space-y-4">
+                            {/* Informations du candidat - Version compacte */}
                             <div>
-                              <Typography variant="h4" className="font-semibold text-foreground mb-3">
+                              <Typography variant="h4" className="font-semibold text-foreground mb-3 text-base">
                                 Informations du candidat
                               </Typography>
-                              <div className="space-y-3">
+                              <div className="grid grid-cols-2 gap-2 text-sm">
                                 <div className="flex items-center gap-2">
-                                  <Mail className="h-4 w-4 text-muted-foreground" />
-                                  <span className="text-sm">{application.candidateEmail}</span>
+                                  <Mail className="h-3 w-3 text-muted-foreground" />
+                                  <span className="truncate">{application.candidateEmail}</span>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                  <Phone className="h-4 w-4 text-muted-foreground" />
-                                  <span className="text-sm">{application.candidatePhone || 'Non renseigné'}</span>
+                                  <Phone className="h-3 w-3 text-muted-foreground" />
+                                  <span className="truncate">{formatPhoneForDisplay(application.candidatePhone)}</span>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                  <MapPin className="h-4 w-4 text-muted-foreground" />
-                                  <span className="text-sm">{application.location}</span>
+                                  <MapPin className="h-3 w-3 text-muted-foreground" />
+                                  <span className="truncate">{application.location}</span>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                  <User className="h-4 w-4 text-muted-foreground" />
-                                  <span className="text-sm">{application.experience}</span>
+                                  <User className="h-3 w-3 text-muted-foreground" />
+                                  <span className="truncate">{application.experience}</span>
                                 </div>
                               </div>
                             </div>
 
-                            <div>
-                              <Typography variant="h4" className="font-semibold text-foreground mb-3">
-                                Compétences
-                              </Typography>
-                              <div className="flex flex-wrap gap-2">
-                                {application.skills.length > 0 ? (
-                                  application.skills.map((skill: any, skillIndex: number) => (
-                                  <Badge key={skillIndex} variant="secondary">
-                                    {skill}
-                                  </Badge>
-                                  ))
-                                ) : (
-                                  <span className="text-sm text-muted-foreground">Aucune compétence renseignée</span>
-                                )}
-                              </div>
-                              </div>
-                            </div>
-
-                          {/* Lettre de motivation */}
-                          <div className="space-y-4">
-                            <div>
-                              <Typography variant="h4" className="font-semibold text-foreground mb-3">
-                                Lettre de motivation
-                              </Typography>
-                              <div className="bg-muted/30 p-4 rounded-lg border border-border">
-                                <div className="space-y-3">
-                                  {/* Texte de la lettre de motivation */}
-                                  <div>
-                                    <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">
-                                {application.coverLetter}
-                              </p>
-                                  </div>
-                                  
-                                  {/* Bouton de téléchargement si document disponible */}
-                                  {application.hasDocuments.coverLetter && (
-                                    <div className="pt-2 border-t border-border">
-                                      <Button 
-                                        variant="outline" 
-                                        size="sm"
-                                        onClick={() => window.open(application.coverLetterUrl, '_blank')}
-                                        className="w-full"
-                                      >
-                                        <Download className="h-4 w-4 mr-2" />
-                                        Télécharger la lettre de motivation
-                                        {application.coverLetterFileName && ` (${application.coverLetterFileName})`}
-                                      </Button>
-                                    </div>
-                                  )}
-                                  
-                                  {/* Indicateur si seulement du texte est disponible */}
-                                  {!application.hasDocuments.coverLetter && application.coverLetter !== "Aucune lettre de motivation fournie" && (
-                                    <div className="pt-2 border-t border-border">
-                                      <p className="text-xs text-muted-foreground italic">
-                                        📝 Lettre de motivation en texte uniquement
-                                      </p>
-                                    </div>
+                            {/* Compétences - Version compacte */}
+                            {application.skills.length > 0 && (
+                              <div>
+                                <Typography variant="h4" className="font-semibold text-foreground mb-2 text-base">
+                                  Compétences
+                                </Typography>
+                                <div className="flex flex-wrap gap-1">
+                                  {application.skills.slice(0, 6).map((skill: any, skillIndex: number) => (
+                                    <Badge key={skillIndex} variant="secondary" className="text-xs">
+                                      {skill}
+                                    </Badge>
+                                  ))}
+                                  {application.skills.length > 6 && (
+                                    <Badge variant="outline" className="text-xs">
+                                      +{application.skills.length - 6}
+                                    </Badge>
                                   )}
                                 </div>
                               </div>
-                            </div>
-                          </div>
+                            )}
 
-                          {/* Actions */}
-                          <div className="space-y-4">
+                            {/* Documents - Version améliorée avec visualisation */}
                             <div>
-                              <Typography variant="h4" className="font-semibold text-foreground mb-3">
-                                Documents & Contact
+                              <Typography variant="h4" className="font-semibold text-foreground mb-3 text-base">
+                                Documents
                               </Typography>
                               <div className="space-y-2">
+                                {/* CV */}
+                                {application.hasDocuments.cv && application.cvUrl ? (
+                                  <div className="flex gap-2">
+                                    <Button 
+                                      variant="outline" 
+                                      size="sm"
+                                      className="flex-1"
+                                      onClick={() => setViewingDocument({ type: 'cv', url: application.cvUrl, fileName: application.cvFileName || 'CV.pdf' })}
+                                    >
+                                      <Eye className="h-4 w-4 mr-2" />
+                                      Voir le CV
+                                    </Button>
+                                    <Button 
+                                      variant="ghost" 
+                                      size="sm"
+                                      onClick={() => {
+                                        if (application.cvUrl) {
+                                          const link = document.createElement('a');
+                                          link.href = application.cvUrl;
+                                          link.download = application.cvFileName || 'CV.pdf';
+                                          link.click();
+                                        }
+                                      }}
+                                    >
+                                      <Download className="h-4 w-4" />
+                                    </Button>
+                                  </div>
+                                ) : (
+                                  <Button variant="outline" size="sm" className="w-full" disabled>
+                                    <File className="h-4 w-4 mr-2" />
+                                    CV non disponible
+                                  </Button>
+                                )}
+
+                                {/* Lettre de motivation */}
+                                {application.hasDocuments.coverLetter && application.coverLetterUrl ? (
+                                  <div className="flex gap-2">
+                                    <Button 
+                                      variant="outline" 
+                                      size="sm"
+                                      className="flex-1"
+                                      onClick={() => setViewingDocument({ type: 'cover_letter', url: application.coverLetterUrl, fileName: application.coverLetterFileName || 'Lettre.pdf' })}
+                                    >
+                                      <Eye className="h-4 w-4 mr-2" />
+                                      Voir la lettre
+                                    </Button>
+                                    <Button 
+                                      variant="ghost" 
+                                      size="sm"
+                                      onClick={() => {
+                                        if (application.coverLetterUrl) {
+                                          const link = document.createElement('a');
+                                          link.href = application.coverLetterUrl;
+                                          link.download = application.coverLetterFileName || 'Lettre.pdf';
+                                          link.click();
+                                        }
+                                      }}
+                                    >
+                                      <Download className="h-4 w-4" />
+                                    </Button>
+                                  </div>
+                                ) : (
+                                  <Button variant="outline" size="sm" className="w-full" disabled>
+                                    <File className="h-4 w-4 mr-2" />
+                                    Lettre non disponible
+                                  </Button>
+                                )}
+
+                                {/* Portfolio */}
+                                {application.portfolioUrl && application.portfolioUrl !== "#" && (
+                                  <Button 
+                                    variant="outline" 
+                                    size="sm"
+                                    className="w-full"
+                                    onClick={() => {
+                                      if (application.portfolioUrl) {
+                                        window.open(application.portfolioUrl, '_blank');
+                                      }
+                                    }}
+                                  >
+                                    <ExternalLink className="h-4 w-4 mr-2" />
+                                    Voir le portfolio
+                                  </Button>
+                                )}
+                              </div>
+
+                              {/* Contact */}
+                              <div className="mt-4 pt-4 border-t border-border">
                                 <Button 
                                   variant="outline" 
-                                  className="w-full justify-start"
-                                  onClick={() => window.open(application.cvUrl, '_blank')}
-                                  disabled={!application.hasDocuments.cv}
-                                >
-                                  <Download className="h-4 w-4 mr-2" />
-                                  {application.hasDocuments.cv ? 
-                                    `Télécharger le CV${application.cvFileName ? ` (${application.cvFileName})` : ''}` : 
-                                    'CV non disponible'
-                                  }
-                                </Button>
-                                <Button 
-                                  variant="outline" 
-                                  className="w-full justify-start"
-                                  onClick={() => window.open(application.portfolioUrl, '_blank')}
-                                  disabled={!application.hasDocuments.portfolio && application.portfolioUrl === "#"}
-                                >
-                                  <ExternalLink className="h-4 w-4 mr-2" />
-                                  {application.hasDocuments.portfolio ? 
-                                    `Voir le portfolio${application.portfolioFileName ? ` (${application.portfolioFileName})` : ''}` : 
-                                    (application.portfolioUrl !== "#" ? 'Voir le portfolio' : 'Portfolio non disponible')
-                                  }
-                                </Button>
-                                <Button 
-                                  variant="outline" 
-                                  className="w-full justify-start"
+                                  size="sm"
+                                  className="w-full"
                                   onClick={() => handleContactCandidate(application.candidateEmail)}
                                 >
                                   <Mail className="h-4 w-4 mr-2" />
                                   Contacter le candidat
                                 </Button>
                               </div>
-                              
-                              {/* Indicateur de documents disponibles */}
-                              <div className="mt-3 pt-3 border-t border-border">
-                                <Typography variant="muted" className="text-xs mb-2">
-                                  Documents disponibles :
-                                </Typography>
-                                <div className="flex flex-wrap gap-1">
-                                  {application.hasDocuments.cv && (
-                                    <Badge variant="secondary" className="text-xs">
-                                      <Download className="h-3 w-3 mr-1" />
-                                      CV
-                                    </Badge>
-                                  )}
-                                  {application.hasDocuments.coverLetter && (
-                                    <Badge variant="secondary" className="text-xs">
-                                      <Download className="h-3 w-3 mr-1" />
-                                      Lettre
-                                    </Badge>
-                                  )}
-                                  {application.hasDocuments.portfolio && (
-                                    <Badge variant="secondary" className="text-xs">
-                                      <ExternalLink className="h-3 w-3 mr-1" />
-                                      Portfolio
-                                    </Badge>
-                                  )}
-                                  {!application.hasDocuments.cv && !application.hasDocuments.coverLetter && !application.hasDocuments.portfolio && (
-                                    <Badge variant="outline" className="text-xs">
-                                      Aucun document
-                                    </Badge>
-                                  )}
-                                </div>
+                            </div>
+                          </div>
+
+                          {/* Lettre de motivation & Décision */}
+                          <div className="space-y-4">
+                            {/* Lettre de motivation - Version compacte */}
+                            <div>
+                              <Typography variant="h4" className="font-semibold text-foreground mb-3 text-base">
+                                Lettre de motivation
+                              </Typography>
+                              <div className="bg-muted/30 p-3 rounded-lg border border-border">
+                                {/* Texte de la lettre s'il existe */}
+                                {application.coverLetter && application.coverLetter !== "Aucune lettre de motivation fournie" ? (
+                                  <div className="max-h-48 overflow-y-auto mb-3">
+                                    <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">
+                                      {application.coverLetter}
+                                    </p>
+                                  </div>
+                                ) : (
+                                  <p className="text-sm text-muted-foreground italic mb-3">
+                                    Aucune lettre de motivation fournie
+                                  </p>
+                                )}
+                                
+                                {/* Bouton pour voir le document si disponible */}
+                                {application.hasDocuments.coverLetter && application.coverLetterUrl && (
+                                  <div className="pt-3 border-t border-border">
+                                    <Button 
+                                      variant="outline" 
+                                      size="sm"
+                                      className="w-full"
+                                      onClick={() => setViewingDocument({ type: 'cover_letter', url: application.coverLetterUrl, fileName: application.coverLetterFileName || 'Lettre.pdf' })}
+                                    >
+                                      <Eye className="h-4 w-4 mr-2" />
+                                      Voir le document complet
+                                    </Button>
+                                  </div>
+                                )}
                               </div>
                             </div>
 
+                            {/* Décision - Version compacte */}
                             <div>
-                              <Typography variant="h4" className="font-semibold text-foreground mb-3">
+                              <Typography variant="h4" className="font-semibold text-foreground mb-3 text-base">
                                 Décision
                               </Typography>
                               
-                              {/* Indication de l'état actuel */}
-                              <div className="mb-4 p-3 rounded-lg bg-muted/30 border border-border">
-                                <div className="flex items-center gap-2 mb-2">
+                              {/* Statut actuel - Version compacte */}
+                              <div className="mb-3 p-2 rounded-lg bg-muted/30 border border-border">
+                                <div className="flex items-center gap-2">
                                   {getStatusIcon(application.status)}
-                                  <span className="text-sm font-medium text-foreground">
-                                    Statut actuel : {getStatusLabel(application.status)}
+                                  <span className="text-xs font-medium text-foreground">
+                                    {getStatusLabel(application.status)}
                                   </span>
                                 </div>
-                                <div className="text-xs text-muted-foreground">
-                                  {application.status === "pending" && "Toutes les actions sont possibles"}
-                                  {application.status === "interview" && "Entretien programmé - Peut encore accepter ou refuser"}
-                                  {application.status === "accepted" && "Candidat accepté - Aucune autre action possible"}
-                                  {application.status === "rejected" && "Candidat refusé - Aucune autre action possible"}
-                                </div>
                               </div>
-                              <div className="space-y-2">
+                              
+                              {/* Actions - Version compacte en grille */}
+                              <div className="grid grid-cols-2 gap-2">
                                 <Button 
                                   size="sm" 
-                                  className="w-full bg-green-600 hover:bg-green-700 text-white"
+                                  className="bg-green-600 hover:bg-green-700 text-white text-xs"
                                   onClick={() => handleStatusChange(application.id, "accepted")}
                                   disabled={application.status === "accepted" || application.status === "rejected" || isUpdatingStatus}
                                 >
-                                  <CheckCircle className="h-4 w-4 mr-2" />
+                                  <CheckCircle className="h-3 w-3 mr-1" />
                                   Accepter
                                 </Button>
                                 <Button 
                                   size="sm" 
-                                  className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+                                  className="bg-blue-600 hover:bg-blue-700 text-white text-xs"
                                   onClick={() => application.status === "interview" ? handleRescheduleInterview(application) : handleScheduleInterview(application)}
                                   disabled={application.status === "accepted" || application.status === "rejected" || isUpdatingStatus}
                                 >
-                                  <Calendar className="h-4 w-4 mr-2" />
-                                  {application.status === "interview" ? "Reprogrammer entretien" : "Programmer entretien"}
+                                  <Calendar className="h-3 w-3 mr-1" />
+                                  Entretien
                                 </Button>
                                 <Button 
                                   size="sm" 
-                                  className="w-full bg-red-600 hover:bg-red-700 text-white"
+                                  className="bg-red-600 hover:bg-red-700 text-white text-xs"
                                   onClick={() => handleStatusChange(application.id, "rejected")}
                                   disabled={application.status === "accepted" || application.status === "rejected" || isUpdatingStatus}
                                 >
-                                  <XCircle className="h-4 w-4 mr-2" />
+                                  <XCircle className="h-3 w-3 mr-1" />
                                   Refuser
                                 </Button>
                                 <Button 
                                   size="sm" 
                                   variant="outline"
-                                  className="w-full"
+                                  className="text-xs"
                                   onClick={() => handleStatusChange(application.id, "pending")}
                                   disabled={application.status === "pending" || application.status === "accepted" || application.status === "rejected" || isUpdatingStatus}
                                 >
-                                  <Clock3 className="h-4 w-4 mr-2" />
-                                  Remettre en attente
+                                  <Clock3 className="h-3 w-3 mr-1" />
+                                  Attente
                                 </Button>
                               </div>
                             </div>
@@ -862,6 +955,73 @@ export default function ApplicationsPage() {
             loading={isUpdatingStatus}
             isRescheduling={selectedApplication.status === "interview"}
           />
+        )}
+
+        {/* Document Viewer Modal */}
+        {viewingDocument && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setViewingDocument(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-background rounded-lg shadow-2xl w-full max-w-6xl max-h-[90vh] flex flex-col"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Header */}
+              <div className="flex items-center justify-between p-4 border-b border-border">
+                <div className="flex items-center gap-3">
+                  <File className="h-5 w-5 text-primary" />
+                  <div>
+                    <Typography variant="h4" className="font-semibold text-foreground">
+                      {viewingDocument.type === 'cv' ? 'CV' : viewingDocument.type === 'cover_letter' ? 'Lettre de motivation' : 'Portfolio'}
+                    </Typography>
+                    <Typography variant="muted" className="text-xs">
+                      {viewingDocument.fileName}
+                    </Typography>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      const link = document.createElement('a');
+                      link.href = viewingDocument.url;
+                      link.download = viewingDocument.fileName;
+                      link.click();
+                    }}
+                  >
+                    <Download className="h-4 w-4 mr-2" />
+                    Télécharger
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setViewingDocument(null)}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+
+              {/* Document Viewer */}
+              <div className="flex-1 overflow-hidden">
+                {viewingDocument.url && (
+                  <iframe
+                    src={viewingDocument.url}
+                    className="w-full h-full min-h-[600px] border-0"
+                    title={viewingDocument.fileName}
+                  />
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
         )}
         
         <Toaster />

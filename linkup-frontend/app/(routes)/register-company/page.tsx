@@ -16,13 +16,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Typography } from "@/components/ui/typography";
-import { Eye, EyeOff, Mail, Lock, User, ArrowLeft, Check, Building2, Users, FileText } from "lucide-react";
+import { Eye, EyeOff, Mail, Lock, User, ArrowLeft, Check, Building2, Users, FileText, CheckCircle, XCircle, AlertCircle } from "lucide-react";
 import { PhoneInputComponent } from "@/components/ui/phone-input";
 import { useToast } from "@/hooks/use-toast";
 import { Toaster } from "@/components/ui/toaster";
 import { apiClient } from "@/lib/api-client";
 import { useAuth } from "@/contexts/AuthContext";
 import { GuestRoute } from "@/components/auth/GuestRoute";
+import { PasswordStrength } from "@/components/ui/password-strength";
 
 export default function RegisterCompanyPage() {
   const [showPassword, setShowPassword] = useState(false);
@@ -41,6 +42,7 @@ export default function RegisterCompanyPage() {
     companySize: "",
     industry: "",
     website: "",
+    foundedYear: "",
     acceptTerms: false
   });
 
@@ -79,10 +81,16 @@ export default function RegisterCompanyPage() {
     try {
       const response = await apiClient.signupCompany({
         name: formData.companyName,
-        description: `Entreprise ${formData.companyName} dans le secteur ${formData.industry}`,
-        industry: formData.industry,
+        description: `Entreprise ${formData.companyName} dans le secteur ${formData.industry || 'non spécifié'}. ${formData.companyName} est une entreprise spécialisée dans ${formData.industry || 'divers secteurs'} et recherche des talents pour rejoindre son équipe.`,
+        industry: formData.industry || null,
         password: formData.password,
         recruiter_mail: formData.email,
+        recruiter_firstname: formData.firstName || null,
+        recruiter_lastname: formData.lastName || null,
+        recruiter_phone: formData.phone || null,
+        website: formData.website || null,
+        employees_number: formData.companySize || null,
+        founded_year: formData.foundedYear ? parseInt(formData.foundedYear) : null,
       });
 
       if (response.success) {
@@ -129,8 +137,32 @@ export default function RegisterCompanyPage() {
     }
   };
 
+  // Validation en temps réel
   const isPasswordValid = formData.password.length >= 8;
   const isPasswordMatch = formData.password === formData.confirmPassword && formData.confirmPassword.length > 0;
+  const isEmailValid = formData.email ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email) : false;
+  const isCompanyNameValid = formData.companyName.trim().length >= 2;
+  const isWebsiteValid = !formData.website || /^https?:\/\/.+/.test(formData.website);
+  
+  // Calcul du pourcentage de complétion du formulaire
+  const requiredFields = {
+    companyName: isCompanyNameValid,
+    email: isEmailValid,
+    industry: formData.industry !== '',
+    companySize: formData.companySize !== '',
+    firstName: formData.firstName.trim().length > 0,
+    lastName: formData.lastName.trim().length > 0,
+    password: isPasswordValid,
+    confirmPassword: isPasswordMatch,
+    acceptTerms: formData.acceptTerms
+  };
+  
+  const completedFields = Object.values(requiredFields).filter(Boolean).length;
+  const totalFields = Object.keys(requiredFields).length;
+  const completionPercentage = Math.round((completedFields / totalFields) * 100);
+  
+  // Vérifier si le formulaire est prêt à être soumis
+  const isFormValid = Object.values(requiredFields).every(Boolean) && isWebsiteValid;
 
   return (
     <GuestRoute>
@@ -160,6 +192,20 @@ export default function RegisterCompanyPage() {
               <CardDescription>
                 Remplissez les informations de votre entreprise et de votre responsable recrutement
               </CardDescription>
+              
+              {/* Barre de progression */}
+              <div className="mt-4">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs text-muted-foreground">Progression du formulaire</span>
+                  <span className="text-xs font-medium text-primary">{completionPercentage}%</span>
+                </div>
+                <div className="w-full bg-secondary rounded-full h-2">
+                  <div 
+                    className="bg-primary h-2 rounded-full transition-all duration-300"
+                    style={{ width: `${completionPercentage}%` }}
+                  />
+                </div>
+              </div>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSubmit} className="space-y-6">
@@ -175,24 +221,54 @@ export default function RegisterCompanyPage() {
                       <label className="block text-sm font-medium text-foreground mb-2">
                         Nom de l'entreprise *
                       </label>
+                      <div className="relative">
                       <Input
                         type="text"
                         placeholder="Nom de votre entreprise"
                         value={formData.companyName}
                         onChange={(e) => handleInputChange("companyName", e.target.value)}
+                          className={formData.companyName ? (isCompanyNameValid ? "border-green-500 focus-visible:ring-green-500" : "border-red-500 focus-visible:ring-red-500") : ""}
                         required
                       />
+                        {formData.companyName && (
+                          <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                            {isCompanyNameValid ? (
+                              <CheckCircle className="h-4 w-4 text-green-500" />
+                            ) : (
+                              <XCircle className="h-4 w-4 text-red-500" />
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      {formData.companyName && !isCompanyNameValid && (
+                        <p className="text-xs text-red-500 mt-1">Le nom doit contenir au moins 2 caractères</p>
+                      )}
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-foreground mb-2">
                         Site web
                       </label>
+                      <div className="relative">
                       <Input
                         type="url"
                         placeholder="https://votre-entreprise.com"
                         value={formData.website}
                         onChange={(e) => handleInputChange("website", e.target.value)}
-                      />
+                          className={formData.website ? (isWebsiteValid ? "border-green-500 focus-visible:ring-green-500" : "border-red-500 focus-visible:ring-red-500") : ""}
+                        />
+                        {formData.website && (
+                          <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                            {isWebsiteValid ? (
+                              <CheckCircle className="h-4 w-4 text-green-500" />
+                            ) : (
+                              <XCircle className="h-4 w-4 text-red-500" />
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      {formData.website && !isWebsiteValid && (
+                        <p className="text-xs text-red-500 mt-1">L'URL doit commencer par http:// ou https://</p>
+                      )}
                     </div>
                   </div>
 
@@ -243,6 +319,24 @@ export default function RegisterCompanyPage() {
                       </select>
                     </div>
                   </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-foreground mb-2">
+                      Année de fondation
+                    </label>
+                    <Input
+                      type="number"
+                      placeholder="Ex: 2020"
+                      min="1800"
+                      max={new Date().getFullYear()}
+                      value={formData.foundedYear}
+                      onChange={(e) => handleInputChange("foundedYear", e.target.value)}
+                      className="w-full"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Année de création réelle de l'entreprise (optionnel)
+                    </p>
+                  </div>
                 </div>
 
                 {/* Contact Person Information */}
@@ -285,13 +379,28 @@ export default function RegisterCompanyPage() {
                       <label className="block text-sm font-medium text-foreground mb-2">
                         Email professionnel *
                       </label>
+                      <div className="relative">
                       <Input
                         type="email"
                         placeholder="votre.email@entreprise.com"
                         value={formData.email}
                         onChange={(e) => handleInputChange("email", e.target.value)}
+                          className={formData.email ? (isEmailValid ? "border-green-500 focus-visible:ring-green-500" : "border-red-500 focus-visible:ring-red-500") : ""}
                         required
                       />
+                        {formData.email && (
+                          <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                            {isEmailValid ? (
+                              <CheckCircle className="h-4 w-4 text-green-500" />
+                            ) : (
+                              <XCircle className="h-4 w-4 text-red-500" />
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      {formData.email && !isEmailValid && (
+                        <p className="text-xs text-red-500 mt-1">Format d'email invalide</p>
+                      )}
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-foreground mb-2">
@@ -325,33 +434,61 @@ export default function RegisterCompanyPage() {
                           placeholder="Minimum 8 caractères"
                           value={formData.password}
                           onChange={(e) => handleInputChange("password", e.target.value)}
+                          className={formData.password ? (isPasswordValid ? "border-green-500 focus-visible:ring-green-500" : "border-red-500 focus-visible:ring-red-500") : ""}
                           required
                         />
                         <button
                           type="button"
-                          className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                          className="absolute right-10 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground"
                           onClick={() => setShowPassword(!showPassword)}
                         >
                           {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
+                        {formData.password && (
+                          <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                            {isPasswordValid ? (
+                              <CheckCircle className="h-4 w-4 text-green-500" />
+                            ) : (
+                              <XCircle className="h-4 w-4 text-red-500" />
+                            )}
+                          </div>
+                        )}
                       </div>
-                      {formData.password && !isPasswordValid && (
-                        <p className="text-sm text-red-500 mt-1">Le mot de passe doit contenir au moins 8 caractères</p>
+                      {formData.password && (
+                        <PasswordStrength password={formData.password} />
                       )}
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-foreground mb-2">
                         Confirmer le mot de passe *
                       </label>
+                      <div className="relative">
                       <Input
                         type="password"
                         placeholder="Confirmez votre mot de passe"
                         value={formData.confirmPassword}
                         onChange={(e) => handleInputChange("confirmPassword", e.target.value)}
+                          className={formData.confirmPassword ? (isPasswordMatch ? "border-green-500 focus-visible:ring-green-500" : "border-red-500 focus-visible:ring-red-500") : ""}
                         required
                       />
+                        {formData.confirmPassword && (
+                          <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                            {isPasswordMatch ? (
+                              <CheckCircle className="h-4 w-4 text-green-500" />
+                            ) : (
+                              <XCircle className="h-4 w-4 text-red-500" />
+                            )}
+                          </div>
+                        )}
+                      </div>
                       {formData.confirmPassword && !isPasswordMatch && (
-                        <p className="text-sm text-red-500 mt-1">Les mots de passe ne correspondent pas</p>
+                        <p className="text-xs text-red-500 mt-1">Les mots de passe ne correspondent pas</p>
+                      )}
+                      {formData.confirmPassword && isPasswordMatch && (
+                        <p className="text-xs text-green-500 mt-1 flex items-center gap-1">
+                          <CheckCircle className="h-3 w-3" />
+                          Les mots de passe correspondent
+                        </p>
                       )}
                     </div>
                   </div>
@@ -383,13 +520,27 @@ export default function RegisterCompanyPage() {
                 </div>
 
                 {/* Submit Button */}
+                <div className="space-y-2">
                 <Button 
                   type="submit" 
-                  className="w-full bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-teal-800 text-white font-semibold py-3 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg"
-                  disabled={!isPasswordValid || !isPasswordMatch || !formData.acceptTerms || isLoading}
+                    className="w-full bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-teal-800 text-white font-semibold py-3 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+                    disabled={!isFormValid || isLoading}
                 >
-                  {isLoading ? "Création du compte..." : "Créer le compte entreprise"}
+                    {isLoading ? (
+                      <span className="flex items-center gap-2">
+                        <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        Création du compte...
+                      </span>
+                    ) : (
+                      "Créer le compte entreprise"
+                    )}
                 </Button>
+                  {!isFormValid && (
+                    <p className="text-xs text-center text-muted-foreground">
+                      Veuillez remplir tous les champs obligatoires pour continuer
+                    </p>
+                  )}
+                </div>
               </form>
             </CardContent>
           </Card>

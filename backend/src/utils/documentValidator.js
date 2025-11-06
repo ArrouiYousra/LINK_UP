@@ -4,6 +4,7 @@
  */
 
 import supabase from "../database/db.js";
+import logger from "../utils/logger.js";
 
 /**
  * Valide que l'utilisateur a uploadé les documents requis pour une candidature
@@ -21,7 +22,7 @@ export async function validateApplicationDocuments(userId, jobId) {
       .eq('id_job_offer', parseInt(jobId));
 
     if (error) {
-      console.error('[validateApplicationDocuments] Erreur Supabase:', error);
+      logger.error('[validateApplicationDocuments] Erreur Supabase:', error);
       return {
         isValid: false,
         error: "Erreur lors de la vérification des documents"
@@ -107,7 +108,7 @@ export async function isDocumentTypeUploaded(userId, jobId, documentType) {
       .single();
 
     if (error && error.code !== 'PGRST116') { // PGRST116 = no rows returned
-      console.error('[isDocumentTypeUploaded] Erreur Supabase:', error);
+      logger.error('[isDocumentTypeUploaded] Erreur Supabase:', error);
       return false;
     }
 

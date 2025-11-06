@@ -15,8 +15,10 @@ export interface ApiCompany {
   description: string;
   created_at: string;
   website?: string;
+  logo?: string; // URL du logo stocké dans la base de données
   jobsAvailable?: number; // Nombre d'offres actives calculé par le backend
-  founded?: string; // Année de création calculée par le backend
+  founded?: string; // Année de création calculée par le backend (legacy)
+  founded_year?: number; // Année de fondation réelle de l'entreprise (renseignée par l'entreprise)
   location?: string; // Localisation calculée par le backend
   benefits?: string[]; // Avantages agrégés depuis les offres d'emploi
 }

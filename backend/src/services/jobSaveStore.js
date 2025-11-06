@@ -69,6 +69,7 @@ export async function getSavedJobs(id_user) {
 						company (
 							id_company,
 							name,
+							logo,
 							website,
 							industry
 						)

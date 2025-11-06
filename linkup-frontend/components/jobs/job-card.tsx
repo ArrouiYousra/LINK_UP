@@ -4,9 +4,12 @@
  */
 
 import React, { memo, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Typography } from '@/components/ui/typography';
+import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/hooks/use-toast';
 import { 
   Building, 
   Bookmark, 
@@ -50,7 +53,12 @@ export const JobCard = memo<JobCardProps>(({
   onApplyToJob,
   onOpenApplicationModal,
 }) => {
+  const router = useRouter();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { toast } = useToast();
+
   const handleToggleBookmark = useCallback(() => {
+    // La vérification d'auth est déjà dans toggleBookmark du hook
     onToggleBookmark(job.id);
   }, [job.id, onToggleBookmark]);
 
@@ -63,18 +71,45 @@ export const JobCard = memo<JobCardProps>(({
   }, [job.id, onViewJobDetails]);
 
   const handleApplyToJob = useCallback(() => {
+    // Vérifier l'authentification avant d'ouvrir le modal
+    if (!authLoading && !isAuthenticated) {
+      toast({
+        title: "Connexion requise",
+        description: "Veuillez vous connecter pour postuler à cette offre",
+        variant: "default"
+      });
+      const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/jobs';
+      router.push(`/login?redirect=${encodeURIComponent(currentPath)}`);
+      return;
+    }
+    
     if (canApply) {
       onOpenApplicationModal(job);
     }
-  }, [canApply, job, onOpenApplicationModal]);
+  }, [canApply, job, onOpenApplicationModal, isAuthenticated, authLoading, router, toast]);
 
   return (
     <Card className="backdrop-blur-sm border-0 shadow-lg hover:shadow-xl transition-all duration-300">
       <CardHeader>
         <div className="flex items-start justify-between">
           <div className="flex items-start space-x-4">
-            <div className="h-12 w-12 rounded-lg bg-muted flex items-center justify-center">
-              <Building className="h-6 w-6 text-muted-foreground" />
+            <div className="h-12 w-12 rounded-lg bg-muted flex items-center justify-center overflow-hidden">
+              {job.companyLogo && (job.companyLogo.startsWith('http://') || job.companyLogo.startsWith('https://')) ? (
+                <img
+                  src={job.companyLogo}
+                  alt={`${job.company} logo`}
+                  className="h-full w-full object-contain p-1"
+                  onError={(e) => {
+                    // Fallback si l'image ne charge pas
+                    e.currentTarget.style.display = 'none';
+                    const fallback = e.currentTarget.parentElement?.querySelector('.logo-fallback');
+                    if (fallback) fallback.classList.remove('hidden');
+                  }}
+                />
+              ) : null}
+              <div className={`logo-fallback ${job.companyLogo && (job.companyLogo.startsWith('http://') || job.companyLogo.startsWith('https://')) ? 'hidden' : ''} h-full w-full flex items-center justify-center`}>
+                <Building className="h-6 w-6 text-muted-foreground" />
+              </div>
             </div>
             <div className="flex-1">
               <div className="flex items-center space-x-2 mb-1">

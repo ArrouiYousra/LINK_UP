@@ -306,10 +306,11 @@ function DashboardContent() {
       .slice(0, 3);
     
     return uniqueJobs.map((job: any) => ({
-      id: job.id_job_offer,
-      title: job.title || "Titre non disponible",
-      company: job.company?.name || "Entreprise",
-      companyWebsite: job.company?.website,
+        id: job.id_job_offer,
+        title: job.title || "Titre non disponible",
+        company: job.company?.name || "Entreprise",
+        companyWebsite: job.company?.website,
+        companyLogo: job.company?.logo || job.companyLogo || null,
       location: job.location || "Localisation non spécifiée",
       type: job.contract_type || "Type non spécifié",
       salary: job.salary_min && job.salary_max ? `${job.salary_min}-${job.salary_max}k€` : "Salaire non spécifié",
@@ -327,6 +328,7 @@ function DashboardContent() {
     id: saved.job_offer?.id_job_offer,
     title: saved.job_offer?.title || "Titre non disponible",
     company: saved.job_offer?.company?.name || "Entreprise non spécifiée",
+    companyLogo: saved.job_offer?.company?.logo || saved.job_offer?.companyLogo || null,
     companyWebsite: saved.job_offer?.company?.website || null,
     location: saved.job_offer?.location || "Localisation non spécifiée",
     type: saved.job_offer?.contract_type || "Type non spécifié",
@@ -344,6 +346,7 @@ function DashboardContent() {
     id: app.id_job_offer,
     jobTitle: app.job_offer?.title || "Poste non spécifié",
     company: app.job_offer?.company?.name || "Entreprise",
+    companyLogo: app.job_offer?.company?.logo || null,
     companyWebsite: app.job_offer?.company?.website || null,
     location: app.job_offer?.location || "Localisation non spécifiée",
     type: app.job_offer?.contract_type || "Type non spécifié",
@@ -790,6 +793,7 @@ function DashboardContent() {
                         className="flex items-center space-x-4 p-6 border border-border rounded-xl hover:bg-muted/50 transition-all duration-300"
                       >
                         <CompanyAvatar
+                          src={job.companyLogo}
                           name={job.company}
                           website={job.companyWebsite}
                           size="lg"
@@ -919,6 +923,7 @@ function DashboardContent() {
                           className="flex items-center space-x-4 p-6 border border-border rounded-xl hover:bg-muted/50 transition-all duration-300"
                         >
                           <CompanyAvatar
+                            src={application.companyLogo}
                             name={application.company}
                             website={application.companyWebsite}
                             size="lg"
@@ -1020,6 +1025,7 @@ function DashboardContent() {
                         className="flex items-center space-x-4 p-6 border border-border rounded-xl hover:bg-muted/50 transition-all duration-300"
                       >
                         <CompanyAvatar
+                          src={job.companyLogo}
                           name={job.company}
                           website={job.companyWebsite}
                           size="lg"

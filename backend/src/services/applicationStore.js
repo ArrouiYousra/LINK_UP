@@ -1,4 +1,8 @@
 import supabase from "../database/db.js";
+import logger from "../utils/logger.js";
+import { calculateMatchingScore } from "./matchingStore.js";
+
+const BUCKET = process.env.SUPABASE_BUCKET || "user_files";
 
 /**
  * Créer une nouvelle candidature
@@ -14,13 +18,13 @@ export async function createApplication(applicationData) {
 			.single();
 
 		if (error) {
-			console.error("createApplication error:", error);
+			logger.error("createApplication error:", error);
 			throw error;
 		}
 
 		return data;
 	} catch (err) {
-		console.error("createApplication error:", err);
+		logger.error("createApplication error:", err);
 		throw err;
 	}
 }
@@ -32,6 +36,8 @@ export async function createApplication(applicationData) {
  */
 export async function getApplicationsByUser(userId) {
 	try {
+		// Requête simplifiée pour éviter les erreurs de relation
+		// On récupère d'abord les candidatures avec les infos de base de l'offre
 		const { data, error } = await supabase
 			.from("apply")
 			.select(`
@@ -39,6 +45,22 @@ export async function getApplicationsByUser(userId) {
 				job_offer!inner(
 					id_job_offer,
 					title,
+					description,
+					location,
+					contract_type,
+					salary_min,
+					salary_max,
+					salary,
+					remote,
+					experience,
+					industry,
+					education,
+					formation_required,
+					requirements,
+					benefits,
+					urgency,
+					published_at,
+					id_company,
 					company!inner(
 						id_company,
 						name,
@@ -50,13 +72,52 @@ export async function getApplicationsByUser(userId) {
 			.order("application_date", { ascending: false });
 
 		if (error) {
-			console.error("getApplicationsByUser error:", error);
+			logger.error("getApplicationsByUser error:", error);
+			// Si l'erreur vient de la relation company, on essaie sans
+			if (error.message && error.message.includes('company')) {
+				logger.warn("getApplicationsByUser: Tentative sans relation company");
+				const { data: dataWithoutCompany, error: errorWithoutCompany } = await supabase
+					.from("apply")
+					.select(`
+						*,
+						job_offer!inner(
+							id_job_offer,
+							title,
+							description,
+							location,
+							contract_type,
+							salary_min,
+							salary_max,
+							salary,
+							remote,
+							experience,
+							industry,
+							education,
+							formation_required,
+							requirements,
+							benefits,
+							urgency,
+							published_at,
+							id_company
+						)
+					`)
+					.eq("id_user", userId)
+					.order("application_date", { ascending: false });
+				
+				if (errorWithoutCompany) {
+					logger.error("getApplicationsByUser error (sans company):", errorWithoutCompany);
+					throw errorWithoutCompany;
+				}
+				
+				// Enrichir avec les données de l'entreprise séparément si nécessaire
+				return dataWithoutCompany || [];
+			}
 			throw error;
 		}
 
 		return data || [];
 	} catch (err) {
-		console.error("getApplicationsByUser error:", err);
+		logger.error("getApplicationsByUser error:", err);
 		throw err;
 	}
 }
@@ -83,13 +144,13 @@ export async function getApplicationsByJob(jobId) {
 			.order("application_date", { ascending: false });
 
 		if (error) {
-			console.error("getApplicationsByJob error:", error);
+			logger.error("getApplicationsByJob error:", error);
 			throw error;
 		}
 
 		return data || [];
 	} catch (err) {
-		console.error("getApplicationsByJob error:", err);
+		logger.error("getApplicationsByJob error:", err);
 		throw err;
 	}
 }
@@ -97,11 +158,16 @@ export async function getApplicationsByJob(jobId) {
 /**
  * Récupérer les candidatures pour une entreprise
  * @param {number} companyId - ID de l'entreprise
- * @returns {Array} - Liste des candidatures
+ * @param {Object} filters - Filtres optionnels (status, jobId)
+ * @returns {Array} - Liste des candidatures avec documents
  */
-export async function getApplicationsByCompany(companyId) {
+export async function getApplicationsByCompany(companyId, filters = {}) {
 	try {
-		const { data, error } = await supabase
+		logger.debug(`[getApplicationsByCompany] Début - Company: ${companyId}, Filters:`, filters);
+		
+		// Construire la requête SANS les documents (relation non définie dans Supabase)
+		// Les documents seront récupérés manuellement après
+		let query = supabase
 			.from("apply")
 			.select(`
 				*,
@@ -109,28 +175,206 @@ export async function getApplicationsByCompany(companyId) {
 					id_user,
 					firstname,
 					lastname,
-					email
+					email,
+					phone,
+					city,
+					country,
+					job_title,
+					experience_level,
+					skills,
+					portfolio_link,
+					linkedin_link,
+					bio_pro,
+					availability
 				),
 				job_offer!inner(
 					id_job_offer,
 					title,
+					description,
+					experience,
+					industry,
+					location,
+					remote,
+					contract_type,
+					salary_min,
+					salary_max,
+					requirements,
 					company!inner(
 						id_company,
 						name
 					)
 				)
 			`)
-			.eq("job_offer.company.id_company", companyId)
-			.order("application_date", { ascending: false });
+			.eq("job_offer.company.id_company", companyId);
+
+		// Appliquer les filtres
+		if (filters.status) {
+			query = query.eq("status", filters.status);
+			logger.debug(`[getApplicationsByCompany] Filtre status appliqué: ${filters.status}`);
+		}
+
+		if (filters.jobId) {
+			query = query.eq("id_job_offer", filters.jobId);
+			logger.debug(`[getApplicationsByCompany] Filtre jobId appliqué: ${filters.jobId}`);
+		}
+
+		query = query.order("application_date", { ascending: false });
+
+		const { data, error } = await query;
 
 		if (error) {
-			console.error("getApplicationsByCompany error:", error);
+			logger.error("[getApplicationsByCompany] Erreur Supabase:", error);
 			throw error;
+		}
+
+		logger.debug(`[getApplicationsByCompany] ${data?.length || 0} candidatures récupérées`);
+		
+		// Récupérer les documents manuellement pour toutes les candidatures
+		// (la relation n'est pas définie dans Supabase, donc on ne peut pas faire de JOIN)
+		if (data && data.length > 0) {
+			try {
+				// Récupérer tous les documents pour toutes les candidatures en une seule requête
+				const userIds = [...new Set(data.map(app => app.id_user))];
+				const jobIds = [...new Set(data.map(app => app.id_job_offer))];
+				
+				logger.debug(`[getApplicationsByCompany] Récupération documents pour ${userIds.length} utilisateurs et ${jobIds.length} offres`);
+				
+				const { data: allDocuments, error: docError } = await supabase
+					.from('application_documents')
+					.select('*')
+					.in('id_user', userIds)
+					.in('id_job_offer', jobIds);
+
+				if (!docError && allDocuments) {
+					// Grouper les documents par candidature (id_user + id_job_offer)
+					const documentsByApplication = {};
+					for (const doc of allDocuments) {
+						const key = `${doc.id_user}-${doc.id_job_offer}`;
+						if (!documentsByApplication[key]) {
+							documentsByApplication[key] = [];
+						}
+						documentsByApplication[key].push(doc);
+					}
+
+					// Assigner les documents à chaque candidature
+					for (const application of data) {
+						const key = `${application.id_user}-${application.id_job_offer}`;
+						application.application_documents = documentsByApplication[key] || [];
+						if (application.application_documents.length > 0) {
+							logger.debug(`[getApplicationsByCompany] ${application.application_documents.length} documents assignés à la candidature ${key}`);
+						}
+					}
+				} else {
+					logger.warn(`[getApplicationsByCompany] Erreur récupération documents:`, docError);
+					// Initialiser avec des tableaux vides
+					for (const application of data) {
+						application.application_documents = [];
+					}
+				}
+			} catch (docFetchError) {
+				logger.error(`[getApplicationsByCompany] Erreur récupération documents:`, docFetchError);
+				// Initialiser avec des tableaux vides
+				for (const application of data) {
+					application.application_documents = [];
+				}
+			}
+
+			// Résoudre les URLs des CV existants (file_url === 'existing_cv') pour toutes les candidatures
+			// Récupérer tous les CV existants en une seule requête pour optimiser
+			const usersWithExistingCV = [];
+			for (const application of data) {
+				if (application.application_documents && Array.isArray(application.application_documents)) {
+					for (const doc of application.application_documents) {
+						if (doc.document_type === 'cv' && doc.file_url === 'existing_cv') {
+							usersWithExistingCV.push(application.id_user);
+							break; // Un seul par candidature
+						}
+					}
+				}
+			}
+
+			// Récupérer tous les CV existants en une seule requête
+			if (usersWithExistingCV.length > 0) {
+				const uniqueUserIds = [...new Set(usersWithExistingCV)];
+				try {
+					const { data: userFiles, error: fileError } = await supabase
+						.from('user_files')
+						.select('id_user, file_url')
+						.in('id_user', uniqueUserIds)
+						.eq('file_type', 'cv')
+						.order('uploaded_at', { ascending: false });
+
+					if (!fileError && userFiles) {
+						// Créer un map pour accès rapide
+						const cvMap = {};
+						for (const file of userFiles) {
+							if (!cvMap[file.id_user]) {
+								// Construire l'URL publique depuis Supabase Storage
+								const { data: publicUrlData } = supabase.storage
+									.from(BUCKET)
+									.getPublicUrl(file.file_url);
+								cvMap[file.id_user] = publicUrlData.publicUrl;
+							}
+						}
+
+						// Assigner les URLs résolues
+						for (const application of data) {
+							if (application.application_documents && Array.isArray(application.application_documents)) {
+								for (const doc of application.application_documents) {
+									if (doc.document_type === 'cv' && doc.file_url === 'existing_cv') {
+										if (cvMap[application.id_user]) {
+											doc.file_url = cvMap[application.id_user];
+											logger.debug(`[getApplicationsByCompany] URL CV existant résolue pour user ${application.id_user}: ${doc.file_url}`);
+										} else {
+											logger.warn(`[getApplicationsByCompany] CV existant non trouvé dans user_files pour user ${application.id_user}`);
+											doc.file_url = null;
+										}
+									}
+								}
+							}
+						}
+					} else {
+						logger.warn(`[getApplicationsByCompany] Erreur récupération CV existants:`, fileError);
+					}
+				} catch (resolveError) {
+					logger.error(`[getApplicationsByCompany] Erreur résolution URLs CV existants:`, resolveError);
+				}
+			}
+			
+			// Calculer le score de matching pour chaque candidature
+			for (const application of data) {
+				if (application.user_ && application.job_offer) {
+					try {
+						const matchingResult = await calculateMatchingScore(application.user_, application.job_offer);
+						application.matchScore = matchingResult.score || 50;
+					} catch (error) {
+						logger.error(`[getApplicationsByCompany] Erreur calcul matching pour ${application.id_user}/${application.id_job_offer}:`, error);
+						application.matchScore = 50; // Score par défaut en cas d'erreur
+					}
+				} else {
+					application.matchScore = 50; // Score par défaut si données manquantes
+				}
+			}
+			
+			// Log pour déboguer la structure des documents
+			if (data.length > 0) {
+				logger.debug(`[getApplicationsByCompany] Exemple de structure - Premier élément:`, {
+					id_user: data[0].id_user,
+					id_job_offer: data[0].id_job_offer,
+					matchScore: data[0].matchScore,
+					application_documents: data[0].application_documents,
+					user_: data[0].user_ ? {
+						firstname: data[0].user_.firstname,
+						lastname: data[0].user_.lastname,
+						email: data[0].user_.email
+					} : null
+				});
+			}
 		}
 
 		return data || [];
 	} catch (err) {
-		console.error("getApplicationsByCompany error:", err);
+		logger.error("[getApplicationsByCompany] Erreur:", err);
 		throw err;
 	}
 }
@@ -159,13 +403,13 @@ export async function updateApplicationStatus(userId, jobId, status, notes = nul
 			.single();
 
 		if (error) {
-			console.error("updateApplicationStatus error:", error);
+			logger.error("updateApplicationStatus error:", error);
 			throw error;
 		}
 
 		return data;
 	} catch (err) {
-		console.error("updateApplicationStatus error:", err);
+		logger.error("updateApplicationStatus error:", err);
 		throw err;
 	}
 }
@@ -185,13 +429,13 @@ export async function removeApplication(userId, jobId) {
 			.eq("id_job_offer", jobId);
 
 		if (error) {
-			console.error("removeApplication error:", error);
+			logger.error("removeApplication error:", error);
 			throw error;
 		}
 
 		return true;
 	} catch (err) {
-		console.error("removeApplication error:", err);
+		logger.error("removeApplication error:", err);
 		throw err;
 	}
 }
@@ -214,7 +458,7 @@ export async function getApplicationStats(companyId = null) {
 		const { data, error } = await query;
 
 		if (error) {
-			console.error("getApplicationStats error:", error);
+			logger.error("getApplicationStats error:", error);
 			throw error;
 		}
 
@@ -247,7 +491,7 @@ export async function getApplicationStats(companyId = null) {
 
 		return stats;
 	} catch (err) {
-		console.error("getApplicationStats error:", err);
+		logger.error("getApplicationStats error:", err);
 		throw err;
 	}
 }
@@ -259,10 +503,10 @@ export async function getApplicationStats(companyId = null) {
  */
 export async function getAllApplications(options = {}) {
 	try {
-		console.log('🔍 getAllApplications - Début avec options:', options);
+		logger.debug('🔍 getAllApplications - Début avec options:', options);
 		const { page = 1, limit = 20, search = null } = options;
 		const offset = (page - 1) * limit;
-		console.log('🔍 getAllApplications - Paramètres calculés:', { page, limit, offset, search });
+		logger.debug('🔍 getAllApplications - Paramètres calculés:', { page, limit, offset, search });
 
 		let query = supabase
 			.from("apply")
@@ -286,7 +530,7 @@ export async function getAllApplications(options = {}) {
 
 		// Filtre de recherche
 		if (search) {
-			console.log('🔍 getAllApplications - Ajout du filtre de recherche:', search);
+			logger.debug('🔍 getAllApplications - Ajout du filtre de recherche:', search);
 			query = query.or(`user_.firstname.ilike.%${search}%,user_.lastname.ilike.%${search}%,job_offer.title.ilike.%${search}%,job_offer.company.name.ilike.%${search}%`);
 		}
 
@@ -294,9 +538,9 @@ export async function getAllApplications(options = {}) {
 			.order("application_date", { ascending: false })
 			.range(offset, offset + limit - 1);
 
-		console.log('🔍 getAllApplications - Exécution de la requête Supabase...');
+		logger.debug('🔍 getAllApplications - Exécution de la requête Supabase...');
 		const { data, error, count } = await query;
-		console.log('🔍 getAllApplications - Résultat Supabase:', { 
+		logger.debug('🔍 getAllApplications - Résultat Supabase:', { 
 			dataLength: data?.length, 
 			error: error?.message || error, 
 			count,
@@ -309,12 +553,12 @@ export async function getAllApplications(options = {}) {
 		});
 
 		if (error) {
-			console.error("❌ getAllApplications error:", error);
+			logger.error("❌ getAllApplications error:", error);
 			throw error;
 		}
 
 		// Enrichir les données avec les informations jointes
-		console.log('🔍 getAllApplications - Enrichissement des données...');
+		logger.debug('🔍 getAllApplications - Enrichissement des données...');
 		const enrichedData = (data || []).map(application => ({
 			...application,
 			user_name: `${application.user_?.firstname || ''} ${application.user_?.lastname || ''}`.trim(),
@@ -334,7 +578,7 @@ export async function getAllApplications(options = {}) {
 			}
 		};
 
-		console.log('✅ getAllApplications - Résultat final:', {
+		logger.debug('✅ getAllApplications - Résultat final:', {
 			dataLength: result.data.length,
 			pagination: result.pagination,
 			firstItem: result.data[0] ? {
@@ -348,7 +592,7 @@ export async function getAllApplications(options = {}) {
 
 		return result;
 	} catch (err) {
-		console.error("❌ getAllApplications error:", err);
+		logger.error("❌ getAllApplications error:", err);
 		throw err;
 	}
 }

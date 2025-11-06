@@ -11,6 +11,7 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Container } from "@/components/layout/container";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +25,7 @@ import { useCompanyAllJobsManagement } from "@/hooks/use-api";
 import { BackendStatus } from "@/components/ui/backend-status";
 import CompanyHeader from "@/components/layout/company-header";
 import { useAuth } from "@/contexts/AuthContext";
+import { apiClient } from "@/lib/api-client";
 import { 
   ArrowLeft, 
   Plus, 
@@ -46,6 +48,7 @@ import {
 
 export default function CompanyJobsPage() {
   const { toast } = useToast();
+  const router = useRouter();
   const { user, isAuthenticated, authLoading } = useAuth();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("all");
@@ -106,9 +109,10 @@ export default function CompanyJobsPage() {
     setCurrentPage(1);
   }, [searchTerm, selectedStatus]);
 
-  const handleViewJob = (jobId: string) => {
+  const handleViewJob = (jobId: string | number) => {
     // Rediriger vers la page de détail de l'offre pour les entreprises
-    window.open(`/company-dashboard/jobs/${jobId}`, '_blank');
+    const id = typeof jobId === 'number' ? jobId.toString() : jobId;
+    router.push(`/company-dashboard/jobs/${id}`);
   };
 
   const handleDeleteJob = async (jobId: string, jobTitle: string) => {
@@ -117,15 +121,10 @@ export default function CompanyJobsPage() {
     }
 
     try {
-      const response = await fetch(`http://localhost:3000/jobs/${jobId}`, {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${document.cookie.match(/linkup_token=([^;]+)/)?.[1]}`,
-          'Content-Type': 'application/json'
-        }
-      });
+      // Utiliser apiClient pour la suppression (les cookies httpOnly seront envoyés automatiquement)
+      const response = await apiClient.deleteJob(Number(jobId));
 
-      if (response.ok) {
+      if (response.success) {
         toast({
           title: "Offre supprimée",
           description: `L'offre "${jobTitle}" a été supprimée avec succès.`,
@@ -134,7 +133,7 @@ export default function CompanyJobsPage() {
         // Recharger la page pour mettre à jour la liste
         window.location.reload();
       } else {
-        throw new Error('Erreur lors de la suppression');
+        throw new Error(response.error || 'Erreur lors de la suppression');
       }
     } catch (error) {
       toast({
@@ -407,7 +406,7 @@ export default function CompanyJobsPage() {
                         <Button 
                           variant="outline" 
                           size="sm"
-                          onClick={() => handleViewJob(job.id)}
+                          onClick={() => handleViewJob(job.id_job_offer || job.id)}
                           title="Voir l'offre"
                         >
                           <Eye className="h-4 w-4" />
@@ -415,7 +414,7 @@ export default function CompanyJobsPage() {
                         <Button 
                           variant="outline" 
                           size="sm"
-                          onClick={() => handleDeleteJob(job.id, job.title)}
+                          onClick={() => handleDeleteJob(job.id_job_offer || job.id, job.title)}
                           title="Supprimer l'offre"
                           className="text-red-600 hover:text-red-700 hover:bg-red-50"
                         >

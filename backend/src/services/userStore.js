@@ -1,18 +1,19 @@
 import supabase from "../database/db.js";
+import logger from "../utils/logger.js";
 
 // Find user by email
 async function findByEmail(email) {
 	const e = email.trim().toLowerCase();
-	console.log("[findByEmail] checking:", e);
+	logger.debug("[findByEmail] checking:", e);
 
 	const { data, error } = await supabase.from("user_").select("*").eq("email", e).single();
 
 	if (error && error.code !== "PGRST116") {
-		console.error("[findByEmail] error:", error);
+		logger.error("[findByEmail] error:", error);
 		return null;
 	}
 
-	console.log("[findByEmail] found:", data);
+	logger.debug("[findByEmail] found:", data);
 	return data;
 }
 
@@ -21,7 +22,7 @@ async function findById(id) {
 	const { data, error } = await supabase.from("user_").select("*").eq("id_user", id).single();
 
 	if (error && error.code !== "PGRST116") {
-		console.error("[findById] error:", error);
+		logger.error("[findById] error:", error);
 		return null;
 	}
 
@@ -30,7 +31,7 @@ async function findById(id) {
 
 // Create user
 async function createUser({ email, password_hash, firstname, lastname, role = "user", phone, bio_pro, city, country }) {
-	console.log("[createUser] Données reçues:", { email, firstname, lastname, phone, bio_pro, city, country });
+	logger.debug("[createUser] Données reçues:", { email, firstname, lastname, phone, bio_pro, city, country });
 	
 	const insertData = {
 		firstname: firstname || "",
@@ -44,7 +45,7 @@ async function createUser({ email, password_hash, firstname, lastname, role = "u
 		country: country || null
 	};
 	
-	console.log("[createUser] Données à insérer:", insertData);
+	logger.debug("[createUser] Données à insérer:", insertData);
 	
 	const { data, error } = await supabase
 		.from("user_")
@@ -53,47 +54,15 @@ async function createUser({ email, password_hash, firstname, lastname, role = "u
 		.single();
 
 	if (error) {
-		console.error("[createUser] error:", error);
+		logger.error("[createUser] error:", error);
 		throw error;
 	}
 
 	return data;
 }
 
-// Create default admin
-async function createDefaultAdmin() {
-	try {
-		const { data: adminExists, error } = await supabase.from("user_").select("*").eq("role", "admin").single();
-
-		if (error && error.code !== "PGRST116") {
-			console.error("createDefaultAdmin error:", error);
-			return null;
-		}
-
-		if (!adminExists) {
-			const hashed = await bcrypt.hash("admin123", 10);
-			const admin = await createUser({
-				email: "admin@example.com",
-				password_hash: hashed,
-				firstname: "Admin",
-				lastname: "User",
-				role: "admin",
-				phone: "0000000000",
-			});
-			console.log("👤 Admin créé:", admin.email, "Mot de passe: admin123");
-			return admin;
-		}
-		return adminExists;
-	} catch (err) {
-		console.error("createDefaultAdmin error:", err);
-		return null;
-	}
-}
-
-// NOTE: we do NOT call createDefaultAdmin() at module load anymore because
-// that will attempt DB queries during import and can crash the server if the
-// database is unreachable at startup. Call createDefaultAdmin() manually from
-// a maintenance script or during a controlled bootstrap step.
+// NOTE: La création d'admin par défaut est gérée dans server.js
+// avec des variables d'environnement pour la sécurité
 // Get all users
 async function getAllUsers({ page = 1, limit = 20, search = null } = {}) {
 	try {
@@ -113,7 +82,7 @@ async function getAllUsers({ page = 1, limit = 20, search = null } = {}) {
 			.range(from, to);
 
 		if (error) {
-			console.error("getAllUsers error:", error);
+			logger.error("getAllUsers error:", error);
 			throw error;
 		}
 
@@ -127,7 +96,7 @@ async function getAllUsers({ page = 1, limit = 20, search = null } = {}) {
 			}
 		};
 	} catch (err) {
-		console.error("getAllUsers error:", err);
+		logger.error("getAllUsers error:", err);
 		throw err;
 	}
 }
@@ -166,13 +135,13 @@ async function updateUser(id, updateData) {
 		const { data, error } = await supabase.from("user_").update(updateFields).eq("id_user", id).select().single();
 
 		if (error) {
-			console.error("updateUser error:", error);
+			logger.error("updateUser error:", error);
 			throw error;
 		}
 
 		return data;
 	} catch (err) {
-		console.error("updateUser error:", err);
+		logger.error("updateUser error:", err);
 		throw err;
 	}
 }
@@ -183,13 +152,13 @@ async function deleteUser(id) {
 		const { error } = await supabase.from("user_").delete().eq("id_user", id);
 
 		if (error) {
-			console.error("deleteUser error:", error);
+			logger.error("deleteUser error:", error);
 			throw error;
 		}
 
 		return true;
 	} catch (err) {
-		console.error("deleteUser error:", err);
+		logger.error("deleteUser error:", err);
 		throw err;
 	}
 }

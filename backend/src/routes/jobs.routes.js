@@ -1,6 +1,7 @@
 import auth from "../middlewares/auth.js";
 import express from "express";
-import { createJob, findById, searchJobs, updateJob, removeJob } from "../services/jobStore.js";
+import { createJob, findById, searchJobs, updateJob, removeJob, getJobTitleSuggestions, getLocationSuggestions } from "../services/jobStore.js";
+import logger from "../utils/logger.js";
 const router = express.Router();
 
 /**
@@ -51,7 +52,39 @@ router.get("/", async (req, res) => {
 		const result = await searchJobs({ q, location, contractType, minSalary, experience, industry, workMode, education, company, page, limit });
 		res.json({ data: result }); // { data: { items, page, limit, total } }
 	} catch (error) {
-		console.error("GET /jobs error:", error);
+		logger.error("GET /jobs error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * GET /jobs/suggestions/titles
+ * Retourne des suggestions de titres de postes basées sur les offres existantes
+ * Query: q (terme de recherche, optionnel, minimum 2 caractères)
+ */
+router.get("/suggestions/titles", async (req, res) => {
+	try {
+		const { q = "" } = req.query;
+		const suggestions = await getJobTitleSuggestions(q);
+		res.json({ data: suggestions });
+	} catch (error) {
+		logger.error("GET /jobs/suggestions/titles error:", error);
+		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * GET /jobs/suggestions/locations
+ * Retourne des suggestions de localisations basées sur les offres existantes
+ * Query: q (terme de recherche, optionnel, minimum 2 caractères)
+ */
+router.get("/suggestions/locations", async (req, res) => {
+	try {
+		const { q = "" } = req.query;
+		const suggestions = await getLocationSuggestions(q);
+		res.json({ data: suggestions });
+	} catch (error) {
+		logger.error("GET /jobs/suggestions/locations error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -115,8 +148,8 @@ router.post("/", auth(), async (req, res) => {
 			return res.status(400).json({ error: "id_company est requis" });
 		}
 
-		console.log("[POST /jobs] Création d'offre pour entreprise:", companyId);
-		console.log("[POST /jobs] Données reçues:", {
+		logger.debug("[POST /jobs] Création d'offre pour entreprise:", companyId);
+		logger.debug("[POST /jobs] Données reçues:", {
 			title,
 			description,
 			location,
@@ -153,42 +186,35 @@ router.post("/", auth(), async (req, res) => {
 			id_company: companyId,
 		});
 
-		console.log("[POST /jobs] Offre créée avec succès:", job);
+		logger.debug("[POST /jobs] Offre créée avec succès:", job);
 		res.status(201).json({ 
 			success: true,
 			data: job,
 			message: "Offre d'emploi créée avec succès"
 		});
 	} catch (error) {
-		console.error("POST /jobs error:", error);
-		console.error("POST /jobs error details:", {
-			message: error.message,
-			code: error.code,
-			details: error.details,
-			hint: error.hint
-		});
+		logger.error("POST /jobs error:", error);
 		
-		// Gestion d'erreurs spécifiques
+		// Gestion d'erreurs spécifiques (codes PostgreSQL)
 		if (error.code === '23502') {
 			return res.status(400).json({ 
 				success: false,
-				error: "Champ obligatoire manquant",
-				details: error.message
+				error: "Champ obligatoire manquant"
 			});
 		}
 		
 		if (error.code === '23503') {
 			return res.status(400).json({ 
 				success: false,
-				error: "Référence invalide (entreprise non trouvée)",
-				details: error.message
+				error: "Référence invalide (entreprise non trouvée)"
 			});
 		}
 		
+		// Ne pas exposer les détails d'erreur en production
 		res.status(500).json({ 
 			success: false,
 			error: "Erreur serveur lors de la création du job",
-			details: error.message
+			...(process.env.NODE_ENV !== 'production' && { details: error.message })
 		});
 	}
 });
@@ -234,7 +260,7 @@ router.get("/:id", async (req, res) => {
 		if (!job) return res.status(404).json({ error: "Offre introuvable" });
 		res.json({ data: job });
 	} catch (error) {
-		console.error("GET /jobs/:id error:", error);
+		logger.error("GET /jobs/:id error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -260,7 +286,7 @@ router.put("/:id", auth(), async (req, res) => {
 		const updated = await updateJob(job.id_job_offer || job.id || req.params.id, req.body || {});
 		return res.json({ data: updated });
 	} catch (error) {
-		console.error("PUT /jobs/:id error:", error);
+		logger.error("PUT /jobs/:id error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -286,7 +312,7 @@ router.delete("/:id", auth(), async (req, res) => {
 		if (!deleted) return res.status(404).json({ error: "Offre introuvable" });
 		return res.status(204).send(); // No Content
 	} catch (error) {
-		console.error("DELETE /jobs/:id error:", error);
+		logger.error("DELETE /jobs/:id error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });

@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { apiClient } from '@/lib/api-client';
+import logger from '@/lib/logger';
 
 export function useDashboardRedirect() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -14,53 +15,60 @@ export function useDashboardRedirect() {
   const [isRedirecting, setIsRedirecting] = useState(false);
 
   useEffect(() => {
-    console.log('🔄 useDashboardRedirect - État:', { isLoading, isAuthenticated, isRedirecting, user: user ? { role: user.role, type: typeof user } : null });
+    logger.debug('🔄 useDashboardRedirect - État:', { isLoading, isAuthenticated, isRedirecting, user: user ? { role: user.role, type: typeof user } : null });
     
     if (!isLoading && isAuthenticated && !isRedirecting) {
       setIsRedirecting(true);
       
-      // Déterminer le type d'utilisateur et rediriger vers le bon dashboard
-      let redirectPath = '/dashboard'; // Par défaut pour les utilisateurs
-      
-      if (user) {
-        console.log('👤 Données utilisateur:', user);
-        // Vérifier le rôle depuis les données utilisateur
-        if (user.role === 'admin') {
-          redirectPath = '/admin-dashboard';
-          console.log('🛡️ Redirection admin vers:', redirectPath);
-        } else if ('id_company' in user || 'recruiter_mail' in user || user.role === 'company') {
-          // C'est une entreprise
-          redirectPath = '/company-dashboard';
-          console.log('🏢 Redirection entreprise vers:', redirectPath);
-        } else if ('id_user' in user || user.role === 'user') {
-          // C'est un utilisateur
-          redirectPath = '/dashboard';
-          console.log('👤 Redirection utilisateur vers:', redirectPath);
-        } else {
-          // Fallback: utiliser le token pour déterminer le rôle
-          try {
-            const token = apiClient.getToken();
-            if (token) {
-              const payload = JSON.parse(atob(token.split('.')[1]));
-              console.log('🔐 Token payload:', payload);
-              if (payload.role === 'admin') {
-                redirectPath = '/admin-dashboard';
-                console.log('🛡️ Redirection admin (token) vers:', redirectPath);
-              } else if (payload.role === 'company') {
-                redirectPath = '/company-dashboard';
-                console.log('🏢 Redirection entreprise (token) vers:', redirectPath);
+      // Fonction async pour déterminer le type d'utilisateur
+      const determineRedirect = async () => {
+        let redirectPath = '/dashboard'; // Par défaut pour les utilisateurs
+        
+        if (user) {
+          logger.debug('👤 Données utilisateur:', user);
+          // Vérifier le rôle depuis les données utilisateur
+          if (user.role === 'admin') {
+            redirectPath = '/admin-dashboard';
+            logger.debug('🛡️ Redirection admin vers:', redirectPath);
+          } else if ('id_company' in user || 'recruiter_mail' in user || user.role === 'company') {
+            // C'est une entreprise
+            redirectPath = '/company-dashboard';
+            logger.debug('🏢 Redirection entreprise vers:', redirectPath);
+          } else if ('id_user' in user || user.role === 'user') {
+            // C'est un utilisateur
+            redirectPath = '/dashboard';
+            logger.debug('👤 Redirection utilisateur vers:', redirectPath);
+          } else {
+            // Fallback: essayer de récupérer les infos utilisateur depuis l'API
+            // Le cookie httpOnly sera automatiquement envoyé
+            try {
+              const userResponse = await apiClient.getCurrentUser();
+              if (userResponse.success && userResponse.data) {
+                const userRole = userResponse.data.role;
+                if (userRole === 'admin') {
+                  redirectPath = '/admin-dashboard';
+                } else if (userRole === 'company') {
+                  redirectPath = '/company-dashboard';
+                } else {
+                  redirectPath = '/dashboard';
+                }
               } else {
-                redirectPath = '/dashboard';
-                console.log('👤 Redirection utilisateur (token) vers:', redirectPath);
+                // Essayer entreprise si pas utilisateur
+                const companyResponse = await apiClient.getCurrentCompany();
+                if (companyResponse.success && companyResponse.data) {
+                  redirectPath = '/company-dashboard';
+                }
               }
+            } catch (error) {
+              logger.debug('Impossible de déterminer le type d\'utilisateur, utilisation du dashboard par défaut');
+              redirectPath = '/dashboard'; // Fallback par défaut
             }
-          } catch (error) {
-            console.error('Erreur lors de la lecture du token:', error);
-            redirectPath = '/dashboard'; // Fallback par défaut
           }
         }
-      }
-      router.push(redirectPath);
+        router.push(redirectPath);
+      };
+      
+      determineRedirect();
     }
   }, [isAuthenticated, isLoading, user, router, isRedirecting]);
 

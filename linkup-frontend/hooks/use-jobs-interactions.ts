@@ -4,7 +4,9 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import { useToast } from './use-toast';
+import { useAuth } from '@/contexts/AuthContext';
 import { useSavedJobs, useSaveJob, useUnsaveJob, useApplyToJob, useMyApplications } from './use-api';
 
 export interface JobInteractionsState {
@@ -28,6 +30,8 @@ export interface JobInteractionsActions {
 
 export function useJobsInteractions() {
   const { toast } = useToast();
+  const router = useRouter();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
   
   // Hooks backend pour les sauvegardes et candidatures
   const { data: savedJobsData, loading: savedJobsLoading, refetch: refetchSavedJobs } = useSavedJobs();
@@ -121,6 +125,19 @@ export function useJobsInteractions() {
 
   // Toggle sauvegarde avec backend
   const toggleBookmark = useCallback(async (jobId: number) => {
+    // Vérifier l'authentification avant de sauvegarder
+    if (!authLoading && !isAuthenticated) {
+      toast({
+        title: "Connexion requise",
+        description: "Veuillez vous connecter pour sauvegarder des offres",
+        variant: "default"
+      });
+      // Utiliser usePathname serait mieux mais nécessiterait un hook, on utilise router.asPath ou on passe le path en param
+      const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/jobs';
+      router.push(`/login?redirect=${encodeURIComponent(currentPath)}`);
+      return;
+    }
+
     try {
       if (savedJobs.has(jobId)) {
         // Supprimer la sauvegarde
@@ -157,10 +174,23 @@ export function useJobsInteractions() {
         variant: "destructive"
       });
     }
-  }, [savedJobs, saveJobMutation, unsaveJobMutation, toast]);
+  }, [savedJobs, saveJobMutation, unsaveJobMutation, toast, isAuthenticated, authLoading, router]);
 
   // Postuler à un emploi avec le backend
   const applyToJob = useCallback(async (jobId: number) => {
+    // Vérifier l'authentification avant de postuler
+    if (!authLoading && !isAuthenticated) {
+      toast({
+        title: "Connexion requise",
+        description: "Veuillez vous connecter pour postuler à une offre",
+        variant: "default"
+      });
+      // Utiliser usePathname serait mieux mais nécessiterait un hook, on utilise router.asPath ou on passe le path en param
+      const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/jobs';
+      router.push(`/login?redirect=${encodeURIComponent(currentPath)}`);
+      return;
+    }
+
     try {
       if (appliedJobs.has(jobId) || withdrawnJobs.has(jobId)) {
         // Déjà candidaté ou retiré - ne rien faire
@@ -191,7 +221,7 @@ export function useJobsInteractions() {
         variant: "destructive"
       });
     }
-  }, [appliedJobs, withdrawnJobs, applyToJobMutation, toast]);
+  }, [appliedJobs, withdrawnJobs, applyToJobMutation, toast, isAuthenticated, authLoading, router]);
 
   // Partager un emploi
   const shareJob = useCallback(async (job: any) => {

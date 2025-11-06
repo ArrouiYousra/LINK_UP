@@ -1,7 +1,11 @@
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import compression from "compression";
 import performanceMiddleware from "./middlewares/performance.js";
+import { generalLimiter } from "./middlewares/rateLimiter.js";
+import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
+import logger from "./utils/logger.js";
 
 import authUserRoutes from "./routes/auth.users.routes.js";
 import usersRoutes from "./routes/users.routes.js";
@@ -23,23 +27,106 @@ import resetPasswordRoutes from "./routes/resetPassword.routes.js";
 
 const app = express();
 
-app.use(cors({ 
-  origin: ["http://localhost:3001", "http://localhost:3002"], // Frontend URLs
-  credentials: true // Permettre les cookies
-}));
-app.use(express.json());
+// Désactiver le header X-Powered-By pour la sécurité
+app.disable('x-powered-by');
+
+// Rate limiting global (appliqué à toutes les routes sauf celles avec leur propre limiter)
+app.use(generalLimiter);
+
+// Configuration CORS pour la production
+const getAllowedOrigins = () => {
+	const origins = [];
+	
+	// Origines de développement (toujours autorisées)
+	origins.push("http://localhost:3000", "http://localhost:3001", "http://localhost:3002");
+	
+	// Origines de production depuis les variables d'environnement
+	if (process.env.FRONTEND_URL) {
+		const frontendUrls = process.env.FRONTEND_URL.split(',').map(url => url.trim());
+		origins.push(...frontendUrls);
+	}
+	
+	// Si FRONTEND_URLS est défini (format alternatif)
+	if (process.env.FRONTEND_URLS) {
+		const frontendUrls = process.env.FRONTEND_URLS.split(',').map(url => url.trim());
+		origins.push(...frontendUrls);
+	}
+	
+	return origins;
+};
+
+const corsOptions = {
+	origin: (origin, callback) => {
+		const allowedOrigins = getAllowedOrigins();
+		
+		// En développement, être plus permissif
+		if (process.env.NODE_ENV !== 'production') {
+			// Autoriser les requêtes sans origin (Postman, curl, etc.)
+			if (!origin) {
+			return callback(null, true);
+			}
+			// Autoriser toutes les origines localhost en développement
+			if (origin && (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:'))) {
+				logger.debug(`[CORS] Origine autorisée (dev): ${origin}`);
+				// Retourner l'origine spécifique pour que les headers CORS soient correctement définis
+				return callback(null, origin);
+			}
+		}
+		
+		// Vérifier si l'origine est autorisée
+		if (!origin || allowedOrigins.includes(origin)) {
+			// Retourner l'origine spécifique pour que les headers CORS soient correctement définis
+			logger.debug(`[CORS] Origine autorisée: ${origin}`);
+			callback(null, origin || '*');
+		} else {
+			logger.warn(`[CORS] Origine non autorisée: ${origin}. Origines autorisées:`, allowedOrigins);
+			callback(new Error(`Non autorisé par CORS. Origine: ${origin}`));
+		}
+	},
+	credentials: true, // Permettre les cookies
+	methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+	allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin'],
+	exposedHeaders: ['Content-Range', 'X-Content-Range'],
+	maxAge: 86400, // Cache preflight requests for 24 hours
+};
+
+app.use(cors(corsOptions));
+
+// Compression des réponses (améliore les performances)
+app.use(compression());
+
+// Limite de taille pour les body JSON (protection contre les attaques DoS)
+app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 app.use(performanceMiddleware); // Monitoring des performances
+
+// Headers de sécurité
+app.use((req, res, next) => {
+	// Protection XSS
+	res.setHeader('X-Content-Type-Options', 'nosniff');
+	res.setHeader('X-Frame-Options', 'DENY');
+	res.setHeader('X-XSS-Protection', '1; mode=block');
+	res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+	
+	// Content Security Policy (basique - à adapter selon vos besoins)
+	if (process.env.NODE_ENV === 'production') {
+		res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline';");
+	}
+	
+	next();
+});
 
 // Santé
 app.get("/health", (req, res) => {
 	res.json({ status: "ok", uptime: process.uptime() });
 });
 
-// Route de test simple
-app.post("/test", (req, res) => {
-	res.json({ message: "Test réussi!", data: req.body });
-});
+// Route de test simple (désactivée en production pour la sécurité)
+if (process.env.NODE_ENV !== 'production') {
+	app.post("/test", (req, res) => {
+		res.json({ message: "Test réussi!", data: req.body });
+	});
+}
 
 // Routes API
 // Authentification
@@ -62,5 +149,11 @@ app.use("/filters", filtersRoutes);
 app.use("/admin", adminRoutes);
 app.use("/stats", statsRoutes);
 app.use("/company-stats", companyStatsRoutes);
+
+// Gestion des routes non trouvées (404)
+app.use(notFoundHandler);
+
+// Gestion globale des erreurs (doit être le dernier middleware)
+app.use(errorHandler);
 
 export default app;

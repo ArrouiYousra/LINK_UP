@@ -18,6 +18,7 @@ import { Job } from "@/types/jobs";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import CompanyHeader from "@/components/layout/company-header";
+import { apiClient } from "@/lib/api-client";
 import { 
   ArrowLeft,
   MapPin, 
@@ -42,7 +43,72 @@ export default function CompanyJobDetailPage() {
   const jobId = params.id as string;
 
   // Récupérer les détails de l'offre
-  const { data: job, loading, error } = useJob(jobId);
+  const { data: jobResponse, loading, error } = useJob(jobId ? Number(jobId) : null);
+
+  // Transformer les données API vers le format attendu
+  const job = jobResponse?.data ? {
+    id: jobResponse.data.id_job_offer || jobResponse.data.id || Number(jobId),
+    title: jobResponse.data.title || "Titre non disponible",
+    company: jobResponse.data.company?.name || jobResponse.data.company || "Entreprise",
+    companyId: jobResponse.data.id_company || jobResponse.data.companyId || 0,
+    location: jobResponse.data.location || "Non spécifié",
+    type: jobResponse.data.contract_type || "Non spécifié",
+    contractType: jobResponse.data.contract_type || "Non spécifié",
+    remote: jobResponse.data.remote === "true" || jobResponse.data.remote === true || false,
+    salary: (jobResponse.data.salary_min || jobResponse.data.salary_max) ? {
+      min: jobResponse.data.salary_min || 0,
+      max: jobResponse.data.salary_max || 0,
+      currency: "EUR"
+    } : null,
+    salaryRange: (jobResponse.data.salary_min && jobResponse.data.salary_max) 
+      ? `${jobResponse.data.salary_min}-${jobResponse.data.salary_max}k€`
+      : jobResponse.data.salary_min 
+        ? `${jobResponse.data.salary_min}k€+`
+        : jobResponse.data.salary_max
+          ? `Jusqu'à ${jobResponse.data.salary_max}k€`
+          : "Non spécifié",
+    postedAt: jobResponse.data.published_at || jobResponse.data.created_at || "",
+    publishedAt: jobResponse.data.published_at || jobResponse.data.created_at || "",
+    description: jobResponse.data.description || "Description non disponible",
+    requirements: (() => {
+      const req = jobResponse.data.requirements;
+      if (!req) return [];
+      if (Array.isArray(req)) return req;
+      if (typeof req === 'string') {
+        try {
+          if (req.startsWith('[') || req.startsWith('{')) {
+            return JSON.parse(req);
+          }
+          return req.split(',').map((r: string) => r.trim()).filter((r: string) => r.length > 0);
+        } catch (e) {
+          return req.split(',').map((r: string) => r.trim()).filter((r: string) => r.length > 0);
+        }
+      }
+      return [];
+    })(),
+    benefits: (() => {
+      const ben = jobResponse.data.benefits;
+      if (!ben) return [];
+      if (Array.isArray(ben)) return ben;
+      if (typeof ben === 'string') {
+        try {
+          if (ben.startsWith('[') || ben.startsWith('{')) {
+            return JSON.parse(ben);
+          }
+          return ben.split(',').map((b: string) => b.trim()).filter((b: string) => b.length > 0);
+        } catch (e) {
+          return ben.split(',').map((b: string) => b.trim()).filter((b: string) => b.length > 0);
+        }
+      }
+      return [];
+    })(),
+    companyLogo: jobResponse.data.company?.logo || jobResponse.data.company_logo || null,
+    experience: jobResponse.data.experience || "Non spécifié",
+    education: jobResponse.data.education || jobResponse.data.formation_required || "Non spécifié",
+    urgency: jobResponse.data.urgency || jobResponse.data.urgent ? 'high' : 'low',
+    applications: jobResponse.data.applications_count || jobResponse.data.applications || 0,
+    views: jobResponse.data.views || 0,
+  } : null;
 
   const handleEdit = () => {
     // TODO: Implémenter l'édition d'offre
@@ -59,15 +125,10 @@ export default function CompanyJobDetailPage() {
     }
 
     try {
-      const response = await fetch(`http://localhost:3000/jobs/${jobId}`, {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${document.cookie.match(/linkup_token=([^;]+)/)?.[1]}`,
-          'Content-Type': 'application/json'
-        }
-      });
+      // Utiliser apiClient pour la suppression (les cookies httpOnly seront envoyés automatiquement)
+      const response = await apiClient.deleteJob(Number(jobId));
 
-      if (response.ok) {
+      if (response.success) {
         toast({
           title: "Offre supprimée",
           description: `L'offre "${job?.title}" a été supprimée avec succès.`,
@@ -75,7 +136,7 @@ export default function CompanyJobDetailPage() {
         });
         router.push('/company-dashboard/jobs');
       } else {
-        throw new Error('Erreur lors de la suppression');
+        throw new Error(response.error || 'Erreur lors de la suppression');
       }
     } catch (error) {
       toast({
@@ -173,15 +234,15 @@ export default function CompanyJobDetailPage() {
                 <div className="flex items-center gap-4 text-muted-foreground">
                   <div className="flex items-center gap-2">
                     <Building className="h-4 w-4" />
-                    <span>{job.company?.name}</span>
+                    <span>{job.company || "Entreprise"}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <MapPin className="h-4 w-4" />
-                    <span>{job.location}</span>
+                    <span>{job.location || "Non spécifié"}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Clock className="h-4 w-4" />
-                    <span>{job.contractType}</span>
+                    <span>{job.contractType || job.type || "Non spécifié"}</span>
                   </div>
                 </div>
               </div>
@@ -272,11 +333,11 @@ export default function CompanyJobDetailPage() {
                 <CardContent className="space-y-4">
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-muted-foreground">Salaire</span>
-                    <span className="font-medium">{job.salaryRange || "Non spécifié"}</span>
+                    <span className="font-medium">{job.salaryRange || (job.salary ? `${job.salary.min}-${job.salary.max}k€` : "Non spécifié")}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-muted-foreground">Type de contrat</span>
-                    <span className="font-medium">{job.contractType}</span>
+                    <span className="font-medium">{job.contractType || job.type || "Non spécifié"}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-muted-foreground">Expérience</span>
@@ -313,7 +374,22 @@ export default function CompanyJobDetailPage() {
                       <Calendar className="h-4 w-4 text-blue-500" />
                       <span className="text-sm text-muted-foreground">Publié le</span>
                     </div>
-                    <span className="font-medium">{new Date(job.publishedAt).toLocaleDateString('fr-FR')}</span>
+                    <span className="font-medium">
+                      {(() => {
+                        if (!job.publishedAt) return "Date non disponible";
+                        try {
+                          const date = new Date(job.publishedAt);
+                          if (isNaN(date.getTime())) return "Date non disponible";
+                          return date.toLocaleDateString('fr-FR', { 
+                            year: 'numeric', 
+                            month: 'long', 
+                            day: 'numeric' 
+                          });
+                        } catch (e) {
+                          return "Date non disponible";
+                        }
+                      })()}
+                    </span>
                   </div>
                 </CardContent>
               </Card>

@@ -1,6 +1,7 @@
 import express from "express";
 import auth from "../middlewares/auth.js";
 import supabase from "../database/db.js";
+import logger from "../utils/logger.js";
 import {
 	createApplication,
 	getApplicationsByUser,
@@ -32,8 +33,8 @@ const router = express.Router();
  */
 router.post("/", auth(), async (req, res) => {
 	try {
-		console.log(`[POST /applications] Nouvelle candidature - Utilisateur: ${req.user.sub}`);
-		console.log(`[POST /applications] Données reçues:`, req.body);
+		logger.debug(`[POST /applications] Nouvelle candidature - Utilisateur: ${req.user.sub}`);
+		logger.debug(`[POST /applications] Données reçues:`, req.body);
 
 		// EXTRACTION: Récupérer les données de la requête
 		const { 
@@ -46,7 +47,7 @@ router.post("/", auth(), async (req, res) => {
 
 		// VALIDATION: Vérifier que l'ID de l'offre est fourni
 		if (!id_job_offer) {
-			console.log(`[POST /applications] Erreur: id_job_offer manquant`);
+			logger.debug(`[POST /applications] Erreur: id_job_offer manquant`);
 			return res.status(400).json({ error: "id_job_offer est requis" });
 		}
 
@@ -55,16 +56,16 @@ router.post("/", auth(), async (req, res) => {
 		const documentValidation = await validateApplicationDocuments(userId, id_job_offer);
 
 		if (!documentValidation.isValid) {
-			console.log(`[POST /applications] Erreur: ${documentValidation.error}`);
+			logger.debug(`[POST /applications] Erreur: ${documentValidation.error}`);
 			return res.status(400).json({ error: documentValidation.error });
 		}
 
-		console.log(`[POST /applications] Documents validés:`, documentValidation.documents?.map(d => d.document_type));
+		logger.debug(`[POST /applications] Documents validés:`, documentValidation.documents?.map(d => d.document_type));
 
 		// VALIDATION: Vérifier que le statut est valide
 		const validStatuses = ["pending", "reviewed", "interview", "accepted", "rejected", "withdrawn", "archived"];
 		if (!validStatuses.includes(status)) {
-			console.log(`[POST /applications] Erreur: statut invalide - ${status}`);
+			logger.debug(`[POST /applications] Erreur: statut invalide - ${status}`);
 			return res.status(400).json({ 
 				error: `Statut invalide. Statuts acceptés: ${validStatuses.join(", ")}` 
 			});
@@ -82,14 +83,14 @@ router.post("/", auth(), async (req, res) => {
 
 		// GESTION ERREUR: Si la candidature existe déjà
 		if (application.error) {
-			console.log(`[POST /applications] Candidature déjà existante: ${application.error}`);
+			logger.debug(`[POST /applications] Candidature déjà existante: ${application.error}`);
 			return res.status(409).json({ error: application.error });
 		}
 
-		console.log(`[POST /applications] Candidature créée avec succès - ID: ${application.id_user}-${application.id_job_offer}`);
+		logger.debug(`[POST /applications] Candidature créée avec succès - ID: ${application.id_user}-${application.id_job_offer}`);
 		res.status(201).json({ data: application });
 	} catch (error) {
-		console.error("[POST /applications] Erreur serveur:", error);
+		logger.error("[POST /applications] Erreur serveur:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -108,6 +109,7 @@ router.post("/", auth(), async (req, res) => {
  */
 router.get("/my", auth(), async (req, res) => {
 	try {
+		logger.debug(`[GET /applications/my] Début - Utilisateur: ${req.user.sub}`);
 		
 		// EXTRACTION: Récupérer les paramètres de filtrage
 		const { status, is_archived } = req.query;
@@ -115,8 +117,10 @@ router.get("/my", auth(), async (req, res) => {
 		// RÉCUPÉRATION: Obtenir toutes les candidatures de l'utilisateur
 		const applications = await getApplicationsByUser(req.user.sub);
 		
+		logger.debug(`[GET /applications/my] ${applications?.length || 0} candidatures récupérées`);
+		
 		// FILTRAGE: Appliquer les filtres si fournis
-		let filteredApplications = applications;
+		let filteredApplications = applications || [];
 		
 		if (status) {
 			filteredApplications = filteredApplications.filter(app => app.status === status);
@@ -127,13 +131,17 @@ router.get("/my", auth(), async (req, res) => {
 			filteredApplications = filteredApplications.filter(app => app.is_archived === archivedFilter);
 		}
 		
+		logger.debug(`[GET /applications/my] ${filteredApplications.length} candidatures après filtrage`);
 		res.json({ data: filteredApplications });
 	} catch (error) {
-		console.error("[GET /applications/my] Erreur serveur:", error);
+		logger.error("[GET /applications/my] Erreur serveur:", error);
+		logger.error("[GET /applications/my] Stack:", error.stack);
 		res.status(500).json({ 
-			error: "Erreur serveur", 
-			details: error.message,
-			userId: req.user.sub 
+			error: "Erreur serveur",
+			...(process.env.NODE_ENV !== 'production' && { 
+				details: error.message,
+				stack: error.stack
+			})
 		});
 	}
 });
@@ -147,7 +155,7 @@ router.get("/job/:jobId", auth(), async (req, res) => {
 		const applications = await getApplicationsByJob(req.params.jobId);
 		res.json({ data: applications });
 	} catch (error) {
-		console.error("GET /applications/job/:jobId error:", error);
+		logger.error("GET /applications/job/:jobId error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -165,11 +173,11 @@ router.get("/job/:jobId", auth(), async (req, res) => {
  */
 router.get("/company/:companyId", auth(), async (req, res) => {
 	try {
-		console.log(`[GET /applications/company/:companyId] Entreprise: ${req.params.companyId}`);
+		logger.debug(`[GET /applications/company/:companyId] Entreprise: ${req.params.companyId}`);
 		
 		// Vérifier que l'utilisateur est bien l'entreprise concernée
 		if (req.user.role !== 'company' || req.user.sub !== parseInt(req.params.companyId)) {
-			console.log(`[GET /applications/company/:companyId] Accès refusé - Role: ${req.user.role}, ID: ${req.user.sub}`);
+			logger.debug(`[GET /applications/company/:companyId] Accès refusé - Role: ${req.user.role}, ID: ${req.user.sub}`);
 			return res.status(403).json({ error: "Accès refusé" });
 		}
 
@@ -182,14 +190,13 @@ router.get("/company/:companyId", auth(), async (req, res) => {
 		// Récupérer les candidatures
 		const applications = await getApplicationsByCompany(req.params.companyId, filters);
 		
-		console.log(`[GET /applications/company/:companyId] ${applications.length} candidatures retournées`);
+		logger.debug(`[GET /applications/company/:companyId] ${applications.length} candidatures retournées`);
 		res.json({ data: applications });
 	} catch (error) {
-		console.error("[GET /applications/company/:companyId] Erreur serveur:", error);
+		logger.error("[GET /applications/company/:companyId] Erreur serveur:", error);
 		res.status(500).json({ 
-			error: "Erreur serveur", 
-			details: error.message,
-			companyId: req.params.companyId 
+			error: "Erreur serveur",
+			...(process.env.NODE_ENV !== 'production' && { details: error.message })
 		});
 	}
 });
@@ -213,8 +220,8 @@ router.get("/company/:companyId", auth(), async (req, res) => {
  */
 router.put("/:jobId/status", auth(), async (req, res) => {
 	try {
-		console.log(`[PUT /applications/:jobId/status] Mise à jour candidature - Utilisateur: ${req.user.sub}, Job: ${req.params.jobId}`);
-		console.log(`[PUT /applications/:jobId/status] Données reçues:`, req.body);
+		logger.debug(`[PUT /applications/:jobId/status] Mise à jour candidature - Utilisateur: ${req.user.sub}, Job: ${req.params.jobId}`);
+		logger.debug(`[PUT /applications/:jobId/status] Données reçues:`, req.body);
 
 		// EXTRACTION: Récupérer les données de la requête
 		const { 
@@ -226,14 +233,14 @@ router.put("/:jobId/status", auth(), async (req, res) => {
 
 		// VALIDATION: Vérifier que le statut est fourni
 		if (!status) {
-			console.log(`[PUT /applications/:jobId/status] Erreur: status manquant`);
+			logger.debug(`[PUT /applications/:jobId/status] Erreur: status manquant`);
 			return res.status(400).json({ error: "status est requis" });
 		}
 
 		// VALIDATION: Vérifier que le statut est valide (statuts étendus)
 		const validStatuses = ["pending", "reviewed", "interview", "accepted", "rejected", "withdrawn", "archived"];
 		if (!validStatuses.includes(status)) {
-			console.log(`[PUT /applications/:jobId/status] Erreur: statut invalide - ${status}`);
+			logger.debug(`[PUT /applications/:jobId/status] Erreur: statut invalide - ${status}`);
 			return res.status(400).json({
 				error: `Statut invalide. Valeurs acceptées: ${validStatuses.join(", ")}`,
 			});
@@ -254,14 +261,14 @@ router.put("/:jobId/status", auth(), async (req, res) => {
 		);
 
 		if (!updated) {
-			console.log(`[PUT /applications/:jobId/status] Candidature introuvable - Utilisateur: ${req.user.sub}, Job: ${req.params.jobId}`);
+			logger.debug(`[PUT /applications/:jobId/status] Candidature introuvable - Utilisateur: ${req.user.sub}, Job: ${req.params.jobId}`);
 			return res.status(404).json({ error: "Candidature introuvable" });
 		}
 
-		console.log(`[PUT /applications/:jobId/status] Candidature mise à jour avec succès - ID: ${updated.id_user}-${updated.id_job_offer}`);
+		logger.debug(`[PUT /applications/:jobId/status] Candidature mise à jour avec succès - ID: ${updated.id_user}-${updated.id_job_offer}`);
 		res.json({ data: updated });
 	} catch (error) {
-		console.error("[PUT /applications/:jobId/status] Erreur serveur:", error);
+		logger.error("[PUT /applications/:jobId/status] Erreur serveur:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -278,12 +285,12 @@ router.put("/:jobId/status", auth(), async (req, res) => {
  */
 router.put("/:jobId/status/company", auth(), async (req, res) => {
 	try {
-		console.log(`[PUT /applications/:jobId/status/company] Mise à jour par entreprise - Entreprise: ${req.user.sub}, Job: ${req.params.jobId}`);
-		console.log(`[PUT /applications/:jobId/status/company] Données reçues:`, req.body);
+		logger.debug(`[PUT /applications/:jobId/status/company] Mise à jour par entreprise - Entreprise: ${req.user.sub}, Job: ${req.params.jobId}`);
+		logger.debug(`[PUT /applications/:jobId/status/company] Données reçues:`, req.body);
 
 		// Vérifier que l'utilisateur est une entreprise
 		if (req.user.role !== 'company') {
-			console.log(`[PUT /applications/:jobId/status/company] Erreur: accès refusé - Role: ${req.user.role}`);
+			logger.debug(`[PUT /applications/:jobId/status/company] Erreur: accès refusé - Role: ${req.user.role}`);
 			return res.status(403).json({ error: "Accès refusé - Entreprises uniquement" });
 		}
 
@@ -297,14 +304,14 @@ router.put("/:jobId/status/company", auth(), async (req, res) => {
 
 		// VALIDATION: Vérifier que le statut est fourni
 		if (!status) {
-			console.log(`[PUT /applications/:jobId/status/company] Erreur: status manquant`);
+			logger.debug(`[PUT /applications/:jobId/status/company] Erreur: status manquant`);
 			return res.status(400).json({ error: "status est requis" });
 		}
 
 		// VALIDATION: Vérifier que le statut est valide
 		const validStatuses = ["pending", "reviewed", "interview", "accepted", "rejected", "withdrawn", "archived"];
 		if (!validStatuses.includes(status)) {
-			console.log(`[PUT /applications/:jobId/status/company] Erreur: statut invalide - ${status}`);
+			logger.debug(`[PUT /applications/:jobId/status/company] Erreur: statut invalide - ${status}`);
 			return res.status(400).json({
 				error: `Statut invalide. Valeurs acceptées: ${validStatuses.join(", ")}`,
 			});
@@ -318,12 +325,12 @@ router.put("/:jobId/status/company", auth(), async (req, res) => {
 			.single();
 
 		if (jobError || !jobOffer) {
-			console.log(`[PUT /applications/:jobId/status/company] Erreur: offre d'emploi introuvable - Job: ${req.params.jobId}`);
+			logger.debug(`[PUT /applications/:jobId/status/company] Erreur: offre d'emploi introuvable - Job: ${req.params.jobId}`);
 			return res.status(404).json({ error: "Offre d'emploi introuvable" });
 		}
 
 		if (jobOffer.id_company !== req.user.sub) {
-			console.log(`[PUT /applications/:jobId/status/company] Erreur: accès refusé - Entreprise: ${req.user.sub}, Propriétaire: ${jobOffer.id_company}`);
+			logger.debug(`[PUT /applications/:jobId/status/company] Erreur: accès refusé - Entreprise: ${req.user.sub}, Propriétaire: ${jobOffer.id_company}`);
 			return res.status(403).json({ error: "Accès refusé - Cette offre ne vous appartient pas" });
 		}
 
@@ -331,7 +338,7 @@ router.put("/:jobId/status/company", auth(), async (req, res) => {
 		const { id_user } = req.body || {};
 		
 		if (!id_user) {
-			console.log(`[PUT /applications/:jobId/status/company] Erreur: id_user manquant`);
+			logger.debug(`[PUT /applications/:jobId/status/company] Erreur: id_user manquant`);
 			return res.status(400).json({ error: "id_user est requis" });
 		}
 
@@ -350,19 +357,19 @@ router.put("/:jobId/status/company", auth(), async (req, res) => {
 			.single();
 
 		if (updateError) {
-			console.error(`[PUT /applications/:jobId/status/company] Erreur Supabase:`, updateError);
+			logger.error(`[PUT /applications/:jobId/status/company] Erreur Supabase:`, updateError);
 			return res.status(500).json({ error: "Erreur lors de la mise à jour" });
 		}
 
 		if (!updated) {
-			console.log(`[PUT /applications/:jobId/status/company] Aucune candidature trouvée - Job: ${req.params.jobId}`);
+			logger.debug(`[PUT /applications/:jobId/status/company] Aucune candidature trouvée - Job: ${req.params.jobId}`);
 			return res.status(404).json({ error: "Aucune candidature trouvée pour cette offre" });
 		}
 
-		console.log(`[PUT /applications/:jobId/status/company] Statut mis à jour avec succès - Job: ${req.params.jobId}, Status: ${status}`);
+		logger.debug(`[PUT /applications/:jobId/status/company] Statut mis à jour avec succès - Job: ${req.params.jobId}, Status: ${status}`);
 		res.json({ data: updated });
 	} catch (error) {
-		console.error("[PUT /applications/:jobId/status/company] Erreur serveur:", error);
+		logger.error("[PUT /applications/:jobId/status/company] Erreur serveur:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -400,7 +407,7 @@ router.put("/:jobId/archive", auth(), async (req, res) => {
 
 		res.json({ data: updated });
 	} catch (error) {
-		console.error("PUT /applications/:jobId/archive error:", error);
+		logger.error("PUT /applications/:jobId/archive error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -418,7 +425,7 @@ router.delete("/:jobId", auth(), async (req, res) => {
 
 		res.status(204).send(); // No Content
 	} catch (error) {
-		console.error("DELETE /applications/:jobId error:", error);
+		logger.error("DELETE /applications/:jobId error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -432,7 +439,7 @@ router.get("/stats", auth(["admin"]), async (req, res) => {
 		const stats = await getApplicationStats();
 		res.json({ data: stats });
 	} catch (error) {
-		console.error("GET /applications/stats error:", error);
+		logger.error("GET /applications/stats error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -443,7 +450,7 @@ router.get("/stats", auth(["admin"]), async (req, res) => {
  */
 router.put("/:jobId/bookmark", auth(), async (req, res) => {
 	try {
-		console.log(`[PUT /applications/:jobId/bookmark] Toggle bookmark - Utilisateur: ${req.user.sub}, Job: ${req.params.jobId}`);
+		logger.debug(`[PUT /applications/:jobId/bookmark] Toggle bookmark - Utilisateur: ${req.user.sub}, Job: ${req.params.jobId}`);
 		
 		const { is_bookmarked } = req.body;
 		
@@ -461,7 +468,7 @@ router.put("/:jobId/bookmark", auth(), async (req, res) => {
 			} 
 		});
 	} catch (error) {
-		console.error("[PUT /applications/:jobId/bookmark] Erreur serveur:", error);
+		logger.error("[PUT /applications/:jobId/bookmark] Erreur serveur:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -472,7 +479,7 @@ router.put("/:jobId/bookmark", auth(), async (req, res) => {
  */
 router.post("/:jobId/feedback-request", auth(), async (req, res) => {
 	try {
-		console.log(`[POST /applications/:jobId/feedback-request] Demande de retour - Utilisateur: ${req.user.sub}, Job: ${req.params.jobId}`);
+		logger.debug(`[POST /applications/:jobId/feedback-request] Demande de retour - Utilisateur: ${req.user.sub}, Job: ${req.params.jobId}`);
 		
 		// Pour l'instant, on simule la fonctionnalité
 		// TODO: Implémenter l'envoi d'email au recruteur
@@ -483,7 +490,7 @@ router.post("/:jobId/feedback-request", auth(), async (req, res) => {
 			} 
 		});
 	} catch (error) {
-		console.error("[POST /applications/:jobId/feedback-request] Erreur serveur:", error);
+		logger.error("[POST /applications/:jobId/feedback-request] Erreur serveur:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });

@@ -38,30 +38,13 @@ import {
   Share2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useUserCV } from "@/hooks/use-user-cv";
 
 function CVContent() {
-  const [hasCV, setHasCV] = useState(false);
-  const [cvFileName, setCvFileName] = useState("");
-  const [cvUploadDate, setCvUploadDate] = useState("");
-  const [isUploading, setIsUploading] = useState(false);
+  const { hasCV, cvInfo, isLoading, isUploading, uploadCV, deleteCV, downloadCV } = useUserCV();
   const { toast } = useToast();
 
-  // Vérifier si un CV existe au chargement
-  useEffect(() => {
-    const storedCV = localStorage.getItem('userCV');
-    const storedCVInfo = localStorage.getItem('userCVInfo');
-    
-    if (storedCV) {
-      setHasCV(true);
-      if (storedCVInfo) {
-        const cvInfo = JSON.parse(storedCVInfo);
-        setCvFileName(cvInfo.fileName || "CV.pdf");
-        setCvUploadDate(cvInfo.uploadDate || "");
-      }
-    }
-  }, []);
-
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       if (file.type !== 'application/pdf') {
@@ -74,81 +57,27 @@ function CVContent() {
         return;
       }
       
-      if (file.size > 5 * 1024 * 1024) { // 5MB limit
+      if (file.size > 10 * 1024 * 1024) { // 10MB limit (limite backend)
         toast({
           title: "Fichier trop volumineux",
-          description: "La taille maximale autorisée est de 5MB",
+          description: "La taille maximale autorisée est de 10MB",
           variant: "destructive",
           duration: 4000,
         });
         return;
       }
       
-      setIsUploading(true);
-      
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const result = e.target?.result as string;
-        // Stocker le CV en base64 dans localStorage
-        localStorage.setItem('userCV', result);
-        
-        // Stocker les informations du CV
-        const cvInfo = {
-          fileName: file.name,
-          uploadDate: new Date().toLocaleDateString('fr-FR', {
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit'
-          }),
-          fileSize: file.size
-        };
-        localStorage.setItem('userCVInfo', JSON.stringify(cvInfo));
-        
-        setHasCV(true);
-        setCvFileName(file.name);
-        setCvUploadDate(cvInfo.uploadDate);
-        setIsUploading(false);
-        
-        toast({
-          title: "CV importé",
-          description: "Votre CV a été importé avec succès",
-          variant: "default",
-          duration: 3000,
-        });
-      };
-      reader.readAsDataURL(file);
+      await uploadCV(file);
     }
   };
 
   const handleDownloadCV = () => {
-    const storedCV = localStorage.getItem('userCV');
-    if (storedCV) {
-      const blob = new Blob([storedCV], { type: 'application/pdf' });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = cvFileName || 'CV.pdf';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(url);
-    }
+    downloadCV();
   };
 
   const handleDeleteCV = () => {
-    // Confirmation de suppression du CV
-    if (true) {
-      localStorage.removeItem('userCV');
-      localStorage.removeItem('userCVInfo');
-      setHasCV(false);
-      setCvFileName("");
-      setCvUploadDate("");
-      toast({
-        title: "CV supprimé",
-        description: "Votre CV a été supprimé avec succès",
-        variant: "default",
-        duration: 3000,
-      });
+    if (window.confirm("Êtes-vous sûr de vouloir supprimer votre CV ? Cette action est irréversible.")) {
+      deleteCV();
     }
   };
 
@@ -225,7 +154,18 @@ function CVContent() {
               transition={{ duration: 0.5 }}
               className="lg:col-span-2"
             >
-              {!hasCV ? (
+              {isLoading ? (
+                <Card className="backdrop-blur-sm border-0 shadow-lg">
+                  <CardContent className="p-8 text-center">
+                    <div className="h-20 w-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
+                      <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+                    </div>
+                    <Typography variant="muted" className="mb-6">
+                      Chargement de votre CV...
+                    </Typography>
+                  </CardContent>
+                </Card>
+              ) : !hasCV ? (
                 <Card className="backdrop-blur-sm border-0 shadow-lg">
                   <CardContent className="p-8 text-center">
                     <div className="h-20 w-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
@@ -264,7 +204,7 @@ function CVContent() {
                       </Button>
                     </div>
                     <div className="mt-4 text-xs text-muted-foreground">
-                      Formats acceptés : PDF • Taille maximale : 5MB
+                      Formats acceptés : PDF • Taille maximale : 10MB
                     </div>
                   </CardContent>
                 </Card>
@@ -278,7 +218,7 @@ function CVContent() {
                         </div>
                         <div>
                           <CardTitle className="text-lg">CV disponible</CardTitle>
-                          <CardDescription>{cvFileName}</CardDescription>
+                          <CardDescription>{cvInfo?.fileName || 'CV.pdf'}</CardDescription>
                         </div>
                       </div>
                       <Badge className="bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300">
@@ -292,7 +232,7 @@ function CVContent() {
                       <div className="grid grid-cols-2 gap-4 text-sm">
                         <div className="flex items-center">
                           <Calendar className="h-4 w-4 mr-2 text-primary" />
-                          <span className="text-muted-foreground">Importé le : {cvUploadDate}</span>
+                          <span className="text-muted-foreground">Importé le : {cvInfo?.uploadDate || 'Date inconnue'}</span>
                         </div>
                         <div className="flex items-center">
                           <FileText className="h-4 w-4 mr-2 text-primary" />

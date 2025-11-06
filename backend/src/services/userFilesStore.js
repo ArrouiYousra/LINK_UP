@@ -1,4 +1,5 @@
 import supabase from "../database/db.js";
+import logger from "../utils/logger.js";
 
 const BUCKET = process.env.SUPABASE_BUCKET || "user_files";
 
@@ -11,22 +12,54 @@ async function uploadFileToSupabase(id_user, file_type, file) {
 		throw new Error("Fichier manquant ou invalide");
 	}
 	
-	console.log(`[uploadFileToSupabase] Début upload - User: ${id_user}, Type: ${file_type}, Bucket: ${BUCKET}`);
+	logger.debug(`[uploadFileToSupabase] Début upload - User: ${id_user}, Type: ${file_type}, Bucket: ${BUCKET}`);
 	
 	// file: { originalname, buffer, mimetype }
 	let filename;
 	
-	// Pour les photos de profil, utiliser un nom fixe et supprimer l'ancienne
+	// Pour les photos de profil et les CV, utiliser un nom fixe et supprimer l'ancien
 	if (file_type === 'photo') {
 		filename = `${id_user}/profile_picture.${file.originalname.split('.').pop()}`;
 		
 		// Supprimer l'ancienne photo de profil si elle existe
 		try {
 			await supabase.storage.from(BUCKET).remove([filename]);
-			console.log(`[uploadFileToSupabase] Ancienne photo supprimée: ${filename}`);
+			logger.debug(`[uploadFileToSupabase] Ancienne photo supprimée: ${filename}`);
 		} catch (deleteError) {
 			// Ignorer l'erreur si le fichier n'existe pas
-			console.log(`[uploadFileToSupabase] Aucune ancienne photo à supprimer: ${filename}`);
+			logger.debug(`[uploadFileToSupabase] Aucune ancienne photo à supprimer: ${filename}`);
+		}
+	} else if (file_type === 'cv') {
+		// Pour les CV, supprimer tous les anciens CV de l'utilisateur avant d'uploader le nouveau
+		// Générer le nom de fichier
+		filename = `${id_user}/cv_${Date.now()}_${file.originalname.replace(/\s+/g, "_")}`;
+		
+		// Récupérer tous les CV de l'utilisateur
+		const { data: existingCVs, error: findError } = await supabase
+			.from('user_files')
+			.select('id_user_files, file_url')
+			.eq('id_user', id_user)
+			.eq('file_type', 'cv');
+		
+		if (!findError && existingCVs && existingCVs.length > 0) {
+			// Supprimer les fichiers du storage
+			const filesToDelete = existingCVs.map(cv => cv.file_url).filter(Boolean);
+			if (filesToDelete.length > 0) {
+				try {
+					await supabase.storage.from(BUCKET).remove(filesToDelete);
+					logger.debug(`[uploadFileToSupabase] ${filesToDelete.length} ancien(s) CV supprimé(s)`);
+				} catch (deleteError) {
+					logger.debug(`[uploadFileToSupabase] Erreur lors de la suppression des anciens CV: ${deleteError.message}`);
+				}
+			}
+			
+			// Supprimer les enregistrements de la base de données
+			const cvIds = existingCVs.map(cv => cv.id_user_files);
+			await supabase
+				.from('user_files')
+				.delete()
+				.in('id_user_files', cvIds);
+			logger.debug(`[uploadFileToSupabase] ${cvIds.length} enregistrement(s) CV supprimé(s) de la DB`);
 		}
 	} else {
 		// Pour les autres fichiers, utiliser le nom original avec timestamp pour éviter les conflits
@@ -38,28 +71,28 @@ async function uploadFileToSupabase(id_user, file_type, file) {
 	try {
 		const { data: buckets, error: listError } = await supabase.storage.listBuckets();
 		if (listError) {
-			console.error("Erreur lors de la vérification des buckets:", listError);
+			logger.error("Erreur lors de la vérification des buckets:", listError);
 			throw new Error("Impossible de vérifier les buckets de stockage");
 		}
 		
 		const bucketExists = buckets.some(b => b.name === BUCKET);
 		if (!bucketExists) {
-			console.error(`Bucket '${BUCKET}' n'existe pas. Buckets disponibles:`, buckets.map(b => b.name));
+			logger.error(`Bucket '${BUCKET}' n'existe pas. Buckets disponibles:`, buckets.map(b => b.name));
 			throw new Error(`Bucket de stockage '${BUCKET}' non configuré`);
 		}
 		
-		console.log(`[uploadFileToSupabase] Bucket '${BUCKET}' vérifié avec succès`);
+		logger.debug(`[uploadFileToSupabase] Bucket '${BUCKET}' vérifié avec succès`);
 	} catch (bucketError) {
-		console.error("Erreur de vérification du bucket:", bucketError);
+		logger.error("Erreur de vérification du bucket:", bucketError);
 		throw bucketError;
 	}
 	
 	// upload to storage
-	console.log(`[uploadFileToSupabase] Upload vers ${BUCKET}/${filename}`);
+	logger.debug(`[uploadFileToSupabase] Upload vers ${BUCKET}/${filename}`);
 	const { error: uploadError } = await supabase.storage.from(BUCKET).upload(filename, file.buffer, { contentType: file.mimetype });
 
 	if (uploadError) {
-		console.error("Supabase upload error:", uploadError);
+		logger.error("Supabase upload error:", uploadError);
 		throw uploadError;
 	}
 
@@ -68,6 +101,7 @@ async function uploadFileToSupabase(id_user, file_type, file) {
 	const publicUrl = publicData && publicData.publicUrl ? publicData.publicUrl : null;
 
 	// Pour les photos de profil, supprimer l'ancien enregistrement avant d'insérer le nouveau
+	// (Note: Pour les CV, la suppression est déjà faite avant l'upload)
 	if (file_type === 'photo') {
 		try {
 			await supabase
@@ -75,9 +109,9 @@ async function uploadFileToSupabase(id_user, file_type, file) {
 				.delete()
 				.eq('id_user', id_user)
 				.eq('file_type', 'photo');
-			console.log(`[uploadFileToSupabase] Ancien enregistrement photo supprimé pour l'utilisateur ${id_user}`);
+			logger.debug(`[uploadFileToSupabase] Ancien enregistrement photo supprimé pour l'utilisateur ${id_user}`);
 		} catch (deleteError) {
-			console.log(`[uploadFileToSupabase] Aucun ancien enregistrement photo à supprimer pour l'utilisateur ${id_user}`);
+			logger.debug(`[uploadFileToSupabase] Aucun ancien enregistrement photo à supprimer pour l'utilisateur ${id_user}`);
 		}
 	}
 
@@ -96,7 +130,7 @@ async function uploadFileToSupabase(id_user, file_type, file) {
 		.single();
 
 	if (insertError) {
-		console.error("DB insert error:", insertError);
+		logger.error("DB insert error:", insertError);
 		// try to cleanup storage
 		await supabase.storage
 			.from(BUCKET)
@@ -110,11 +144,24 @@ async function uploadFileToSupabase(id_user, file_type, file) {
 
 /**
  * List files metadata for a user.
+ * Retourne les fichiers avec leurs URLs publiques
  */
 async function listFilesForUser(id_user) {
 	const { data, error } = await supabase.from("user_files").select("*").eq("id_user", id_user);
 	if (error) throw error;
-	return data || [];
+	
+	// Ajouter l'URL publique pour chaque fichier
+	if (data && data.length > 0) {
+		return data.map(file => {
+			const { data: publicData } = supabase.storage.from(BUCKET).getPublicUrl(file.file_url);
+			return {
+				...file,
+				public_url: publicData?.publicUrl || null
+			};
+		});
+	}
+	
+	return [];
 }
 
 async function findFileById(id_user_files) {
@@ -131,7 +178,7 @@ async function deleteFile(id_user_files, requestingUserId) {
 
 	// remove from storage (file.file_url stores the path/filename)
 	const { error: removeError } = await supabase.storage.from(BUCKET).remove([file.file_url]);
-	if (removeError) console.warn("Supabase remove warning:", removeError);
+	if (removeError) logger.warn("Supabase remove warning:", removeError);
 
 	// remove DB record
 	const { error } = await supabase.from("user_files").delete().eq("id_user_files", id_user_files);
@@ -145,7 +192,7 @@ async function deleteFile(id_user_files, requestingUserId) {
  */
 async function getProfilePicture(id_user) {
 	try {
-		console.log(`[getProfilePicture] Recherche de la photo de profil pour l'utilisateur ${id_user}`);
+		logger.debug(`[getProfilePicture] Recherche de la photo de profil pour l'utilisateur ${id_user}`);
 		
 		const { data, error } = await supabase
 			.from('user_files')
@@ -157,7 +204,7 @@ async function getProfilePicture(id_user) {
 			.maybeSingle();
 		
 		if (error) {
-			console.error("getProfilePicture error:", error);
+			logger.error("getProfilePicture error:", error);
 			return null;
 		}
 		
@@ -165,14 +212,14 @@ async function getProfilePicture(id_user) {
 		if (data && data.file_url) {
 			const { data: publicData } = supabase.storage.from(BUCKET).getPublicUrl(data.file_url);
 			const publicUrl = publicData && publicData.publicUrl ? publicData.publicUrl : null;
-			console.log(`[getProfilePicture] Photo trouvée: ${publicUrl}`);
+			logger.debug(`[getProfilePicture] Photo trouvée: ${publicUrl}`);
 			return publicUrl;
 		}
 		
-		console.log(`[getProfilePicture] Aucune photo trouvée pour l'utilisateur ${id_user}`);
+		logger.debug(`[getProfilePicture] Aucune photo trouvée pour l'utilisateur ${id_user}`);
 		return null;
 	} catch (err) {
-		console.error("getProfilePicture error:", err);
+		logger.error("getProfilePicture error:", err);
 		return null;
 	}
 }
@@ -192,39 +239,69 @@ async function uploadCompanyLogoToSupabase(id_company, file) {
 		throw new Error("Fichier manquant ou invalide");
 	}
 	
-	console.log(`[uploadCompanyLogoToSupabase] Début upload - Company: ${id_company}, Bucket: ${BUCKET}`);
+	logger.debug(`[uploadCompanyLogoToSupabase] Début upload - Company: ${id_company}, Bucket: ${BUCKET}`);
 	
-	// Nom du fichier pour le logo d'entreprise
-	const fileExtension = file.originalname.split('.').pop();
-	const filename = `companies/${id_company}/logo.${fileExtension}`;
+	// Nom du fichier pour le logo d'entreprise - nettoyer le nom de fichier
+	const fileExtension = file.originalname.split('.').pop()?.toLowerCase() || 'jpg';
+	// Nettoyer l'extension pour éviter les caractères invalides
+	const cleanExtension = fileExtension.replace(/[^a-z0-9]/gi, '') || 'jpg';
+	// S'assurer que l'ID est un nombre valide
+	const cleanCompanyId = String(id_company).replace(/[^0-9]/g, '');
+	if (!cleanCompanyId) {
+		throw new Error("ID entreprise invalide");
+	}
+	const filename = `companies/${cleanCompanyId}/logo.${cleanExtension}`;
+	
+	logger.debug(`[uploadCompanyLogoToSupabase] Filename: ${filename}`);
 	
 	// Vérifier que le bucket existe
 	try {
 		const { data: buckets, error: listError } = await supabase.storage.listBuckets();
 		if (listError) {
-			console.error("Erreur lors de la vérification des buckets:", listError);
+			logger.error("Erreur lors de la vérification des buckets:", listError);
 			throw new Error("Impossible de vérifier les buckets de stockage");
 		}
 		
 		const bucketExists = buckets.some(b => b.name === BUCKET);
 		if (!bucketExists) {
-			console.error(`Bucket '${BUCKET}' n'existe pas. Buckets disponibles:`, buckets.map(b => b.name));
+			logger.error(`Bucket '${BUCKET}' n'existe pas. Buckets disponibles:`, buckets.map(b => b.name));
 			throw new Error(`Bucket de stockage '${BUCKET}' non configuré`);
 		}
 		
-		console.log(`[uploadCompanyLogoToSupabase] Bucket '${BUCKET}' trouvé`);
+		logger.debug(`[uploadCompanyLogoToSupabase] Bucket '${BUCKET}' trouvé`);
 	} catch (error) {
-		console.error("[uploadCompanyLogoToSupabase] Erreur vérification bucket:", error);
+		logger.error("[uploadCompanyLogoToSupabase] Erreur vérification bucket:", error);
 		throw error;
 	}
 	
-	// Supprimer l'ancien logo s'il existe
+	// Supprimer l'ancien logo s'il existe (tous les formats possibles)
 	try {
-		await supabase.storage.from(BUCKET).remove([filename]);
-		console.log(`[uploadCompanyLogoToSupabase] Ancien logo supprimé: ${filename}`);
+		// Lister tous les fichiers dans le dossier de l'entreprise
+		const { data: existingFiles, error: listError } = await supabase.storage
+			.from(BUCKET)
+			.list(`companies/${cleanCompanyId}/`);
+		
+		if (!listError && existingFiles && existingFiles.length > 0) {
+			// Supprimer tous les fichiers logo (peuvent avoir des extensions différentes)
+			const logoFiles = existingFiles
+				.filter(f => f.name.startsWith('logo.'))
+				.map(f => `companies/${cleanCompanyId}/${f.name}`);
+			
+			if (logoFiles.length > 0) {
+				const { error: removeError } = await supabase.storage
+					.from(BUCKET)
+					.remove(logoFiles);
+				
+				if (removeError) {
+					logger.debug(`[uploadCompanyLogoToSupabase] Erreur suppression anciens logos (non bloquant):`, removeError);
+				} else {
+					logger.debug(`[uploadCompanyLogoToSupabase] ${logoFiles.length} ancien(s) logo(s) supprimé(s)`);
+				}
+			}
+		}
 	} catch (deleteError) {
-		// Ignorer l'erreur si le fichier n'existe pas
-		console.log(`[uploadCompanyLogoToSupabase] Aucun ancien logo à supprimer: ${filename}`);
+		// Ignorer l'erreur si le dossier n'existe pas encore
+		logger.debug(`[uploadCompanyLogoToSupabase] Aucun ancien logo à supprimer (dossier peut ne pas exister)`);
 	}
 	
 	// Upload du nouveau fichier
@@ -237,11 +314,11 @@ async function uploadCompanyLogoToSupabase(id_company, file) {
 			});
 		
 		if (error) {
-			console.error("[uploadCompanyLogoToSupabase] Erreur upload:", error);
+			logger.error("[uploadCompanyLogoToSupabase] Erreur upload:", error);
 			throw new Error(`Erreur lors de l'upload: ${error.message}`);
 		}
 		
-		console.log(`[uploadCompanyLogoToSupabase] Upload réussi:`, data);
+		logger.debug(`[uploadCompanyLogoToSupabase] Upload réussi:`, data);
 		
 		// Construire l'URL publique
 		const { data: publicUrlData } = supabase.storage
@@ -249,7 +326,7 @@ async function uploadCompanyLogoToSupabase(id_company, file) {
 			.getPublicUrl(filename);
 		
 		const publicUrl = publicUrlData.publicUrl;
-		console.log(`[uploadCompanyLogoToSupabase] URL publique: ${publicUrl}`);
+		logger.debug(`[uploadCompanyLogoToSupabase] URL publique: ${publicUrl}`);
 		
 		return {
 			url: publicUrl,
@@ -258,7 +335,7 @@ async function uploadCompanyLogoToSupabase(id_company, file) {
 		};
 		
 	} catch (error) {
-		console.error("[uploadCompanyLogoToSupabase] Erreur finale:", error);
+		logger.error("[uploadCompanyLogoToSupabase] Erreur finale:", error);
 		throw error;
 	}
 }

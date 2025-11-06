@@ -122,22 +122,38 @@ const Footer: React.FC<FooterProps> = ({ className }) => {
           </div>
 
           {/* Bottom Footer */}
-          <div className="mt-16 pt-8 border-t border-border flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
-            <Typography variant="small" className="text-muted-foreground">
-              © {currentYear} LinkUp. Tous droits réservés.
-            </Typography>
+          <div className="mt-16 pt-8 border-t border-border space-y-4">
+            <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
+              <Typography variant="small" className="text-muted-foreground">
+                © {currentYear} LinkUp. Tous droits réservés.
+              </Typography>
+              
+              {/* Social Icons */}
+              <div className="flex items-center space-x-4">
+                {socialLinks.map((social) => (
+                  <div
+                    key={social.label}
+                    className="text-muted-foreground"
+                    aria-label={social.label}
+                  >
+                    <social.icon className="h-5 w-5" />
+                  </div>
+                ))}
+              </div>
+            </div>
             
-            {/* Social Icons */}
-            <div className="flex items-center space-x-4 mt-4 md:mt-0">
-              {socialLinks.map((social) => (
-                <div
-                  key={social.label}
-                  className="text-muted-foreground"
-                  aria-label={social.label}
-                >
-                  <social.icon className="h-5 w-5" />
-                </div>
-              ))}
+            {/* Développeurs - Placement stratégique et visible */}
+            <div className="flex flex-col items-center md:items-start pt-4 border-t border-border/50">
+              <Typography variant="small" className="text-muted-foreground text-sm mb-2 font-medium">
+                Développé avec ❤️ par
+              </Typography>
+              <div className="flex flex-wrap justify-center md:justify-start gap-x-5 gap-y-2 text-sm text-foreground font-medium">
+                <span>Harel Franck FOTSI</span>
+                <span className="hidden md:inline text-muted-foreground">•</span>
+                <span>Yousra ARROUI</span>
+                <span className="hidden md:inline text-muted-foreground">•</span>
+                <span>Sara COLOMBEL</span>
+              </div>
             </div>
           </div>
         </div>

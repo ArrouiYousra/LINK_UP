@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Typography } from "@/components/ui/typography";
-import { Eye, EyeOff, Mail, Lock, ArrowLeft } from "lucide-react";
+import { Eye, EyeOff, Mail, Lock, ArrowLeft, CheckCircle, XCircle } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter, useSearchParams } from "next/navigation";
 import { GuestRoute } from "@/components/auth/GuestRoute";
@@ -29,6 +29,11 @@ function LoginContent() {
     password: "",
     rememberMe: false
   });
+  
+  // Validation en temps réel
+  const isEmailValid = formData.email ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email) : false;
+  const isPasswordValid = formData.password.length > 0;
+  const isFormValid = isEmailValid && isPasswordValid;
   
   const { login, loginCompany } = useAuth();
   const router = useRouter();
@@ -65,18 +70,9 @@ function LoginContent() {
       try {
         success = await login(formData.email, formData.password);
         if (success) {
-          // Vérifier le rôle depuis le token pour déterminer le type d'utilisateur
-          try {
-            const token = localStorage.getItem('linkup_token');
-            if (token) {
-              const payload = JSON.parse(atob(token.split('.')[1]));
-              userType = payload.role || 'user';
-              console.log('🔐 Rôle détecté lors de la connexion:', userType);
-            }
-          } catch (tokenError) {
-            console.error('Erreur lors de la lecture du token:', tokenError);
-            userType = 'user';
-          }
+          // Le rôle est déterminé depuis les données utilisateur récupérées
+          // Le cookie httpOnly est automatiquement géré par le backend
+          userType = 'user';
         }
       } catch (userError) {
         // Erreur attendue si ce n'est pas un utilisateur, continuer
@@ -174,10 +170,22 @@ function LoginContent() {
                       placeholder="votre@email.com"
                       value={formData.email}
                       onChange={(e) => handleInputChange("email", e.target.value)}
-                      className="pl-10"
+                      className={`pl-10 ${formData.email ? (isEmailValid ? "border-green-500 focus-visible:ring-green-500" : "border-red-500 focus-visible:ring-red-500") : ""}`}
                       required
                     />
+                    {formData.email && (
+                      <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                        {isEmailValid ? (
+                          <CheckCircle className="h-4 w-4 text-green-500" />
+                        ) : (
+                          <XCircle className="h-4 w-4 text-red-500" />
+                        )}
+                      </div>
+                    )}
                   </div>
+                  {formData.email && !isEmailValid && (
+                    <p className="text-xs text-red-500">Format d'email invalide</p>
+                  )}
                 </div>
 
                 {/* Password Field */}
@@ -236,9 +244,16 @@ function LoginContent() {
                   type="submit" 
                   className="w-full" 
                   size="lg"
-                  disabled={isLoading}
+                  disabled={!isFormValid || isLoading}
                 >
-                  {isLoading ? "Connexion..." : "Se connecter"}
+                  {isLoading ? (
+                    <span className="flex items-center gap-2">
+                      <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      Connexion...
+                    </span>
+                  ) : (
+                    "Se connecter"
+                  )}
                 </Button>
               </form>
 

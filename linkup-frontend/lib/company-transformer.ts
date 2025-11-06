@@ -22,10 +22,13 @@ const DEFAULT_VALUES = {
 
 /**
  * Génère un logo placeholder optimisé
+ * Retourne null pour utiliser les initiales directement dans le composant
+ * au lieu d'essayer de charger une image externe
  */
-const generateLogoUrl = (name: string): string => {
-  const initial = name?.charAt(0)?.toUpperCase() || "?";
-  return `https://via.placeholder.com/150/6c757d/ffffff?text=${encodeURIComponent(initial)}`;
+const generateLogoUrl = (name: string): string | null => {
+  // Retourner null pour utiliser les initiales directement dans le composant
+  // au lieu d'essayer de charger une image externe depuis via.placeholder.com
+  return null;
 };
 
 /**
@@ -48,11 +51,21 @@ const determineLocation = (apiCompany: ApiCompany): string => {
 
 /**
  * Détermine l'année de fondation
+ * Priorité : founded_year (renseigné par l'entreprise) > founded (legacy) > created_at (fallback)
  */
 const determineFoundedYear = (apiCompany: ApiCompany): string => {
+  // Priorité 1 : founded_year (champ renseigné par l'entreprise)
+  if (apiCompany.founded_year) {
+    const year = parseInt(apiCompany.founded_year);
+    if (!isNaN(year) && year >= 1800) {
+      return year.toString();
+    }
+  }
+  
+  // Priorité 2 : founded (legacy, si présent)
   if (apiCompany.founded) return apiCompany.founded;
   
-  // Essayer d'extraire l'année depuis created_at
+  // Priorité 3 : created_at (date de création du compte - fallback uniquement)
   if (apiCompany.created_at) {
     try {
       const year = new Date(apiCompany.created_at).getFullYear();
@@ -127,7 +140,8 @@ export const transformApiCompany = (apiCompany: ApiCompany): Company => {
     website: apiCompany.website?.trim() || DEFAULT_VALUES.website,
     
     // UI
-    logo: generateLogoUrl(apiCompany.name),
+    // Utiliser le logo de la base de données s'il existe, sinon null (les initiales seront affichées par le composant)
+    logo: apiCompany.logo && apiCompany.logo.trim() ? apiCompany.logo.trim() : (generateLogoUrl(apiCompany.name) || ""),
     benefits: sanitizeBenefits(apiCompany.benefits)
   };
 };

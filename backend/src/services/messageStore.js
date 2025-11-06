@@ -1,4 +1,5 @@
 import supabase from "../database/db.js";
+import logger from "../utils/logger.js";
 
 async function createMessage({ id_sender, id_receiver, content }) {
 	try {
@@ -14,13 +15,13 @@ async function createMessage({ id_sender, id_receiver, content }) {
 			.single();
 
 		if (error) {
-			console.error("createMessage error:", error);
+			logger.error("createMessage error:", error);
 			throw error;
 		}
 
 		return data;
 	} catch (err) {
-		console.error("createMessage error:", err);
+		logger.error("createMessage error:", err);
 		throw err;
 	}
 }
@@ -34,13 +35,13 @@ async function getMessagesBetweenUsers(id_user1, id_user2) {
 			.order("send_at", { ascending: true });
 
 		if (error) {
-			console.error("getMessagesBetweenUsers error:", error);
+			logger.error("getMessagesBetweenUsers error:", error);
 			throw error;
 		}
 
 		return data || [];
 	} catch (err) {
-		console.error("getMessagesBetweenUsers error:", err);
+		logger.error("getMessagesBetweenUsers error:", err);
 		throw err;
 	}
 }
@@ -54,13 +55,13 @@ async function getMessagesByUser(id_user) {
 			.order("send_at", { ascending: false });
 
 		if (error) {
-			console.error("getMessagesByUser error:", error);
+			logger.error("getMessagesByUser error:", error);
 			throw error;
 		}
 
 		return data || [];
 	} catch (err) {
-		console.error("getMessagesByUser error:", err);
+		logger.error("getMessagesByUser error:", err);
 		throw err;
 	}
 }
@@ -74,7 +75,7 @@ async function getConversationsForUser(id_user) {
 			.order("send_at", { ascending: false });
 
 		if (error) {
-			console.error("getConversationsForUser error:", error);
+			logger.error("getConversationsForUser error:", error);
 			throw error;
 		}
 
@@ -98,7 +99,7 @@ async function getConversationsForUser(id_user) {
 
 		return Object.values(conversations);
 	} catch (err) {
-		console.error("getConversationsForUser error:", err);
+		logger.error("getConversationsForUser error:", err);
 		throw err;
 	}
 }
@@ -117,13 +118,13 @@ async function markAsRead(id_message, id_user) {
 			.single();
 
 		if (error) {
-			console.error("markAsRead error:", error);
+			logger.error("markAsRead error:", error);
 			throw error;
 		}
 
 		return data;
 	} catch (err) {
-		console.error("markAsRead error:", err);
+		logger.error("markAsRead error:", err);
 		throw err;
 	}
 }
@@ -133,13 +134,13 @@ async function deleteMessage(id_message, id_user) {
 		const { error } = await supabase.from("message").delete().eq("id_message", id_message).or(`id_sender.eq.${id_user},id_receiver.eq.${id_user}`);
 
 		if (error) {
-			console.error("deleteMessage error:", error);
+			logger.error("deleteMessage error:", error);
 			throw error;
 		}
 
 		return true;
 	} catch (err) {
-		console.error("deleteMessage error:", err);
+		logger.error("deleteMessage error:", err);
 		throw err;
 	}
 }

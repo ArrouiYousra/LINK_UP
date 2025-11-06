@@ -1,4 +1,5 @@
 import supabase from "../database/db.js";
+import logger from "../utils/logger.js";
 
 async function createFilter(filter_name) {
 	try {
@@ -18,13 +19,13 @@ async function createFilter(filter_name) {
 			.single();
 
 		if (error) {
-			console.error("createFilter error:", error);
+			logger.error("createFilter error:", error);
 			throw error;
 		}
 
 		return data;
 	} catch (err) {
-		console.error("createFilter error:", err);
+		logger.error("createFilter error:", err);
 		throw err;
 	}
 }
@@ -37,13 +38,13 @@ async function getAllFilters() {
 			.order('filter_name', { ascending: true });
 
 		if (error) {
-			console.error("getAllFilters error:", error);
+			logger.error("getAllFilters error:", error);
 			throw error;
 		}
 
 		return data || [];
 	} catch (err) {
-		console.error("getAllFilters error:", err);
+		logger.error("getAllFilters error:", err);
 		throw err;
 	}
 }
@@ -57,13 +58,13 @@ async function findById(id) {
 			.single();
 
 		if (error && error.code !== 'PGRST116') {
-			console.error("findById error:", error);
+			logger.error("findById error:", error);
 			throw error;
 		}
 
 		return data || null;
 	} catch (err) {
-		console.error("findById error:", err);
+		logger.error("findById error:", err);
 		throw err;
 	}
 }
@@ -78,13 +79,13 @@ async function findByName(name) {
 			.single();
 
 		if (error && error.code !== 'PGRST116') {
-			console.error("findByName error:", error);
+			logger.error("findByName error:", error);
 			throw error;
 		}
 
 		return data || null;
 	} catch (err) {
-		console.error("findByName error:", err);
+		logger.error("findByName error:", err);
 		throw err;
 	}
 }
@@ -110,13 +111,13 @@ async function updateFilter(id, newName) {
 			.single();
 
 		if (error) {
-			console.error("updateFilter error:", error);
+			logger.error("updateFilter error:", error);
 			throw error;
 		}
 
 		return data;
 	} catch (err) {
-		console.error("updateFilter error:", err);
+		logger.error("updateFilter error:", err);
 		throw err;
 	}
 }
@@ -129,13 +130,13 @@ async function removeFilter(id) {
 			.eq('id_filter', id);
 
 		if (error) {
-			console.error("removeFilter error:", error);
+			logger.error("removeFilter error:", error);
 			throw error;
 		}
 
 		return true;
 	} catch (err) {
-		console.error("removeFilter error:", err);
+		logger.error("removeFilter error:", err);
 		throw err;
 	}
 }
@@ -193,7 +194,7 @@ async function createDefaultFilters() {
 			}
 		}
 	} catch (err) {
-		console.error("createDefaultFilters error (during check/seed):", err);
+		logger.error("createDefaultFilters error (during check/seed):", err);
 		throw err;
 	}
 }

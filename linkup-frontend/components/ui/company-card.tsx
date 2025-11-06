@@ -5,7 +5,7 @@
 
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Company } from "@/types/company";
@@ -33,6 +33,8 @@ export function CompanyCard({
   onFollow, 
   onViewOffers 
 }: CompanyCardProps) {
+  const [logoError, setLogoError] = useState(false);
+  
   // Fonction pour obtenir le composant logo
   const getLogoComponent = (logoName: string, colorClass: string) => {
     const logoProps = { className: `w-6 h-6 ${colorClass}` };
@@ -46,6 +48,9 @@ export function CompanyCard({
     const LogoComponent = logoMap[logoName];
     return LogoComponent ? <LogoComponent {...logoProps} /> : <FaBuilding {...logoProps} />;
   };
+  
+  // Déterminer si le logo est une URL d'image
+  const isImageUrl = company.logo && (company.logo.startsWith('http://') || company.logo.startsWith('https://'));
   return (
     <motion.div 
       initial={{ opacity: 0, y: 30 }}
@@ -64,8 +69,22 @@ export function CompanyCard({
         <div className="absolute inset-0 bg-black/20" />
         
         {/* Company Logo */}
-        <div className="absolute top-4 left-4 w-12 h-12 bg-white/95 backdrop-blur-sm rounded-xl shadow-lg flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-          {getLogoComponent(company.logo, company.logoColor)}
+        <div className="absolute top-4 left-4 w-12 h-12 bg-white/95 backdrop-blur-sm rounded-xl shadow-lg flex items-center justify-center group-hover:scale-110 transition-transform duration-300 overflow-hidden">
+          {isImageUrl && !logoError ? (
+            // Si c'est une URL d'image, afficher l'image
+            <img 
+              src={company.logo} 
+              alt={`${company.name} logo`}
+              className="w-full h-full object-contain p-1"
+              onError={() => {
+                // Fallback vers icône si l'image ne charge pas
+                setLogoError(true);
+              }}
+            />
+          ) : (
+            // Sinon, utiliser les icônes React ou placeholder
+            getLogoComponent(company.logo || 'FaBuilding', company.logoColor || 'text-primary')
+          )}
         </div>
         
         {/* Follow Button */}
@@ -107,19 +126,32 @@ export function CompanyCard({
         {/* Offers */}
         <div className="flex items-center justify-between pt-4 border-t border-border">
           <div className="flex items-center space-x-2">
-            <div className="w-2 h-2 bg-primary rounded-full animate-pulse"></div>
-            <span className="text-sm font-semibold text-foreground">
-              {company.offers} offres actives
-            </span>
+            {company.offers > 0 ? (
+              <>
+                <div className="w-2 h-2 bg-primary rounded-full animate-pulse"></div>
+                <span className="text-sm font-semibold text-foreground">
+                  {company.offers} offres actives
+                </span>
+              </>
+            ) : (
+              <>
+                <div className="w-2 h-2 bg-muted-foreground/50 rounded-full"></div>
+                <span className="text-sm font-medium text-muted-foreground">
+                  Aucune offre active pour le moment
+                </span>
+              </>
+            )}
           </div>
-          <Button 
-            size="sm" 
-            variant="outline" 
-            className="border-primary/50 text-primary hover:bg-primary/10 cursor-pointer"
-            onClick={() => onViewOffers(company.id)}
-          >
-            Voir les offres
-          </Button>
+          {company.offers > 0 && (
+            <Button 
+              size="sm" 
+              variant="outline" 
+              className="border-primary/50 text-primary hover:bg-primary/10 cursor-pointer"
+              onClick={() => onViewOffers(company.id)}
+            >
+              Voir les offres
+            </Button>
+          )}
         </div>
       </div>
     </motion.div>

@@ -79,76 +79,48 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { toast } = useToast();
 
   // Vérifier l'authentification au chargement
+  // Le cookie httpOnly est automatiquement envoyé par le navigateur
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        const token = apiClient.getToken();
-        
-        if (process.env.NODE_ENV === 'development') {
-          console.log('🔐 Vérification auth au chargement - Token présent:', !!token);
-        }
-        
-        if (!token) {
-          setUser(null);
-          setIsLoading(false);
-          return;
-        }
+        // Utiliser Promise.allSettled pour appeler les deux endpoints en parallèle
+        // Cela évite les appels séquentiels qui peuvent déclencher le rate limiting
+        const [userResult, companyResult] = await Promise.allSettled([
+          apiClient.getCurrentUser(),
+          apiClient.getCurrentCompany()
+        ]);
 
-        // Décoder le token pour déterminer le type d'utilisateur
-        try {
-          const payload = JSON.parse(atob(token.split('.')[1]));
-          const userRole = payload.role;
-          
-          if (process.env.NODE_ENV === 'development') {
-            console.log('🔐 Token décodé - Role:', userRole, 'User ID:', payload.sub);
-          }
+        // Vérifier d'abord si c'est un utilisateur
+        if (userResult.status === 'fulfilled' && userResult.value.success && userResult.value.data) {
+          const userData = userResult.value.data;
+          const userRole = userData.role;
           
           if (userRole === 'admin') {
-            // Pour les admins, récupérer les données utilisateur mais avec le rôle admin
-            const response = await apiClient.getCurrentUser();
-            if (response.success && response.data) {
-              // S'assurer que le rôle est bien 'admin'
-              const adminUser = { ...response.data, role: 'admin' };
-              setUser(adminUser);
-              if (process.env.NODE_ENV === 'development') {
-                console.log('✅ Admin connecté automatiquement:', adminUser.firstname);
-              }
-            } else {
-              apiClient.logout();
-              setUser(null);
-            }
+            const adminUser = { ...userData, role: 'admin' };
+            setUser(adminUser);
           } else if (userRole === 'company') {
-            const response = await apiClient.getCurrentCompany();
-            if (response.success && response.data) {
-              setUser(response.data);
-              if (process.env.NODE_ENV === 'development') {
-                console.log('✅ Entreprise connectée automatiquement:', response.data.name);
-              }
+            // Pour les entreprises, utiliser les données de l'entreprise si disponibles
+            if (companyResult.status === 'fulfilled' && companyResult.value.success && companyResult.value.data) {
+              setUser(companyResult.value.data);
             } else {
-              apiClient.logout();
-              setUser(null);
+              // Fallback sur les données utilisateur si l'entreprise n'est pas disponible
+              setUser(userData);
             }
           } else {
             // Utilisateur normal
-            const response = await apiClient.getCurrentUser();
-            if (response.success && response.data) {
-              setUser(response.data);
-              if (process.env.NODE_ENV === 'development') {
-                console.log('✅ Utilisateur connecté automatiquement:', response.data.firstname);
-              }
-            } else {
-              apiClient.logout();
-              setUser(null);
-            }
+            setUser(userData);
           }
-        } catch (tokenError) {
-          console.error('Token invalide:', tokenError);
-          apiClient.logout();
+        } 
+        // Sinon, vérifier si c'est une entreprise
+        else if (companyResult.status === 'fulfilled' && companyResult.value.success && companyResult.value.data) {
+          setUser(companyResult.value.data);
+        } 
+        // Aucun utilisateur connecté
+        else {
           setUser(null);
         }
       } catch (error) {
         console.error('Erreur lors de la vérification de l\'authentification:', error);
-        apiClient.logout();
         setUser(null);
       } finally {
         setIsLoading(false);
@@ -171,55 +143,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       setIsLoading(true);
       
-      // Nettoyer tout token existant avant la tentative de connexion
-      apiClient.clearToken();
-      
+      // Le backend définit automatiquement le cookie httpOnly lors du login
       const response = await apiClient.loginUser({ email, password });
       
-      if (response.success && response.data && response.data.token) {
-        // Le token est automatiquement stocké par apiClient.loginUser()
-        // Utiliser les données utilisateur de la réponse de connexion
-        if (response.data.user) {
-          // S'assurer que le rôle est correctement propagé
-          const userWithRole = { ...response.data.user, role: response.data.user.role };
-          setUser(userWithRole);
-          
-          toast({
-            title: 'Connexion réussie',
-            description: `Bienvenue ${response.data.user.firstname || 'utilisateur'} !`,
-            variant: 'default',
-          });
-          
-          return true;
-        } else {
-          // Fallback : récupérer les infos utilisateur si pas dans la réponse
-          try {
-            const userResponse = await apiClient.getCurrentUser();
-            if (userResponse.success && userResponse.data) {
-              setUser(userResponse.data);
-              
-              toast({
-                title: 'Connexion réussie',
-                description: `Bienvenue ${userResponse.data.firstname || 'utilisateur'} !`,
-                variant: 'default',
-              });
-              
-              return true;
-            }
-          } catch (userError) {
-            console.error('Erreur lors de la récupération des infos utilisateur:', userError);
+      if (response.success) {
+        // Le cookie httpOnly est maintenant défini, récupérer les infos utilisateur
+        try {
+          const userResponse = await apiClient.getCurrentUser();
+          if (userResponse.success && userResponse.data) {
+            setUser(userResponse.data);
+            
+            toast({
+              title: 'Connexion réussie',
+              description: `Bienvenue ${userResponse.data.firstname || 'utilisateur'} !`,
+              variant: 'default',
+            });
+            
+            return true;
           }
-          
-          toast({
-            title: 'Erreur de connexion',
-            description: 'Impossible de récupérer les informations utilisateur',
-            variant: 'destructive',
-          });
-          return false;
+        } catch (userError) {
+          logger.error('Erreur lors de la récupération des infos utilisateur:', userError);
         }
+        
+        toast({
+          title: 'Erreur de connexion',
+          description: 'Impossible de récupérer les informations utilisateur',
+          variant: 'destructive',
+        });
+        return false;
       } else {
-        // Nettoyer le token en cas d'échec
-        apiClient.clearToken();
         toast({
           title: 'Erreur de connexion',
           description: response.error || 'Erreur lors de la connexion',
@@ -228,9 +180,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return false;
       }
     } catch (error) {
-      console.error('Erreur lors de la connexion:', error);
-      // Nettoyer le token en cas d'erreur
-      apiClient.clearToken();
+      logger.error('Erreur lors de la connexion:', error);
       const errorMessage = error instanceof Error ? error.message : 'Erreur lors de la connexion';
       
       toast({
@@ -335,15 +285,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Vérifier si c'est une entreprise
         isCompany = 'id_company' in user || 'recruiter_mail' in user;
       } else {
-        // Fallback : vérifier le token pour déterminer le type
-        const token = apiClient.getToken();
-        if (token) {
-          try {
-            const payload = JSON.parse(atob(token.split('.')[1]));
-            isCompany = payload.role === 'company';
-          } catch (error) {
-            console.warn('Impossible de décoder le token pour la déconnexion');
+        // Si pas d'utilisateur, essayer de récupérer les infos entreprise pour détecter le type
+        try {
+          const companyResponse = await apiClient.getCurrentCompany();
+          if (companyResponse.success && companyResponse.data) {
+            isCompany = true;
           }
+        } catch {
+          // Pas une entreprise, continuer avec la déconnexion utilisateur
         }
       }
       
@@ -379,8 +328,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch (error) {
       console.error('Erreur lors de la déconnexion:', error);
       
-      // En cas d'erreur, forcer le nettoyage côté client
-      apiClient.setToken(null);
+      // En cas d'erreur, nettoyer l'état local
       setUser(null);
       
       toast({
@@ -415,25 +363,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
    */
   const refreshUser = async () => {
     try {
-      const token = apiClient.getToken();
-      if (!token) return;
+      // Essayer d'abord avec utilisateur normal
+      const userResponse = await apiClient.getCurrentUser();
+      if (userResponse.success && userResponse.data) {
+        setUser(userResponse.data);
+        return;
+      }
       
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      const userRole = payload.role;
-      
-      if (userRole === 'company') {
-        const response = await apiClient.getCurrentCompany();
-        if (response.success && response.data) {
-          setUser(response.data);
-        }
-      } else {
-        const response = await apiClient.getCurrentUser();
-        if (response.success && response.data) {
-          setUser(response.data);
-        }
+      // Si échec, essayer avec entreprise
+      const companyResponse = await apiClient.getCurrentCompany();
+      if (companyResponse.success && companyResponse.data) {
+        setUser(companyResponse.data);
       }
     } catch (error) {
-      console.error('Erreur lors du rafraîchissement du profil:', error);
+      logger.error('Erreur lors du rafraîchissement du profil:', error);
     }
   };
 

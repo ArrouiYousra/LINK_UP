@@ -1,4 +1,5 @@
 import supabase from "../database/db.js";
+import logger from "../utils/logger.js";
 import { getGlobalStats, getCompanyStats, getIndustryStats, getApplicationStatusStats } from "./statsStore.js";
 import { createUser, updateUser, deleteUser, getAllUsers } from "./userStore.js";
 import { createCompany, updateCompany, removeCompany } from "./companyStore.js";
@@ -51,7 +52,7 @@ async function getAdminDashboardStats() {
 
 		return stats;
 	} catch (error) {
-		console.error("getAdminDashboardStats error:", error);
+		logger.error("getAdminDashboardStats error:", error);
 		throw error;
 	}
 }
@@ -74,7 +75,7 @@ async function getRecentActivity() {
 		if (error) throw error;
 		return data || [];
 	} catch (err) {
-		console.error("getRecentActivity error:", err);
+		logger.error("getRecentActivity error:", err);
 		throw err;
 	}
 }
@@ -99,7 +100,7 @@ async function changeUserPassword(userId, newPassword) {
 		if (error) throw error;
 		return data;
 	} catch (err) {
-		console.error("changeUserPassword error:", err);
+		logger.error("changeUserPassword error:", err);
 		throw err;
 	}
 }

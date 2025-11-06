@@ -1,6 +1,7 @@
 import express from "express";
 import auth from "../middlewares/auth.js";
 import { createClient } from '@supabase/supabase-js';
+import logger from "../utils/logger.js";
 import { 
 	getCompanyDashboardStats,
 	getJobsStats,
@@ -25,7 +26,7 @@ const router = express.Router();
  */
 router.get("/dashboard", auth(["company", "admin"]), async (req, res) => {
 	try {
-		console.log(`[GET /company-stats/dashboard] Entreprise: ${req.user.sub}`);
+		logger.debug(`[GET /company-stats/dashboard] Entreprise: ${req.user.sub}`);
 		
 		const stats = await getCompanyDashboardStats(req.user.sub);
 		
@@ -34,7 +35,7 @@ router.get("/dashboard", auth(["company", "admin"]), async (req, res) => {
 			data: stats
 		});
 	} catch (error) {
-		console.error("GET /company-stats/dashboard error:", error);
+		logger.error("GET /company-stats/dashboard error:", error);
 		res.status(500).json({ 
 			success: false,
 			error: "Erreur lors de la récupération des statistiques" 
@@ -54,7 +55,7 @@ router.get("/jobs", auth(["company", "admin"]), async (req, res) => {
 			data: stats
 		});
 	} catch (error) {
-		console.error("GET /company-stats/jobs error:", error);
+		logger.error("GET /company-stats/jobs error:", error);
 		res.status(500).json({ 
 			success: false,
 			error: "Erreur lors de la récupération des statistiques des offres" 
@@ -74,7 +75,7 @@ router.get("/applications", auth(["company", "admin"]), async (req, res) => {
 			data: stats
 		});
 	} catch (error) {
-		console.error("GET /company-stats/applications error:", error);
+		logger.error("GET /company-stats/applications error:", error);
 		res.status(500).json({ 
 			success: false,
 			error: "Erreur lors de la récupération des statistiques des candidatures" 
@@ -94,7 +95,7 @@ router.get("/interviews", auth(["company", "admin"]), async (req, res) => {
 			data: stats
 		});
 	} catch (error) {
-		console.error("GET /company-stats/interviews error:", error);
+		logger.error("GET /company-stats/interviews error:", error);
 		res.status(500).json({ 
 			success: false,
 			error: "Erreur lors de la récupération des statistiques des entretiens" 
@@ -114,7 +115,7 @@ router.get("/hired", auth(["company", "admin"]), async (req, res) => {
 			data: stats
 		});
 	} catch (error) {
-		console.error("GET /company-stats/hired error:", error);
+		logger.error("GET /company-stats/hired error:", error);
 		res.status(500).json({ 
 			success: false,
 			error: "Erreur lors de la récupération des statistiques des embauches" 
@@ -134,7 +135,7 @@ router.get("/recent-applications", auth(["company", "admin"]), async (req, res) 
 			data: applications
 		});
 	} catch (error) {
-		console.error("GET /company-stats/recent-applications error:", error);
+		logger.error("GET /company-stats/recent-applications error:", error);
 		res.status(500).json({ 
 			success: false,
 			error: "Erreur lors de la récupération des candidatures récentes" 
@@ -154,7 +155,7 @@ router.get("/active-jobs", auth(["company", "admin"]), async (req, res) => {
 			data: jobs
 		});
 	} catch (error) {
-		console.error("GET /company-stats/active-jobs error:", error);
+		logger.error("GET /company-stats/active-jobs error:", error);
 		res.status(500).json({ 
 			success: false,
 			error: "Erreur lors de la récupération des offres actives" 
@@ -174,7 +175,7 @@ router.get("/upcoming-interviews", auth(["company", "admin"]), async (req, res) 
 			data: interviews
 		});
 	} catch (error) {
-		console.error("GET /company-stats/upcoming-interviews error:", error);
+		logger.error("GET /company-stats/upcoming-interviews error:", error);
 		res.status(500).json({ 
 			success: false,
 			error: "Erreur lors de la récupération des entretiens à venir" 
@@ -195,7 +196,7 @@ router.get("/all-jobs", auth(["company", "admin"]), async (req, res) => {
 			data: jobs
 		});
 	} catch (error) {
-		console.error("GET /company-stats/all-jobs error:", error);
+		logger.error("GET /company-stats/all-jobs error:", error);
 		res.status(500).json({ 
 			success: false,
 			error: "Erreur lors de la récupération des offres d'emploi" 
@@ -216,7 +217,7 @@ router.get("/all-jobs-management", auth(["company", "admin"]), async (req, res) 
 			data: jobs
 		});
 	} catch (error) {
-		console.error("GET /company-stats/all-jobs-management error:", error);
+		logger.error("GET /company-stats/all-jobs-management error:", error);
 		res.status(500).json({ 
 			success: false,
 			error: "Erreur lors de la récupération des offres d'emploi" 

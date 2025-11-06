@@ -1,5 +1,6 @@
 import supabase from "../database/db.js";
 import bcrypt from "bcryptjs";
+import logger from "../utils/logger.js";
 
 /**
  * Trouve une entreprise par ID
@@ -9,13 +10,13 @@ async function findById(id_company) {
 		const { data, error } = await supabase.from("company").select("*").eq("id_company", id_company).single();
 
 		if (error && error.code !== "PGRST116") {
-			console.error("findById error:", error);
+			logger.error("findById error:", error);
 			return null;
 		}
 
 		return data || null;
 	} catch (err) {
-		console.error("findById error:", err);
+		logger.error("findById error:", err);
 		throw err;
 	}
 }
@@ -29,13 +30,13 @@ async function findByName(name) {
 		const { data, error } = await supabase.from("company").select("*").ilike("name", searchName).single();
 
 		if (error && error.code !== "PGRST116") {
-			console.error("findByName error:", error);
+			logger.error("findByName error:", error);
 			return null;
 		}
 
 		return data || null;
 	} catch (err) {
-		console.error("findByName error:", err);
+		logger.error("findByName error:", err);
 		throw err;
 	}
 }
@@ -57,6 +58,7 @@ async function createCompany({
 	city = null,
 	zip_code = null,
 	country = null,
+	founded_year = null,
 }) {
 	try {
 		// Vérifie les champs obligatoires
@@ -90,6 +92,16 @@ async function createCompany({
 		// Hash du mot de passe
 		const hashedPassword = await bcrypt.hash(String(password), 10);
 
+		// Validation de l'année de fondation si fournie
+		let validatedFoundedYear = null;
+		if (founded_year !== null && founded_year !== undefined) {
+			const year = parseInt(founded_year);
+			const currentYear = new Date().getFullYear();
+			if (!isNaN(year) && year >= 1800 && year <= currentYear) {
+				validatedFoundedYear = year;
+			}
+		}
+
 		// Insertion dans Supabase
 		const { data, error } = await supabase
 			.from("company")
@@ -107,6 +119,7 @@ async function createCompany({
 				city: city ? String(city).trim() : null,
 				zip_code: zip_code ? String(zip_code).trim() : null,
 				country: country ? String(country).trim() : null,
+				founded_year: validatedFoundedYear,
 			})
 			.select("id_company, name, recruiter_mail, created_at")
 			.single();
@@ -115,7 +128,7 @@ async function createCompany({
 
 		return data;
 	} catch (err) {
-		console.error("createCompany error:", err);
+		logger.error("createCompany error:", err);
 		throw err;
 	}
 }
@@ -131,7 +144,7 @@ async function verifyCompanyCredentials(recruiter_mail, password) {
 		const ok = await bcrypt.compare(String(password), company.password);
 		return ok ? company : null;
 	} catch (err) {
-		console.error("verifyCompanyCredentials error:", err);
+		logger.error("verifyCompanyCredentials error:", err);
 		throw err;
 	}
 }
@@ -146,13 +159,70 @@ async function findByMail(recruiter_mail) {
 		const { data, error } = await supabase.from("company").select("*").ilike("recruiter_mail", searchMail).single();
 
 		if (error && error.code !== "PGRST116") {
-			console.error("findByRecruiterMail error:", error);
+			logger.error("findByRecruiterMail error:", error);
 			return null;
 		}
 
 		return data || null;
 	} catch (err) {
-		console.error("findByRecruiterMail error:", err);
+		logger.error("findByRecruiterMail error:", err);
+		throw err;
+	}
+}
+
+/**
+ * Vérifie le mot de passe actuel d'une entreprise
+ */
+async function verifyCompanyPassword(id_company, currentPassword) {
+	try {
+		const { data: company, error } = await supabase
+			.from("company")
+			.select("password")
+			.eq("id_company", id_company)
+			.single();
+
+		if (error || !company || !company.password) {
+			return false;
+		}
+
+		const match = await bcrypt.compare(String(currentPassword), company.password);
+		return match;
+	} catch (err) {
+		logger.error("verifyCompanyPassword error:", err);
+		return false;
+	}
+}
+
+/**
+ * Met à jour le mot de passe d'une entreprise avec vérification
+ */
+async function updateCompanyPassword(id_company, currentPassword, newPassword) {
+	try {
+		// Vérifier le mot de passe actuel
+		const isValid = await verifyCompanyPassword(id_company, currentPassword);
+		if (!isValid) {
+			const err = new Error("Mot de passe actuel incorrect");
+			err.code = "INVALID_CURRENT_PASSWORD";
+			throw err;
+		}
+
+		// Hash du nouveau mot de passe
+		const hashedPassword = await bcrypt.hash(String(newPassword), 10);
+
+		// Mettre à jour dans la base de données
+		const { error } = await supabase
+			.from("company")
+			.update({ password: hashedPassword })
+			.eq("id_company", id_company);
+
+		if (error) {
+			logger.error("updateCompanyPassword error:", error);
+			throw new Error("Erreur lors de la mise à jour du mot de passe");
+		}
+
+		return true;
+	} catch (err) {
+		logger.error("updateCompanyPassword error:", err);
 		throw err;
 	}
 }
@@ -182,13 +252,13 @@ async function updateCompany(id_company, changes = {}) {
 		const { data, error } = await supabase.from("company").update(updateData).eq("id_company", id_company).select().single();
 
 		if (error) {
-			console.error("updateCompany error:", error);
+			logger.error("updateCompany error:", error);
 			return null;
 		}
 
 		return data || null;
 	} catch (err) {
-		console.error("updateCompany error:", err);
+		logger.error("updateCompany error:", err);
 		throw err;
 	}
 }
@@ -201,13 +271,13 @@ async function removeCompany(id_company) {
 		const { error } = await supabase.from("company").delete().eq("id_company", id_company);
 
 		if (error) {
-			console.error("removeCompany error:", error);
+			logger.error("removeCompany error:", error);
 			return false;
 		}
 
 		return true;
 	} catch (err) {
-		console.error("removeCompany error:", err);
+		logger.error("removeCompany error:", err);
 		throw err;
 	}
 }
@@ -261,12 +331,18 @@ async function getAllCompanies({ page = 1, limit = 20, search = null, industry =
 			query = query.ilike("city", `%${city}%`);
 		}
 
-		// 📊 EXÉCUTION DE LA REQUÊTE (sans tri final pour l'instant)
-		// On récupère toutes les données d'abord pour pouvoir trier par nombre d'offres
-		const { data, error, count } = await query;
+		// ⚠️ OPTIMISATION PERFORMANCE: Limiter le nombre d'entreprises chargées
+		// Pour le tri par nombre d'offres, on doit charger les données
+		// Mais on limite à un maximum raisonnable pour éviter les problèmes de mémoire
+		const MAX_COMPANIES_TO_LOAD = 1000; // Maximum d'entreprises à charger pour le tri
+		
+		// 📊 EXÉCUTION DE LA REQUÊTE avec limite pour éviter de charger trop de données
+		const { data, error, count } = await query.limit(MAX_COMPANIES_TO_LOAD);
 
 		if (error) {
-			console.error("getAllCompanies error:", error);
+			if (process.env.NODE_ENV !== 'production') {
+				logger.error("getAllCompanies error:", error);
+			}
 			throw error;
 		}
 
@@ -284,19 +360,24 @@ async function getAllCompanies({ page = 1, limit = 20, search = null, industry =
 		const endIndex = startIndex + limit;
 		const paginatedData = enrichedData.slice(startIndex, endIndex);
 
+		// Ajuster le total si on a limité le chargement
+		const actualTotal = count && count > MAX_COMPANIES_TO_LOAD ? MAX_COMPANIES_TO_LOAD : (count || 0);
+
 		return { 
 			data: paginatedData, 
 			pagination: {
 				page, 
 				limit, 
-				total: count || 0,
-				totalPages: Math.ceil((count || 0) / limit)
+				total: actualTotal,
+				totalPages: Math.ceil(actualTotal / limit)
 			}
 		};
 	} catch (err) {
-		console.error("getAllCompanies error:", err);
+		if (process.env.NODE_ENV !== 'production') {
+			logger.error("getAllCompanies error:", err);
+		}
 		throw err;
 	}
 }
 
-export { findById, findByName, createCompany, verifyCompanyCredentials, updateCompany, removeCompany, getAllCompanies, findByMail };
+export { findById, findByName, createCompany, verifyCompanyCredentials, updateCompany, removeCompany, getAllCompanies, findByMail, verifyCompanyPassword, updateCompanyPassword };

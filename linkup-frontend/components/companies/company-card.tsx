@@ -1,9 +1,12 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Typography } from '@/components/ui/typography';
 import { Badge } from '@/components/ui/badge';
+import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/hooks/use-toast';
 import {
   MapPin,
   Users,
@@ -12,6 +15,7 @@ import {
   MessageCircle,
   Share2,
   Briefcase,
+  Building2,
 } from 'lucide-react';
 import { Company } from '@/types/company';
 
@@ -30,16 +34,37 @@ export const CompanyCard = React.memo<CompanyCardProps>(({
   onShare,
   onViewOffers,
 }) => {
+  const [logoError, setLogoError] = useState(false);
+  
   // Mémoriser les handlers pour éviter les re-renders
-
   const handleViewDetails = useCallback(() => {
     // Redirection vers la page de présentation de l'entreprise
     window.location.href = `/companies/${company.id}`;
   }, [company.id]);
 
+  const router = useRouter();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { toast } = useToast();
+  
+  // Déterminer si le logo est une URL d'image valide
+  const isImageUrl = company.logo && 
+    (company.logo.startsWith('http://') || company.logo.startsWith('https://')) &&
+    !logoError;
+
   const handleContact = useCallback(() => {
+    // Vérifier l'authentification avant de contacter
+    if (!authLoading && !isAuthenticated) {
+      toast({
+        title: "Connexion requise",
+        description: "Veuillez vous connecter pour contacter cette entreprise",
+        variant: "default"
+      });
+      const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/companies';
+      router.push(`/login?redirect=${encodeURIComponent(currentPath)}`);
+      return;
+    }
     onContact(company);
-  }, [company, onContact]);
+  }, [company, onContact, isAuthenticated, authLoading, router, toast]);
 
   const handleShare = useCallback(() => {
     onShare(company);
@@ -61,17 +86,28 @@ export const CompanyCard = React.memo<CompanyCardProps>(({
           <div className="flex items-start justify-between mb-4">
             <div className="flex items-center space-x-3">
               <div className="h-12 w-12 rounded-lg bg-muted/20 flex items-center justify-center overflow-hidden">
-                {company.logo ? (
+                {isImageUrl ? (
                   <img
                     src={company.logo}
-                    alt={company.name}
-                    className="h-full w-full object-cover"
+                    alt={`${company.name} logo`}
+                    className="h-full w-full object-contain p-1"
+                    onError={() => {
+                      // Fallback si l'image ne charge pas
+                      setLogoError(true);
+                    }}
                   />
                 ) : (
                   <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
-                    <Typography variant="sm" className="font-bold text-primary">
-                      {company.name.charAt(0).toUpperCase()}
-                    </Typography>
+                    {company.logo && !company.logo.startsWith('http') ? (
+                      // Si c'est un nom d'icône (comme "SiGoogle"), on pourrait afficher une icône
+                      // Mais pour l'instant, on affiche les initiales
+                      <Typography variant="sm" className="font-bold text-primary">
+                        {company.name.charAt(0).toUpperCase()}
+                      </Typography>
+                    ) : (
+                      // Sinon, afficher les initiales ou une icône par défaut
+                      <Building2 className="h-5 w-5 text-primary" />
+                    )}
                   </div>
                 )}
               </div>

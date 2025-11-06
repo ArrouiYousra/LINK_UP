@@ -7,6 +7,7 @@ import {
 	markAsRead,
 	deleteMessage,
 } from "../services/messageStore.js";
+import logger from "../utils/logger.js";
 
 const router = express.Router();
 
@@ -34,7 +35,7 @@ router.post("/", auth(), async (req, res) => {
 
 		res.status(201).json({ data: message });
 	} catch (error) {
-		console.error("POST /messages error:", error);
+		logger.error("POST /messages error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -48,7 +49,7 @@ router.get("/conversations", auth(), async (req, res) => {
 		const conversations = await getConversationsForUser(req.user.sub);
 		res.json({ data: conversations });
 	} catch (error) {
-		console.error("GET /messages/conversations error:", error);
+		logger.error("GET /messages/conversations error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -62,7 +63,7 @@ router.get("/:userId", auth(), async (req, res) => {
 		const messages = await getMessagesBetweenUsers(req.user.sub, req.params.userId);
 		res.json({ data: messages });
 	} catch (error) {
-		console.error("GET /messages/:userId error:", error);
+		logger.error("GET /messages/:userId error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -80,7 +81,7 @@ router.put("/:messageId/read", auth(), async (req, res) => {
 
 		res.json({ data: message });
 	} catch (error) {
-		console.error("PUT /messages/:messageId/read error:", error);
+		logger.error("PUT /messages/:messageId/read error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -98,7 +99,7 @@ router.delete("/:messageId", auth(), async (req, res) => {
 
 		res.status(204).send(); // No Content
 	} catch (error) {
-		console.error("DELETE /messages/:messageId error:", error);
+		logger.error("DELETE /messages/:messageId error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });

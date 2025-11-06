@@ -91,7 +91,7 @@ export function useApplicationTransformer(savedJobs?: Set<number>) {
     return {
       id: finalCompanyId.toString(),
       name: companyName || "Entreprise non disponible",
-      logo: company?.logo || "https://via.placeholder.com/40/6c757d/ffffff?text=?",
+      logo: company?.logo || null, // null pour utiliser les initiales dans le composant
       website: company?.website || undefined,
       industry: company?.industry || undefined,
       city: company?.city || undefined,
@@ -103,20 +103,77 @@ export function useApplicationTransformer(savedJobs?: Set<number>) {
 
   // Fonction pour transformer les informations de l'offre d'emploi
   const transformJobOfferInfo = useCallback((jobOffer: any): JobOfferInfo => {
+    // Calculer le salaryRange avec gestion de tous les cas possibles
+    let salaryRange = "Salaire non spécifié";
+    if (jobOffer?.salary_min && jobOffer?.salary_max) {
+      salaryRange = `${jobOffer.salary_min}-${jobOffer.salary_max}k€`;
+    } else if (jobOffer?.salary_min) {
+      salaryRange = `${jobOffer.salary_min}k€+`;
+    } else if (jobOffer?.salary_max) {
+      salaryRange = `Jusqu'à ${jobOffer.salary_max}k€`;
+    } else if (jobOffer?.salary) {
+      // Si salary est un nombre unique
+      if (typeof jobOffer.salary === 'number') {
+        salaryRange = `${jobOffer.salary}k€`;
+      } else if (typeof jobOffer.salary === 'object' && jobOffer.salary !== null) {
+        // Si salary est un objet {min, max}
+        if (jobOffer.salary.min && jobOffer.salary.max) {
+          salaryRange = `${jobOffer.salary.min}-${jobOffer.salary.max}k€`;
+        } else if (jobOffer.salary.min) {
+          salaryRange = `${jobOffer.salary.min}k€+`;
+        } else if (jobOffer.salary.max) {
+          salaryRange = `Jusqu'à ${jobOffer.salary.max}k€`;
+        }
+      }
+    }
+
+    // Parser les requirements et benefits de manière sécurisée
+    let requirements: string[] = [];
+    if (jobOffer?.requirements) {
+      if (Array.isArray(jobOffer.requirements)) {
+        requirements = jobOffer.requirements;
+      } else if (typeof jobOffer.requirements === 'string') {
+        try {
+          if (jobOffer.requirements.startsWith('[') || jobOffer.requirements.startsWith('{')) {
+            requirements = JSON.parse(jobOffer.requirements);
+          } else {
+            requirements = jobOffer.requirements.split(',').map((r: string) => r.trim()).filter((r: string) => r.length > 0);
+          }
+        } catch (e) {
+          requirements = jobOffer.requirements.split(',').map((r: string) => r.trim()).filter((r: string) => r.length > 0);
+        }
+      }
+    }
+
+    let benefits: string[] = [];
+    if (jobOffer?.benefits) {
+      if (Array.isArray(jobOffer.benefits)) {
+        benefits = jobOffer.benefits;
+      } else if (typeof jobOffer.benefits === 'string') {
+        try {
+          if (jobOffer.benefits.startsWith('[') || jobOffer.benefits.startsWith('{')) {
+            benefits = JSON.parse(jobOffer.benefits);
+          } else {
+            benefits = jobOffer.benefits.split(',').map((b: string) => b.trim()).filter((b: string) => b.length > 0);
+          }
+        } catch (e) {
+          benefits = jobOffer.benefits.split(',').map((b: string) => b.trim()).filter((b: string) => b.length > 0);
+        }
+      }
+    }
+
     return {
-      id: jobOffer?.id_job_offer?.toString() || "unknown",
+      id: jobOffer?.id_job_offer?.toString() || jobOffer?.id?.toString() || "unknown",
       title: jobOffer?.title || "Titre non disponible",
       description: jobOffer?.description || "Description non disponible",
       location: jobOffer?.location || "Localisation non disponible",
-      contractType: jobOffer?.contract_type || "Type non spécifié",
-      salaryRange: jobOffer?.salary_min && jobOffer?.salary_max 
-        ? `${jobOffer.salary_min}-${jobOffer.salary_max}k€`
-        : "Salaire non spécifié",
-      requirements: jobOffer?.requirements ? (Array.isArray(jobOffer.requirements) ? jobOffer.requirements : JSON.parse(jobOffer.requirements)) : [],
-      benefits: jobOffer?.benefits ? (Array.isArray(jobOffer.benefits) ? jobOffer.benefits : JSON.parse(jobOffer.benefits)) : [],
+      contractType: jobOffer?.contract_type || jobOffer?.type || "Type non spécifié",
+      salaryRange: salaryRange,
+      requirements: requirements,
+      benefits: benefits,
       experience: jobOffer?.experience || "Non spécifié",
       education: jobOffer?.education || jobOffer?.formation_required || "Non spécifié",
-      remote: jobOffer?.remote || false,
+      remote: jobOffer?.remote === true || jobOffer?.remote === "true" || false,
       urgency: jobOffer?.urgency || "low"
     };
   }, []);

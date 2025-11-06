@@ -1,4 +1,5 @@
 import supabase from "../database/db.js";
+import logger from "../utils/logger.js";
 
 // Ajouter un document à une candidature (UPSERT pour remplacer l'existant)
 export async function addApplicationDocument(id_user, id_job_offer, document_type, file_name, file_url) {
@@ -19,13 +20,13 @@ export async function addApplicationDocument(id_user, id_job_offer, document_typ
 			.single();
 
 		if (error) {
-			console.error("[addApplicationDocument] error:", error);
+			logger.error("[addApplicationDocument] error:", error);
 			return { success: false, error: error.message };
 		}
 
 		return { success: true, document: data };
 	} catch (err) {
-		console.error("addApplicationDocument error:", err);
+		logger.error("addApplicationDocument error:", err);
 		return { success: false, error: "Erreur lors de l'ajout du document" };
 	}
 }
@@ -41,13 +42,13 @@ export async function getApplicationDocumentsForApplication(id_user, id_job_offe
 			.order('uploaded_at', { ascending: false });
 
 		if (error) {
-			console.error("[getApplicationDocumentsForApplication] error:", error);
+			logger.error("[getApplicationDocumentsForApplication] error:", error);
 			throw error;
 		}
 
 		return data || [];
 	} catch (err) {
-		console.error("getApplicationDocumentsForApplication error:", err);
+		logger.error("getApplicationDocumentsForApplication error:", err);
 		throw err;
 	}
 }
@@ -63,7 +64,7 @@ export async function deleteApplicationDocument(id_document, requestingUserId) {
 			.single();
 
 		if (fetchError) {
-			console.error("[deleteApplicationDocument] fetch error:", fetchError);
+			logger.error("[deleteApplicationDocument] fetch error:", fetchError);
 			return { success: false, error: "Document introuvable" };
 		}
 
@@ -77,13 +78,13 @@ export async function deleteApplicationDocument(id_document, requestingUserId) {
 			.eq('id_document', id_document);
 
 		if (error) {
-			console.error("[deleteApplicationDocument] delete error:", error);
+			logger.error("[deleteApplicationDocument] delete error:", error);
 			return { success: false, error: "Erreur lors de la suppression" };
 		}
 
 		return { success: true };
 	} catch (err) {
-		console.error("deleteApplicationDocument error:", err);
+		logger.error("deleteApplicationDocument error:", err);
 		return { success: false, error: "Erreur serveur" };
 	}
 }

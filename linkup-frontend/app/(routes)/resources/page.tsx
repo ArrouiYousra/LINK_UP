@@ -19,6 +19,8 @@ import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { useToast } from "@/hooks/use-toast";
 import { useDebounce } from "@/hooks/use-debounce";
 import { ResourceCard } from "@/components/resources/resource-card";
+import { useAuth } from "@/contexts/AuthContext";
+import logger from "@/lib/logger";
 import { 
   Search,
   Filter,
@@ -49,36 +51,47 @@ function ResourcesContent() {
   const [viewedResources, setViewedResources] = useState<number[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [resourcesPerPage] = useState(9);
-  const [isLoading, setIsLoading] = useState(false);
   const [previewResource, setPreviewResource] = useState<any>(null);
   const [showPreview, setShowPreview] = useState(false);
   const { toast } = useToast();
+  const { user } = useAuth();
+  
+  // Utiliser l'ID utilisateur pour créer des clés localStorage uniques
+  const userId = user && 'id_user' in user ? user.id_user : 'anonymous';
+  const favoritesKey = `favoriteResources_${userId}`;
+  const viewedKey = `viewedResources_${userId}`;
 
   // Debounce pour la recherche (300ms de délai)
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
 
-  // Charger les données depuis localStorage
+  // Charger les données depuis localStorage (associées à l'utilisateur)
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      setIsLoading(true);
-      // Simuler un chargement pour améliorer l'UX
-             setTimeout(() => {
-               try {
-                 const savedFavorites = localStorage.getItem('favoriteResources');
-                 const savedViewed = localStorage.getItem('viewedResources');
-                 
-                 if (savedFavorites) setFavoriteResources(JSON.parse(savedFavorites));
-                 if (savedViewed) setViewedResources(JSON.parse(savedViewed));
-               } catch (error) {
-                 console.error('Erreur lors du chargement des données:', error);
-               } finally {
-                 setIsLoading(false);
-               }
-             }, 800); // Simulation d'un chargement de 800ms
+      try {
+        const savedFavorites = localStorage.getItem(favoritesKey);
+        const savedViewed = localStorage.getItem(viewedKey);
+        
+        if (savedFavorites) {
+          try {
+            setFavoriteResources(JSON.parse(savedFavorites));
+          } catch (e) {
+            logger.error('Erreur parsing favoris:', e);
+          }
+        }
+        if (savedViewed) {
+          try {
+            setViewedResources(JSON.parse(savedViewed));
+          } catch (e) {
+            logger.error('Erreur parsing vues:', e);
+          }
+        }
+      } catch (error) {
+        logger.error('Erreur lors du chargement des données:', error);
+      }
     }
-  }, []);
+  }, [favoritesKey, viewedKey]);
 
-  // Données simulées des ressources (étendues)
+  // Données des ressources (sans données mockées)
   const resources = [
     {
       id: 1,
@@ -87,16 +100,13 @@ function ResourcesContent() {
       category: "Entretiens",
       description: "Techniques et conseils pour réussir vos entretiens avec des exemples",
       author: "Thomas Martin",
-      rating: 4.8,
-      views: 2156,
       publishedDate: "2024-01-12",
-      format: "PDF",
+      format: "Article",
       icon: FileText,
       color: "text-red-600",
       bgColor: "bg-red-100",
       tags: ["Entretien", "Préparation", "Conseils"],
-      fileSize: "3.2 MB",
-      url: "/resources/entretien-guide.pdf"
+      slug: "preparer-entretien"
     },
     {
       id: 2,
@@ -105,16 +115,13 @@ function ResourcesContent() {
       category: "Réseau professionnel",
       description: "Comment développer votre réseau professionnel et créer des opportunités",
       author: "Sophie Leroy",
-      rating: 4.7,
-      views: 1893,
       publishedDate: "2024-01-10",
       format: "Article",
       icon: BookOpen,
       color: "text-green-600",
       bgColor: "bg-green-100",
       tags: ["Networking", "Réseau", "Opportunités"],
-      fileSize: "Article web",
-      url: "/articles/networking-efficace"
+      slug: "networking-efficace"
     },
     {
       id: 3,
@@ -123,16 +130,13 @@ function ResourcesContent() {
       category: "Négociation",
       description: "Stratégies pour négocier efficacement votre rémunération et vos avantages",
       author: "Alexandre Petit",
-      rating: 4.9,
-      views: 3245,
       publishedDate: "2024-01-08",
-      format: "PDF",
+      format: "Article",
       icon: FileText,
       color: "text-purple-600",
       bgColor: "bg-purple-100",
       tags: ["Négociation", "Salaire", "Avantages"],
-      fileSize: "3.1 MB",
-      url: "/resources/negociation-salaire.pdf"
+      slug: "negocier-salaire"
     },
     {
       id: 4,
@@ -141,34 +145,28 @@ function ResourcesContent() {
       category: "Carrière",
       description: "Planifier et réussir votre évolution professionnelle avec des étapes concrètes",
       author: "Jean Dupont",
-      rating: 4.8,
-      views: 1567,
       publishedDate: "2024-01-03",
       format: "Article",
       icon: BookOpen,
       color: "text-cyan-600",
       bgColor: "bg-cyan-100",
       tags: ["Carrière", "Évolution", "Planification"],
-      fileSize: "Article web",
-      url: "/articles/evolution-carriere"
+      slug: "evolution-carriere"
     },
     {
       id: 5,
       title: "Guide CV parfait",
       type: "Guide",
       category: "CV & Lettre de motivation",
-      description: "Planifier et réussir votre évolution professionnelle avec des étapes concrètes",
+      description: "Créez un CV qui attire l'attention des recruteurs et maximise vos chances",
       author: "Marie Dubois",
-      rating: 4.9,
-      views: 1247,
       publishedDate: "2024-01-15",
-      format: "PDF",
+      format: "Article",
       icon: FileText,
       color: "text-blue-600",
       bgColor: "bg-blue-100",
       tags: ["CV", "Recrutement", "Conseils"],
-      fileSize: "2.3 MB",
-      url: "/resources/cv-guide.pdf"
+      slug: "guide-cv-parfait"
     },
     {
       id: 6,
@@ -177,17 +175,13 @@ function ResourcesContent() {
       category: "Réseau professionnel",
       description: "Créez un profil professionnel attractif qui attire les recruteurs",
       author: "Sarah Johnson",
-      rating: 4.8,
-      views: 2890,
-      downloads: 1203,
       publishedDate: "2024-01-20",
-      format: "PDF",
+      format: "Article",
       icon: FileText,
       color: "text-blue-600",
       bgColor: "bg-blue-100",
       tags: ["Profil", "Optimisation", "Visibilité"],
-      fileSize: "4.2 MB",
-      url: "/resources/profil-professionnel.pdf"
+      slug: "optimiser-profil"
     }
   ];
 
@@ -220,23 +214,23 @@ function ResourcesContent() {
 
   // Fonctions de gestion des interactions optimisées avec useCallback
   const toggleFavorite = useCallback((resourceId: number) => {
-    const newFavorites = favoriteResources.includes(resourceId)
+    const wasFavorite = favoriteResources.includes(resourceId);
+    const newFavorites = wasFavorite
       ? favoriteResources.filter(id => id !== resourceId)
       : [...favoriteResources, resourceId];
     
     setFavoriteResources(newFavorites);
     
     if (typeof window !== 'undefined') {
-      localStorage.setItem('favoriteResources', JSON.stringify(newFavorites));
+      localStorage.setItem(favoritesKey, JSON.stringify(newFavorites));
     }
     
-    const isCurrentlyFavorite = favoriteResources.includes(resourceId);
     toast({
-      title: isCurrentlyFavorite ? "Favori supprimé" : "Ajouté aux favoris",
-      description: `Ressource ${isCurrentlyFavorite ? "retirée de" : "ajoutée à"} vos favoris`,
+      title: wasFavorite ? "Favori supprimé" : "Ajouté aux favoris",
+      description: `Ressource ${wasFavorite ? "retirée de" : "ajoutée à"} vos favoris`,
       variant: "default"
     });
-  }, [favoriteResources, toast]);
+  }, [favoriteResources, toast, favoritesKey]);
 
 
   const markAsViewed = useCallback((resourceId: number) => {
@@ -245,25 +239,19 @@ function ResourcesContent() {
       setViewedResources(newViewed);
       
       if (typeof window !== 'undefined') {
-        localStorage.setItem('viewedResources', JSON.stringify(newViewed));
+        localStorage.setItem(viewedKey, JSON.stringify(newViewed));
       }
     }
-  }, [viewedResources]);
+  }, [viewedResources, viewedKey]);
 
 
 
   const viewResource = useCallback((resource: any) => {
     markAsViewed(resource.id);
     
-    toast({
-      title: "Ouverture de la ressource",
-      description: `Ouverture de "${resource.title}" dans un nouvel onglet...`,
-      variant: "default"
-    });
-    
-    // Ouvrir dans un nouvel onglet
-    window.open(resource.url, '_blank');
-  }, [markAsViewed, toast]);
+    // Rediriger vers la page de contenu de la ressource
+    window.location.href = `/resources/${resource.slug}`;
+  }, [markAsViewed]);
 
   const handlePreviewResource = useCallback((resource: any) => {
     setPreviewResource(resource);
@@ -303,10 +291,12 @@ function ResourcesContent() {
       
       switch (sortBy) {
         case "popularity":
-          comparison = b.views - a.views;
+          // Tri par date (plus récent = plus populaire)
+          comparison = new Date(b.publishedDate).getTime() - new Date(a.publishedDate).getTime();
           break;
         case "rating":
-          comparison = b.rating - a.rating;
+          // Tri alphabétique par titre (fallback)
+          comparison = a.title.localeCompare(b.title);
           break;
         case "date":
           comparison = new Date(b.publishedDate).getTime() - new Date(a.publishedDate).getTime();
@@ -546,23 +536,8 @@ function ResourcesContent() {
           )}
         </div>
 
-        {/* État de chargement */}
-        {isLoading && (
-          <Card className="backdrop-blur-sm border-0 shadow-lg">
-            <CardContent className="p-12 text-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-600 mx-auto mb-4"></div>
-              <Typography variant="h4" className="text-xl font-semibold mb-2">
-                Chargement des ressources...
-              </Typography>
-              <Typography variant="muted">
-                Veuillez patienter pendant que nous récupérons vos ressources.
-              </Typography>
-            </CardContent>
-          </Card>
-        )}
-
         {/* Liste des ressources */}
-        {!isLoading && paginatedResources.length === 0 ? (
+        {paginatedResources.length === 0 && sortedResources.length === 0 ? (
           <Card className="backdrop-blur-sm border-0 shadow-lg">
             <CardContent className="p-12 text-center">
               <FileText className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
@@ -595,7 +570,7 @@ function ResourcesContent() {
               </Button>
             </CardContent>
           </Card>
-        ) : !isLoading && (
+        ) : paginatedResources.length > 0 && (
           <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
             {paginatedResources.map((resource, index) => (
               <ResourceCard
@@ -664,29 +639,6 @@ function ResourcesContent() {
           </div>
         )}
 
-        {sortedResources.length === 0 && (
-          <Card className="backdrop-blur-sm border-0 shadow-lg">
-            <CardContent className="p-12 text-center">
-              <Search className="h-16 w-16 text-slate-400 mx-auto mb-4" />
-              <Typography variant="h3" className="mb-2">Aucune ressource trouvée</Typography>
-              <Typography variant="muted" className="mb-4">
-                Essayez de modifier vos critères de recherche ou vos filtres
-              </Typography>
-              <Button
-                onClick={() => {
-                  setSearchTerm("");
-                  setSelectedFilter("all");
-                  setSelectedCategory("all");
-                  setSortBy("popularity");
-                  setSortOrder("desc");
-                }}
-                className="bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700 text-white"
-              >
-                Effacer tous les filtres
-              </Button>
-            </CardContent>
-          </Card>
-        )}
       </Container>
 
       {/* Modal de prévisualisation */}
@@ -732,13 +684,13 @@ function ResourcesContent() {
                     <span className="font-medium">Format:</span> {previewResource.format}
                   </div>
                   <div>
-                    <span className="font-medium">Taille:</span> {previewResource.fileSize}
+                    <span className="font-medium">Auteur:</span> {previewResource.author}
                   </div>
                   <div>
-                    <span className="font-medium">Vues:</span> {previewResource.views.toLocaleString()}
+                    <span className="font-medium">Date:</span> {new Date(previewResource.publishedDate).toLocaleDateString('fr-FR')}
                   </div>
                   <div>
-                    <span className="font-medium">Note:</span> {previewResource.rating}/5
+                    <span className="font-medium">Catégorie:</span> {previewResource.category}
                   </div>
                 </div>
                 
@@ -826,9 +778,9 @@ function ResourcesContent() {
                           </p>
                           
                           <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-1">
-                              <Star className="h-4 w-4 text-yellow-500 fill-current" />
-                              <span className="text-sm font-medium">{resource.rating}</span>
+                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                              <Clock className="h-4 w-4" />
+                              <span>{new Date(resource.publishedDate).toLocaleDateString('fr-FR')}</span>
                             </div>
                             <Button
                               size="sm"

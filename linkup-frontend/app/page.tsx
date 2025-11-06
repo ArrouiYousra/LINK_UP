@@ -42,6 +42,7 @@ import {
   Settings,
   User
 } from "lucide-react";
+import { AutocompleteInput } from "@/components/ui/autocomplete-input";
 import { 
   SiGoogle, SiApple, SiAmazon, SiMeta, SiNetflix, SiTesla, SiSpotify,
   SiSap, SiOracle, SiSalesforce, SiAdobe, SiAtlassian,
@@ -63,6 +64,31 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
   activeFilter: string; 
   setActiveFilter: (filter: string) => void;
 }) {
+  const router = useRouter();
+  const [searchTerm, setSearchTerm] = useState("");
+  const [location, setLocation] = useState("");
+
+  // Fonction pour gérer la recherche
+  const handleSearch = () => {
+    const params = new URLSearchParams();
+    if (searchTerm.trim()) {
+      params.append('search', searchTerm.trim());
+    }
+    if (location.trim()) {
+      params.append('location', location.trim());
+    }
+    
+    // Rediriger vers la page jobs avec les paramètres de recherche
+    const queryString = params.toString();
+    router.push(`/jobs${queryString ? `?${queryString}` : ''}`);
+  };
+
+  // Gérer la soumission avec Enter
+  const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      handleSearch();
+    }
+  };
 
   // Données des entreprises avec leurs catégories
   const companies = [
@@ -74,7 +100,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "Tech",
       locations: "Paris, Dublin, Zurich",
       employees: "> 20000 salariés",
-      offers: 127,
+      offers: 0,
       logo: "SiGoogle",
       logoColor: "text-cyan-500",
       image: "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -86,7 +112,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "Tech",
       locations: "Paris, Dublin, Amsterdam",
       employees: "> 20000 salariés",
-      offers: 89,
+      offers: 0,
       logo: "FaMicrosoft",
       logoColor: "text-cyan-600",
       image: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -98,7 +124,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "Tech",
       locations: "Paris, Londres, Munich",
       employees: "> 20000 salariés",
-      offers: 156,
+      offers: 0,
       logo: "SiApple",
       logoColor: "text-slate-800",
       image: "https://images.unsplash.com/photo-1581094794329-c8112a89af12?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -110,7 +136,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "Tech",
       locations: "Paris, Londres, Dublin",
       employees: "> 20000 salariés",
-      offers: 78,
+      offers: 0,
       logo: "SiMeta",
       logoColor: "text-cyan-600",
       image: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -122,7 +148,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "Tech",
       locations: "Paris, Berlin, Zurich",
       employees: "> 20000 salariés",
-      offers: 92,
+      offers: 0,
       logo: "SiSap",
       logoColor: "text-cyan-700",
       image: "https://images.unsplash.com/photo-1497366216548-37526070297c?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -134,7 +160,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "Tech",
       locations: "Paris, Dublin, Amsterdam",
       employees: "> 20000 salariés",
-      offers: 67,
+      offers: 0,
       logo: "SiOracle",
       logoColor: "text-cyan-600",
       image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -146,7 +172,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "Tech",
       locations: "Paris, Londres, Dublin",
       employees: "Entre 1000 et 5000 salariés",
-      offers: 45,
+      offers: 0,
       logo: "SiSalesforce",
       logoColor: "text-cyan-500",
       image: "https://images.unsplash.com/photo-1551434678-e076c223a692?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -158,7 +184,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "Tech",
       locations: "Paris, Dublin, Amsterdam",
       employees: "Entre 1000 et 5000 salariés",
-      offers: 38,
+      offers: 0,
       logo: "SiAdobe",
       logoColor: "text-cyan-500",
       image: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -170,7 +196,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "Tech",
       locations: "Paris, Amsterdam, Munich",
       employees: "Entre 1000 et 5000 salariés",
-      offers: 29,
+      offers: 0,
       logo: "SiAtlassian",
       logoColor: "text-cyan-600",
       image: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -184,7 +210,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "E-commerce",
       locations: "Paris, Dublin, Luxembourg",
       employees: "> 20000 salariés",
-      offers: 203,
+      offers: 0,
       logo: "SiAmazon",
       logoColor: "text-cyan-500",
       image: "https://images.unsplash.com/photo-1560472354-b33ff0c44a43?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -196,7 +222,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "E-commerce",
       locations: "Paris, Berlin, Amsterdam",
       employees: "Entre 1000 et 5000 salariés",
-      offers: 87,
+      offers: 0,
       logo: "SiZalando",
       logoColor: "text-cyan-500",
       image: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -208,7 +234,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "E-commerce",
       locations: "Paris, Londres, Amsterdam",
       employees: "> 20000 salariés",
-      offers: 45,
+      offers: 0,
       logo: "FaBuilding",
       logoColor: "text-cyan-600",
       image: "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -220,7 +246,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "E-commerce",
       locations: "Paris, Dublin, Amsterdam",
       employees: "Entre 1000 et 5000 salariés",
-      offers: 34,
+      offers: 0,
       logo: "SiShopify",
       logoColor: "text-cyan-600",
       image: "https://images.unsplash.com/photo-1556742111-a301076d9d18?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -232,7 +258,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "E-commerce",
       locations: "Paris, Dublin, Berlin",
       employees: "Entre 1000 et 5000 salariés",
-      offers: 28,
+      offers: 0,
       logo: "SiEbay",
       logoColor: "text-cyan-500",
       image: "https://images.unsplash.com/photo-1556745757-8d76bdb6984b?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -244,7 +270,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "E-commerce",
       locations: "Paris, Dublin, Amsterdam",
       employees: "Entre 1000 et 5000 salariés",
-      offers: 19,
+      offers: 0,
       logo: "SiEtsy",
       logoColor: "text-cyan-500",
       image: "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -256,7 +282,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "E-commerce",
       locations: "Paris, Londres, Berlin",
       employees: "Entre 1000 et 5000 salariés",
-      offers: 23,
+      offers: 0,
       logo: "FaBuilding",
       logoColor: "text-cyan-600",
       image: "https://images.unsplash.com/photo-1556742111-a301076d9d18?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -268,7 +294,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "E-commerce",
       locations: "Paris, Dublin, Amsterdam",
       employees: "Entre 1000 et 5000 salariés",
-      offers: 15,
+      offers: 0,
       logo: "SiWish",
       logoColor: "text-cyan-600",
       image: "https://images.unsplash.com/photo-1556745757-8d76bdb6984b?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -282,7 +308,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "Média",
       locations: "Paris, Amsterdam, Madrid",
       employees: "Entre 1000 et 5000 salariés",
-      offers: 45,
+      offers: 0,
       logo: "SiNetflix",
       logoColor: "text-cyan-600",
       image: "https://images.unsplash.com/photo-1574375927938-d5a98e8ffe85?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -294,7 +320,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "Média",
       locations: "Paris, Stockholm, Londres",
       employees: "Entre 1000 et 5000 salariés",
-      offers: 34,
+      offers: 0,
       logo: "SiSpotify",
       logoColor: "text-cyan-500",
       image: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -306,7 +332,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "Média",
       locations: "Paris, Londres, Amsterdam",
       employees: "> 20000 salariés",
-      offers: 78,
+      offers: 0,
       logo: "FaBuilding",
       logoColor: "text-cyan-600",
       image: "https://images.unsplash.com/photo-1574375927938-d5a98e8ffe85?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -318,7 +344,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "Média",
       locations: "Paris, Dublin, Zurich",
       employees: "> 20000 salariés",
-      offers: 56,
+      offers: 0,
       logo: "SiYoutube",
       logoColor: "text-cyan-500",
       image: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -330,7 +356,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "Média",
       locations: "Paris, Dublin, Amsterdam",
       employees: "Entre 1000 et 5000 salariés",
-      offers: 29,
+      offers: 0,
       logo: "SiTwitch",
       logoColor: "text-cyan-500",
       image: "https://images.unsplash.com/photo-1574375927938-d5a98e8ffe85?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -342,7 +368,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "Média",
       locations: "Paris, Londres, Dublin",
       employees: "Entre 1000 et 5000 salariés",
-      offers: 41,
+      offers: 0,
       logo: "SiTiktok",
       logoColor: "text-black",
       image: "https://images.unsplash.com/photo-1611224923853-80b023f02d71?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -354,7 +380,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "Média",
       locations: "Paris, Dublin, Amsterdam",
       employees: "Entre 1000 et 5000 salariés",
-      offers: 22,
+      offers: 0,
       logo: "SiPinterest",
       logoColor: "text-cyan-500",
       image: "https://images.unsplash.com/photo-1611224923853-80b023f02d71?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -366,7 +392,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "Média",
       locations: "Paris, Londres, Amsterdam",
       employees: "Entre 1000 et 5000 salariés",
-      offers: 18,
+      offers: 0,
       logo: "SiSnapchat",
       logoColor: "text-yellow-500",
       image: "https://images.unsplash.com/photo-1611224923853-80b023f02d71?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -380,7 +406,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "Énergie",
       locations: "Paris, Berlin, Amsterdam",
       employees: "Entre 1000 et 5000 salariés",
-      offers: 67,
+      offers: 0,
       logo: "SiTesla",
       logoColor: "text-cyan-500",
       image: "https://images.unsplash.com/photo-1560958089-b8a1929cea89?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -392,7 +418,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "Énergie",
       locations: "Paris, Londres, Anvers",
       employees: "> 20000 salariés",
-      offers: 89,
+      offers: 0,
       logo: "FaOilCan",
       logoColor: "text-cyan-600",
       image: "https://images.unsplash.com/photo-1560958089-b8a1929cea89?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -404,7 +430,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "Énergie",
       locations: "Paris, Londres, Bruxelles",
       employees: "> 20000 salariés",
-      offers: 76,
+      offers: 0,
       logo: "FaBolt",
       logoColor: "text-cyan-600",
       image: "https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -416,7 +442,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "Énergie",
       locations: "Paris, Bruxelles, Amsterdam",
       employees: "> 20000 salariés",
-      offers: 54,
+      offers: 0,
       logo: "FaBolt",
       logoColor: "text-cyan-600",
       image: "https://images.unsplash.com/photo-1509391366360-2e959784a276?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -428,7 +454,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "Énergie",
       locations: "Paris, Londres, La Haye",
       employees: "> 20000 salariés",
-      offers: 63,
+      offers: 0,
       logo: "SiShell",
       logoColor: "text-yellow-500",
       image: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -440,7 +466,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "Énergie",
       locations: "Paris, Londres, Amsterdam",
       employees: "> 20000 salariés",
-      offers: 47,
+      offers: 0,
       logo: "FaOilCan",
       logoColor: "text-cyan-500",
       image: "https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -452,7 +478,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "Énergie",
       locations: "Paris, Essen, Amsterdam",
       employees: "Entre 1000 et 5000 salariés",
-      offers: 32,
+      offers: 0,
       logo: "FaBolt",
       logoColor: "text-cyan-500",
       image: "https://images.unsplash.com/photo-1509391366360-2e959784a276?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -464,7 +490,7 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
       category: "Énergie",
       locations: "Paris, Rome, Madrid",
       employees: "> 20000 salariés",
-      offers: 41,
+      offers: 0,
       logo: "FaBolt",
       logoColor: "text-cyan-500",
       image: "https://images.unsplash.com/photo-1560958089-b8a1929cea89?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80"
@@ -597,7 +623,11 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
               transition={{ duration: 0.8, delay: 0.4, ease: "easeOut" }}
               className="flex justify-center mb-6 sm:mb-8"
             >
-              <Button size="lg" className="bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-teal-800 text-white px-6 sm:px-8 py-4 sm:py-5 text-base sm:text-lg font-semibold rounded-xl shadow-xl hover:shadow-2xl transform hover:-translate-y-1 transition-all duration-300 cursor-pointer">
+              <Button 
+                size="lg" 
+                onClick={() => router.push('/jobs')}
+                className="bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-teal-800 text-white px-6 sm:px-8 py-4 sm:py-5 text-base sm:text-lg font-semibold rounded-xl shadow-xl hover:shadow-2xl transform hover:-translate-y-1 transition-all duration-300 cursor-pointer"
+              >
                 <Rocket className="mr-2 sm:mr-3 h-5 w-5" />
                 Explorer les offres
               </Button>
@@ -611,21 +641,24 @@ function MarketingHomePageContent({ activeFilter, setActiveFilter }: {
               className="bg-background/98 backdrop-blur-sm border border-border/40 rounded-2xl p-4 sm:p-6 shadow-2xl max-w-5xl mx-auto"
             >
               <div className="flex flex-col lg:flex-row gap-3 sm:gap-4">
-                <div className="flex-1 relative">
-                  <Search className="absolute left-3 sm:left-4 top-1/2 transform -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />
-                  <Input 
-                    placeholder="Métier, intitulé de poste, mots-clés"
-                    className="pl-10 sm:pl-12 h-12 sm:h-14 border-0 focus:ring-0 text-sm sm:text-lg bg-muted/50 rounded-xl"
-                  />
-                </div>
-                <div className="flex-1 relative">
-                  <MapPin className="absolute left-3 sm:left-4 top-1/2 transform -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />
-                  <Input 
-                    placeholder="Localisation (ville, région, remote)"
-                    className="pl-10 sm:pl-12 h-12 sm:h-14 border-0 focus:ring-0 text-sm sm:text-lg bg-muted/50 rounded-xl"
-                  />
-          </div>
-                <Button className="bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-teal-800 text-white h-12 sm:h-14 px-6 sm:px-10 rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-300 text-sm sm:text-base cursor-pointer">
+                <AutocompleteInput
+                  type="title"
+                  placeholder="Métier, intitulé de poste, mots-clés"
+                  value={searchTerm}
+                  onChange={setSearchTerm}
+                  icon={<Search className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />}
+                />
+                <AutocompleteInput
+                  type="location"
+                  placeholder="Localisation (ville, région, remote)"
+                  value={location}
+                  onChange={setLocation}
+                  icon={<MapPin className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />}
+                />
+                <Button 
+                  onClick={handleSearch}
+                  className="bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-teal-800 text-white h-12 sm:h-14 px-6 sm:px-10 rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-300 text-sm sm:text-base cursor-pointer"
+                >
                   <Search className="mr-2 h-4 w-4 sm:h-5 sm:w-5" />
                   Rechercher
               </Button>

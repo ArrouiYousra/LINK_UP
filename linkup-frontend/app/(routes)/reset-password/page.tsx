@@ -110,38 +110,38 @@ export default function ResetPasswordPage() {
 
   if (isSuccess) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-gradient-to-br from-green-50 dark:from-green-950/20 via-white dark:via-background to-emerald-50 dark:to-emerald-950/20 flex items-center justify-center p-4">
         <Container className="max-w-md">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
-            <Card className="backdrop-blur-sm border-0 shadow-xl">
+            <Card className="backdrop-blur-sm border border-border shadow-xl">
               <CardHeader className="text-center space-y-4">
                 <motion.div
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
                   transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
-                  className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center"
+                  className="mx-auto w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center"
                 >
-                  <CheckCircle className="h-8 w-8 text-green-600" />
+                  <CheckCircle className="h-8 w-8 text-green-600 dark:text-green-400" />
                 </motion.div>
                 <div>
-                  <CardTitle className="text-2xl font-bold text-gray-900">
+                  <CardTitle className="text-2xl font-bold text-foreground">
                     Mot de passe réinitialisé !
                   </CardTitle>
-                  <CardDescription className="text-gray-600 mt-2">
+                  <CardDescription className="text-muted-foreground mt-2">
                     Votre mot de passe a été mis à jour avec succès. Vous pouvez maintenant vous connecter avec vos nouveaux identifiants.
                   </CardDescription>
                 </div>
               </CardHeader>
               
               <CardContent className="space-y-6">
-                <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                <div className="bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 rounded-lg p-4">
                   <div className="flex items-center space-x-3">
-                    <CheckCircle className="h-5 w-5 text-green-600" />
-                    <Typography variant="small" className="text-green-800">
+                    <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400" />
+                    <Typography variant="small" className="text-green-800 dark:text-green-200">
                       Votre compte est maintenant sécurisé avec un nouveau mot de passe.
                     </Typography>
                   </div>
@@ -171,39 +171,39 @@ export default function ResetPasswordPage() {
 
   if (!token) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-red-50 via-white to-pink-50 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-gradient-to-br from-red-50 dark:from-red-950/20 via-white dark:via-background to-pink-50 dark:to-pink-950/20 flex items-center justify-center p-4">
         <Container className="max-w-md">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
-            <Card className="backdrop-blur-sm border-0 shadow-xl">
+            <Card className="backdrop-blur-sm border border-border shadow-xl">
               <CardHeader className="text-center space-y-4">
                 <motion.div
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
                   transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
-                  className="mx-auto w-16 h-16 bg-red-100 rounded-full flex items-center justify-center"
+                  className="mx-auto w-16 h-16 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center"
                 >
-                  <AlertCircle className="h-8 w-8 text-red-600" />
+                  <AlertCircle className="h-8 w-8 text-red-600 dark:text-red-400" />
                 </motion.div>
                 <div>
-                  <CardTitle className="text-2xl font-bold text-gray-900">
+                  <CardTitle className="text-2xl font-bold text-foreground">
                     Lien invalide
                   </CardTitle>
-                  <CardDescription className="text-gray-600 mt-2">
+                  <CardDescription className="text-muted-foreground mt-2">
                     Ce lien de réinitialisation est invalide ou a expiré. Veuillez demander un nouveau lien.
                   </CardDescription>
                 </div>
               </CardHeader>
               
               <CardContent className="space-y-6">
-                <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+                <div className="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 rounded-lg p-4">
                   <div className="flex items-center space-x-3">
-                    <AlertCircle className="h-5 w-5 text-red-600" />
-                    <Typography variant="small" className="text-red-800">
-                      Les liens de réinitialisation expirent après 24 heures pour des raisons de sécurité.
+                    <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400" />
+                    <Typography variant="small" className="text-red-800 dark:text-red-200">
+                      Les liens de réinitialisation expirent après 15 minutes pour des raisons de sécurité.
                     </Typography>
                   </div>
                 </div>
@@ -232,28 +232,28 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 dark:from-blue-950/20 via-white dark:via-background to-indigo-50 dark:to-indigo-950/20 flex items-center justify-center p-4">
       <Container className="max-w-md">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
         >
-          <Card className="backdrop-blur-sm border-0 shadow-xl">
+          <Card className="backdrop-blur-sm border border-border shadow-xl">
             <CardHeader className="text-center space-y-4">
               <motion.div
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
-                className="mx-auto w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center"
+                className="mx-auto w-16 h-16 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center"
               >
-                <Lock className="h-8 w-8 text-blue-600" />
+                <Lock className="h-8 w-8 text-blue-600 dark:text-blue-400" />
               </motion.div>
               <div>
-                <CardTitle className="text-2xl font-bold text-gray-900">
+                <CardTitle className="text-2xl font-bold text-foreground">
                   Nouveau mot de passe
                 </CardTitle>
-                <CardDescription className="text-gray-600 mt-2">
+                <CardDescription className="text-muted-foreground mt-2">
                   Créez un nouveau mot de passe sécurisé pour votre compte.
                 </CardDescription>
               </div>
@@ -262,18 +262,18 @@ export default function ResetPasswordPage() {
             <CardContent>
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="space-y-2">
-                  <label htmlFor="password" className="text-sm font-medium text-gray-700">
+                  <label htmlFor="password" className="text-sm font-medium text-foreground">
                     Nouveau mot de passe
                   </label>
                   <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
                       id="password"
                       type={showPassword ? "text" : "password"}
                       placeholder="Votre nouveau mot de passe"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="pl-10 pr-10"
+                      className={`pl-10 pr-10 ${password ? (passwordValidation.isValid ? "border-green-500 dark:border-green-400 focus-visible:ring-green-500" : "border-red-500 dark:border-red-400 focus-visible:ring-red-500") : ""}`}
                       required
                       autoComplete="new-password"
                       autoFocus
@@ -281,7 +281,7 @@ export default function ResetPasswordPage() {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground"
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
@@ -292,25 +292,25 @@ export default function ResetPasswordPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <label htmlFor="confirmPassword" className="text-sm font-medium text-gray-700">
+                  <label htmlFor="confirmPassword" className="text-sm font-medium text-foreground">
                     Confirmer le mot de passe
                   </label>
                   <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
                       id="confirmPassword"
                       type={showConfirmPassword ? "text" : "password"}
                       placeholder="Confirmez votre nouveau mot de passe"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="pl-10 pr-10"
+                      className={`pl-10 pr-10 ${confirmPassword ? (passwordsMatch ? "border-green-500 dark:border-green-400 focus-visible:ring-green-500" : "border-red-500 dark:border-red-400 focus-visible:ring-red-500") : ""}`}
                       required
                       autoComplete="new-password"
                     />
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground"
                     >
                       {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
@@ -320,9 +320,9 @@ export default function ResetPasswordPage() {
                     <motion.div
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
-                      className={`flex items-center space-x-2 text-xs ${passwordsMatch ? 'text-green-600' : 'text-red-600'}`}
+                      className={`flex items-center space-x-2 text-xs ${passwordsMatch ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}
                     >
-                      <div className={`w-1.5 h-1.5 rounded-full ${passwordsMatch ? 'bg-green-600' : 'bg-red-600'}`} />
+                      <div className={`w-1.5 h-1.5 rounded-full ${passwordsMatch ? 'bg-green-600 dark:bg-green-400' : 'bg-red-600 dark:bg-red-400'}`} />
                       <span>{passwordsMatch ? 'Les mots de passe correspondent' : 'Les mots de passe ne correspondent pas'}</span>
                     </motion.div>
                   )}
@@ -332,7 +332,7 @@ export default function ResetPasswordPage() {
                   <motion.div
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="flex items-center space-x-2 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg p-3"
+                    className="flex items-center space-x-2 text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 rounded-lg p-3"
                   >
                     <AlertCircle className="h-4 w-4" />
                     <span>{error}</span>
@@ -359,7 +359,7 @@ export default function ResetPasswordPage() {
               </form>
 
               <div className="mt-6 text-center">
-                <Link href="/login" className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900 transition-colors">
+                <Link href="/login" className="inline-flex items-center text-sm text-muted-foreground hover:text-primary transition-colors">
                   <ArrowLeft className="h-4 w-4 mr-1" />
                   Retour à la connexion
                 </Link>

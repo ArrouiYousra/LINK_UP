@@ -1,9 +1,10 @@
 import express from "express";
 import multer from "multer";
 import auth from "../middlewares/auth.js";
-import { findById, findByName, createCompany, updateCompany, removeCompany, getAllCompanies } from "../services/companyStore.js";
+import { findById, findByName, createCompany, updateCompany, removeCompany, getAllCompanies, updateCompanyPassword } from "../services/companyStore.js";
 import { uploadCompanyLogoToSupabase } from "../services/userFilesStore.js";
 import supabase from "../database/db.js";
+import logger from "../utils/logger.js";
 
 const router = express.Router();
 const upload = multer(); // in-memory
@@ -52,7 +53,7 @@ router.get("/", async (req, res) => {
 		// 📤 RETOUR DES RÉSULTATS
 		res.json({ data: result });
 	} catch (error) {
-		console.error("GET /companies error:", error);
+		logger.error("GET /companies error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -72,7 +73,7 @@ router.get("/me", auth(), async (req, res) => {
 		const { password, ...companyData } = company;
 		res.json(companyData);
 	} catch (error) {
-		console.error("GET /companies/me error:", error);
+		logger.error("GET /companies/me error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -88,7 +89,7 @@ router.get("/:id", async (req, res) => {
 		}
 		res.json({ data: company });
 	} catch (error) {
-		console.error("GET /companies/:id error:", error);
+		logger.error("GET /companies/:id error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -114,7 +115,7 @@ router.post("/", auth(["company", "admin"]), async (req, res) => {
 		const company = await createCompany({ name, description, website, size, industry });
 		res.status(201).json({ data: company });
 	} catch (error) {
-		console.error("POST /companies error:", error);
+		logger.error("POST /companies error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -139,7 +140,7 @@ router.put("/:id", auth(["company", "admin"]), async (req, res) => {
 
 		res.json({ data: updated });
 	} catch (error) {
-		console.error("PUT /companies/:id error:", error);
+		logger.error("PUT /companies/:id error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -165,7 +166,7 @@ router.delete("/me", auth(), async (req, res) => {
 		
 		res.status(204).send(); // No Content
 	} catch (error) {
-		console.error("DELETE /companies/me error:", error);
+		logger.error("DELETE /companies/me error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -187,7 +188,7 @@ router.delete("/:id", auth(["admin"]), async (req, res) => {
 
 		res.status(204).send(); // No Content
 	} catch (error) {
-		console.error("DELETE /companies/:id error:", error);
+		logger.error("DELETE /companies/:id error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -200,40 +201,40 @@ router.delete("/:id", auth(["admin"]), async (req, res) => {
  */
 router.post("/:id/logo", auth(["company"]), upload.single("file"), async (req, res) => {
 	try {
-		console.log("🔍 POST /companies/:id/logo - Début");
-		console.log("🔍 Headers:", req.headers);
-		console.log("🔍 User:", req.user);
-		console.log("🔍 File:", req.file ? { name: req.file.originalname, size: req.file.size, mimetype: req.file.mimetype } : "Aucun fichier");
+		logger.debug("🔍 POST /companies/:id/logo - Début");
+		logger.debug("🔍 Headers:", req.headers);
+		logger.debug("🔍 User:", req.user);
+		logger.debug("🔍 File:", req.file ? { name: req.file.originalname, size: req.file.size, mimetype: req.file.mimetype } : "Aucun fichier");
 		
 		const companyId = parseInt(req.params.id);
 		const id_company = req.user.sub; // ID de l'entreprise connectée
 
-		console.log("🔍 Company ID from params:", companyId);
-		console.log("🔍 Company ID from token:", id_company);
+		logger.debug("🔍 Company ID from params:", companyId);
+		logger.debug("🔍 Company ID from token:", id_company);
 
 		// Vérifier que l'entreprise peut modifier son propre logo
 		if (companyId !== id_company) {
-			console.log("❌ Accès refusé - IDs ne correspondent pas");
+			logger.debug("❌ Accès refusé - IDs ne correspondent pas");
 			return res.status(403).json({ error: "Accès refusé" });
 		}
 
 		if (!req.file) {
-			console.log("❌ Aucun fichier fourni");
+			logger.debug("❌ Aucun fichier fourni");
 			return res.status(400).json({ error: "Fichier requis" });
 		}
 
 		// Vérifier que c'est une image
 		if (!req.file.mimetype.startsWith('image/')) {
-			console.log("❌ Fichier n'est pas une image:", req.file.mimetype);
+			logger.debug("❌ Fichier n'est pas une image:", req.file.mimetype);
 			return res.status(400).json({ error: "Le fichier doit être une image" });
 		}
 
-		console.log("🔍 Upload vers Supabase...");
+		logger.debug("🔍 Upload vers Supabase...");
 		// Upload du fichier vers Supabase Storage
 		const result = await uploadCompanyLogoToSupabase(id_company, req.file);
-		console.log("✅ Upload réussi:", result);
+		logger.debug("✅ Upload réussi:", result);
 		
-		console.log("🔍 Mise à jour base de données...");
+		logger.debug("🔍 Mise à jour base de données...");
 		// Mettre à jour la base de données avec l'URL du logo
 		const { error: updateError } = await supabase
 			.from("company")
@@ -241,11 +242,11 @@ router.post("/:id/logo", auth(["company"]), upload.single("file"), async (req, r
 			.eq("id_company", id_company);
 
 		if (updateError) {
-			console.error("❌ Erreur mise à jour logo:", updateError);
+			logger.error("❌ Erreur mise à jour logo:", updateError);
 			return res.status(500).json({ error: "Erreur lors de la mise à jour du logo" });
 		}
 
-		console.log("✅ Logo mis à jour avec succès");
+		logger.debug("✅ Logo mis à jour avec succès");
 		res.json({ 
 			success: true, 
 			data: { 
@@ -254,8 +255,32 @@ router.post("/:id/logo", auth(["company"]), upload.single("file"), async (req, r
 			} 
 		});
 	} catch (error) {
-		console.error("❌ POST /companies/:id/logo error:", error);
+		logger.error("❌ POST /companies/:id/logo error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
+	}
+});
+
+/**
+ * PUT /companies/me/password (protégée - entreprise seulement)
+ * Change le mot de passe de l'entreprise connectée
+ * Body: { currentPassword, newPassword }
+ */
+router.put("/me/password", auth(["company"]), async (req, res) => {
+	try {
+		const { currentPassword, newPassword } = req.body;
+
+		if (!currentPassword || !newPassword) {
+			return res.status(400).json({ error: "currentPassword et newPassword sont requis" });
+		}
+
+		await updateCompanyPassword(req.user.sub, currentPassword, newPassword);
+		return res.status(200).json({ message: "Mot de passe mis à jour" });
+	} catch (err) {
+		if (err.code === "INVALID_CURRENT_PASSWORD") {
+			return res.status(401).json({ error: "Mot de passe actuel incorrect" });
+		}
+		logger.error("PUT /companies/me/password error:", err);
+		return res.status(500).json({ error: "Erreur serveur" });
 	}
 });
 

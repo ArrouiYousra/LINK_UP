@@ -1,13 +1,16 @@
 import express from "express";
+import { passwordResetLimiter } from "../middlewares/rateLimiter.js";
 import { requestPasswordResetMail, tokenUpdatePassword } from "../services/forgottenPasswordStore.js";
+import logger from "../utils/logger.js";
 
 const router = express.Router();
 
 /**
  * POST /forgotten-password/request
  * Envoie un mail avec un lien de réinitialisation
+ * Rate limited: 3 tentatives par heure par IP
  */
-router.post("/request", async (req, res) => {
+router.post("/request", passwordResetLimiter, async (req, res) => {
 	try {
 		const { email } = req.body;
 		if (!email) return res.status(400).json({ error: "Email requis" });
@@ -17,7 +20,7 @@ router.post("/request", async (req, res) => {
 
 		res.json({ message: "Email de réinitialisation envoyé" });
 	} catch (error) {
-		console.error("POST /password/forgot error:", error);
+		logger.error("POST /password/forgot error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
@@ -25,8 +28,9 @@ router.post("/request", async (req, res) => {
 /**
  * POST /forgotten-password/reset
  * Réinitialise le mot de passe avec le token reçu
+ * Rate limited: 3 tentatives par heure par IP
  */
-router.post("/reset", async (req, res) => {
+router.post("/reset", passwordResetLimiter, async (req, res) => {
 	try {
 		const { token, newPassword } = req.body;
 		if (!token || !newPassword) {
@@ -38,7 +42,7 @@ router.post("/reset", async (req, res) => {
 
 		res.json({ message: "Mot de passe mis à jour avec succès" });
 	} catch (error) {
-		console.error("POST /forgotten-password/reset error:", error);
+		logger.error("POST /forgotten-password/reset error:", error);
 		res.status(500).json({ error: "Erreur serveur" });
 	}
 });
