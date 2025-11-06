@@ -1,78 +1,51 @@
-# Variables d'environnement
-.env
-
-# Dépendances
+# Dependencies
 node_modules/
+.pnp
+.pnp.js
 
-# IDE et éditeurs
-.vscode
-.idea
+# Testing
+coverage/
+
+# Next.js
+linkup-frontend/.next/
+linkup-frontend/out/
+linkup-frontend/build/
+linkup-frontend/.vercel
+
+# Production
+linkup-frontend/dist/
+
+# Misc
+.DS_Store
+*.pem
+
+# Debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Local env files
+.env
+.env*.local
+backend/.env
+backend/.env.local
+linkup-frontend/.env
+linkup-frontend/.env.local
+linkup-frontend/.env*.local
+
+# Vercel
+.vercel
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# IDE
+.vscode/
+.idea/
 *.swp
 *.swo
+*~
 
-# Fichiers de sauvegarde et backup
-backend_backup/
-*_backup/
-*.backup
-*.bak
-
-# Fichiers de test et debug
-test-*.js
-debug-*.js
-*.test.js
-*.spec.js
-test.js
-debug-clear.js
-
-# Scripts de démarrage et utilitaires
-*.ps1
-*.sh
-*.bat
-start-*.ps1
-start-*.sh
-start-*.bat
-test-*.ps1
-test-*.sh
-
-# Documentation temporaire et guides
-*.md
-!README.md
-!linkup-frontend/README.md
-
-# Fichiers temporaires
-cookiejar.txt
-*.tmp
-*.temp
-*.log
-
-# Fichiers de configuration locale
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-
-# Fichiers de build
-dist/
-build/
-.next/
-out/
-
-# Fichiers de cache
-.cache/
-.parcel-cache/
-.eslintcache
-
-# Fichiers système
-.DS_Store
+# OS
 Thumbs.db
-*.pid
-*.seed
-*.pid.lock
-
-# Fichiers de couverture de tests
-coverage/
-.nyc_output/
-
-# Fichiers de dépendances
-package-lock.json
-yarn.lock

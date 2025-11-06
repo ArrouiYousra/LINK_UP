@@ -42,6 +42,17 @@ export const metadata: Metadata = {
     telephone: false,
   },
   metadataBase: new URL("https://linkup.com"),
+  icons: {
+    icon: [
+      { url: "/assets/reallogo.png", type: "image/png" },
+      { url: "/assets/reallogo.png", type: "image/png", sizes: "32x32" },
+      { url: "/assets/reallogo.png", type: "image/png", sizes: "16x16" },
+    ],
+    apple: [
+      { url: "/assets/reallogo.png", type: "image/png" },
+    ],
+    shortcut: "/assets/reallogo.png",
+  },
   openGraph: {
     title: "LinkUp - Connectez-vous aux opportunités",
     description: "La plateforme qui connecte les talents aux opportunités",
@@ -49,12 +60,21 @@ export const metadata: Metadata = {
     siteName: "LinkUp",
     locale: "fr_FR",
     type: "website",
+    images: [
+      {
+        url: "/assets/reallogo.png",
+        width: 1200,
+        height: 630,
+        alt: "LinkUp Logo",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "LinkUp - Connectez-vous aux opportunités",
     description: "La plateforme qui connecte les talents aux opportunités",
     creator: "@linkup",
+    images: ["/assets/reallogo.png"],
   },
   robots: {
     index: true,
